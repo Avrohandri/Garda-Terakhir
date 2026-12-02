@@ -1,0 +1,10 @@
+{
+  "contactDamage": 2,
+  "duplicateWeaponDmgPct": 10,
+  "capacity": 24,
+  "types": {
+    "barrel": { "radius": 0.7 },
+    "stack":  { "radius": 1.25 },
+    "tire":   { "radius": 0.95 }
+  }
+}

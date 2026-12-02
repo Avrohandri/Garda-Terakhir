@@ -14,10 +14,11 @@ export class Bullets {
   /** Remaining enemies the bullet may pass through. */
   readonly pierce: Uint8Array;
   readonly knockback: Float32Array;
-  /** Homing target zombie slot and its generation, −1 = none. */
+  /** Homing target slot, its kind (TargetKind) and generation; target −1 = none. */
   readonly target: Int32Array;
+  readonly targetKind: Uint8Array;
   readonly targetGen: Uint32Array;
-  /** Last zombie hit (so a piercing bullet does not hit it twice). */
+  /** Last thing hit (zombie slot, or −2 − barrel slot) so a piercing bullet does not hit it twice. */
   readonly lastHit: Int32Array;
   highWater = 0;
   liveCount = 0;
@@ -37,6 +38,7 @@ export class Bullets {
     this.pierce = new Uint8Array(capacity);
     this.knockback = new Float32Array(capacity);
     this.target = new Int32Array(capacity);
+    this.targetKind = new Uint8Array(capacity);
     this.targetGen = new Uint32Array(capacity);
     this.lastHit = new Int32Array(capacity);
     this.free = new Int32Array(capacity);
@@ -68,6 +70,7 @@ export class Bullets {
     this.pierce[i] = pierce;
     this.knockback[i] = knockback;
     this.target[i] = -1;
+    this.targetKind[i] = 0;
     this.targetGen[i] = 0;
     this.lastHit[i] = -1;
     if (i + 1 > this.highWater) this.highWater = i + 1;

@@ -10,8 +10,6 @@ const POST_HEIGHT = 2.75;
 const POST_SIZE = 0.32;
 const CANVAS_W = 512;
 const CANVAS_H = 184;
-const HIT_FLASH = 0.07;
-const FLIP_FLASH = 0.35;
 const EXIT_TIME = 0.32;
 
 interface Slot {
@@ -35,16 +33,15 @@ interface Slot {
 
 /**
  * Red/blue gate banners with big operator labels (PRD 4.3 / 6). One reusable
- * visual per gate slot; the label texture is redrawn only when the value or
- * color changes. Hit flash, red→blue flip flash and a short burst / fade when
- * the gate leaves play.
+ * visual per gate slot; the label texture is redrawn only when it changes.
+ * Gates are not shootable, so they have no hit effects — only a short burst /
+ * fade when the gate leaves play.
  */
 export class GateView {
   readonly root = new THREE.Group();
   private readonly slots: Slot[] = [];
   private readonly boxGeo = new THREE.BoxGeometry(1, 1, 1);
   private readonly planeGeo = new THREE.PlaneGeometry(1, 1);
-  private readonly tmpColor = new THREE.Color();
 
   constructor(capacity: number) {
     this.root.name = 'gates';
@@ -53,7 +50,6 @@ export class GateView {
 
   update(game: Game, alpha: number, dt: number): void {
     const list = game.gates.list;
-    const time = game.state.time;
     for (let i = 0; i < this.slots.length; i++) {
       const slot = this.slots[i];
       const gate = list[i];
@@ -67,7 +63,6 @@ export class GateView {
         slot.group.visible = true;
         slot.group.position.z = gate.prevZ + (gate.z - gate.prevZ) * alpha;
         this.refreshLabel(slot, gate);
-        this.animateLive(slot, gate, time);
       } else if (slot.wasActive) {
         // Gate just left play: start the exit animation.
         slot.wasActive = false;
@@ -110,21 +105,6 @@ export class GateView {
     slot.tex.needsUpdate = true;
     slot.panelMat.color.setHex(harmful ? PALETTE.gateRed : PALETTE.gateBlue);
     slot.frameMat.color.setHex(harmful ? PALETTE.gateRedDark : PALETTE.gateBlueDark);
-  }
-
-  private animateLive(slot: Slot, gate: Gate, time: number): void {
-    const sinceFlip = time - gate.flipTime;
-    const flipping = gate.flipTime >= 0 && sinceFlip < FLIP_FLASH;
-    const hit = time - gate.lastHit < HIT_FLASH;
-    const base = slot.harmful ? PALETTE.gateRed : PALETTE.gateBlue;
-    this.tmpColor.setHex(base);
-    if (flipping) this.tmpColor.lerp(WHITE, 1 - sinceFlip / FLIP_FLASH);
-    else if (hit) this.tmpColor.lerp(WHITE, 0.35);
-    slot.panelMat.color.copy(this.tmpColor);
-    slot.panelMat.opacity = flipping ? 0.85 : hit ? 0.68 : 0.55;
-    // Punch the label on every value change / flip.
-    const punch = flipping ? 1 + 0.35 * (1 - sinceFlip / FLIP_FLASH) : hit ? 1.06 : 1;
-    slot.text.scale.y = Math.abs(slot.text.scale.x) * (CANVAS_H / CANVAS_W) * punch;
   }
 
   private animateExit(slot: Slot, game: Game, dt: number): void {
@@ -207,8 +187,6 @@ export class GateView {
     };
   }
 }
-
-const WHITE = new THREE.Color(0xffffff);
 
 /** Big operator label with a thick white outline (PRD 4.3: readable from far away). */
 function drawLabel(ctx: CanvasRenderingContext2D, label: string, harmful: boolean, power: boolean): void {

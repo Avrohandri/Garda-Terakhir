@@ -12,12 +12,11 @@ describe('tuning.json defaults match the PRD', () => {
     expect(t.world.despawnBehind).toBe(10);
   });
 
-  it('squad, input and gates (sections 3 & 4)', () => {
+  it('squad and input (sections 3 & 4)', () => {
     expect(t.squad.maxSoldiers).toBe(200);
     expect(t.squad.maxVisibleSoldiers).toBe(60);
     expect(t.squad.spacing).toBe(0.6);
     expect(t.input).toEqual({ dragSensitivity: 1.2, lerpPerSecond: 12, keyboardSpeed: 8 });
-    expect(t.gates.stepHP).toBe(15);
   });
 
   it('camera (section 6)', () => {

@@ -12,8 +12,12 @@ export const GameEvent = {
   BulletHit: 3,
   /** Squad passed a gate. x = gate center, a = change in N. */
   GatePassed: 4,
-  /** A shot gate turned from red to blue. a = new value. */
-  GateFlipped: 5,
+  /** A reward was paid out. x/z = barrel, a = barrel slot × 4 + reward index. */
+  RewardGiven: 5,
+  /** A barrel was shot to pieces. a = barrel slot. */
+  BarrelDestroyed: 6,
+  /** An unbroken barrel hit the squad. a = soldiers lost. */
+  BarrelCrashed: 7,
 } as const;
 export type GameEvent = (typeof GameEvent)[keyof typeof GameEvent];
 

@@ -1,4 +1,9 @@
-/** Math gates (PRD 4.3) and their rounding rules (PRD 3). Pure, no three.js. */
+/**
+ * Math gates (PRD 4.3) and their rounding rules (PRD 3). Pure, no three.js.
+ *
+ * Design change vs PRD 4.3: gates can NOT be shot. Bullets pass through them;
+ * only zombies and barrels are targets. Gate values are fixed when spawned.
+ */
 
 /** Squad gates change N; power gates change the damage / fire-rate multipliers. */
 export type GateKind = 'squad' | 'power';
@@ -12,10 +17,6 @@ export interface GateSpec {
   kind: GateKind;
   op: GateOp;
   value: number;
-  /** Only `add` gates can be shot (PRD 4.3: × and ÷ are static). */
-  shootable?: boolean;
-  /** Highest value shooting can raise an `add` gate to. */
-  maxValue?: number;
 }
 
 /**
@@ -47,47 +48,6 @@ export function applyPowerGate(m: PowerMultipliers, op: GateOp, value: number): 
   if (op === 'dmg') m.dmgMult = Math.max(0.05, m.dmgMult * (1 + value / 100));
   else if (op === 'rate' && value > 0) m.rateMult *= value;
   return m;
-}
-
-/** Can bullets still change this gate? (Only then does it absorb bullets.) */
-export function canBeRaised(spec: GateSpec, maxValue: number): boolean {
-  return spec.kind === 'squad' && spec.op === 'add' && spec.shootable === true && spec.value < maxValue;
-}
-
-export interface ShotResult {
-  value: number;
-  /** Leftover damage toward the next +1 step. */
-  accum: number;
-  /** True when the value crossed from negative to ≥ 0 (red → blue). */
-  flipped: boolean;
-}
-
-/**
- * Shooting an `add` gate: every `stepHP` damage raises the value by 1, up to
- * `maxValue` (PRD 4.3). Writes into `out` to avoid allocation.
- */
-export function shootGate(
-  out: ShotResult,
-  value: number,
-  accum: number,
-  damage: number,
-  stepHP: number,
-  maxValue: number,
-): ShotResult {
-  out.flipped = false;
-  if (value >= maxValue || !(stepHP > 0)) {
-    out.value = value;
-    out.accum = accum;
-    return out;
-  }
-  let total = accum + Math.max(0, damage);
-  const steps = Math.floor(total / stepHP + 1e-9);
-  total -= steps * stepHP;
-  const next = Math.min(maxValue, value + steps);
-  out.value = next;
-  out.accum = next >= maxValue ? 0 : Math.max(0, total);
-  out.flipped = value < 0 && next >= 0;
-  return out;
 }
 
 /** Red (harmful) or blue (helpful) — PRD 4.3 colors. */

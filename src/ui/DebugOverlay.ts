@@ -1,6 +1,7 @@
 import GUI from 'lil-gui';
 import type { Game } from '../core/Game';
 import type { GameView } from '../render/GameView';
+import { spawnBarrel } from '../systems/BarrelSystem';
 import { spawnGatePair, spawnSingleGate } from '../systems/GateSystem';
 import { spawnHorde } from '../systems/SpawnSystem';
 
@@ -81,14 +82,31 @@ export class DebugOverlay {
           game,
           -45,
           { kind: 'squad', op: 'add', value: 5 },
-          { kind: 'squad', op: 'add', value: -5, shootable: true, maxValue: 5 },
+          { kind: 'squad', op: 'add', value: -5 },
         ),
       gateMulDiv: () =>
         spawnGatePair(game, -45, { kind: 'squad', op: 'mul', value: 2 }, { kind: 'squad', op: 'div', value: 2 }),
       gatePower: () =>
         spawnGatePair(game, -45, { kind: 'power', op: 'dmg', value: 20 }, { kind: 'power', op: 'rate', value: 1.5 }),
+      barrelRow: () => {
+        spawnBarrel(game, -3, -45, { kind: 'barrel', hp: 40, rewards: [{ type: 'weapon', id: 'smg' }] });
+        spawnBarrel(game, 3, -45, { kind: 'barrel', hp: 60, rewards: [{ type: 'soldiers', value: 4 }] });
+      },
+      rewardStack: () =>
+        spawnBarrel(game, -2.6, -45, {
+          kind: 'stack',
+          hp: 400,
+          rewards: [
+            { type: 'weapon', id: 'smg' },
+            { type: 'soldiers', value: 6 },
+            { type: 'weapon', id: 'rifle' },
+          ],
+        }),
+      powerBarrel: () =>
+        spawnBarrel(game, 0, -45, { kind: 'barrel', hp: 50, rewards: [{ type: 'power', op: 'rate', value: 1.2 }] }),
+      tireStack: () => spawnBarrel(game, 0, -45, { kind: 'tire', hp: 150, rewards: [] }),
       gateSingle: () =>
-        spawnSingleGate(game, -45, game.tuning.world.lanes[2] ?? 3, { kind: 'squad', op: 'add', value: -10, shootable: true, maxValue: 3 }),
+        spawnSingleGate(game, -45, game.tuning.world.lanes[2] ?? 3, { kind: 'squad', op: 'add', value: -10 }),
     };
     combat.add(actions, 'spawn50').name('spawn 50 Walkers (block)');
     combat.add(actions, 'spawn12').name('spawn 12 Walkers (left)');
@@ -97,12 +115,18 @@ export class DebugOverlay {
     combat.add(actions, 'restart').name('restart run');
 
     const gates = gui.addFolder('Gates');
-    gates.add(actions, 'gatePair').name('pair +5 | −5 (shootable)');
+    gates.add(actions, 'gatePair').name('pair +5 | −5');
     gates.add(actions, 'gateMulDiv').name('pair ×2 | ÷2');
     gates.add(actions, 'gatePower').name('pair +20% DMG | ×1.5 RATE');
-    gates.add(actions, 'gateSingle').name('single −10 (right, shootable)');
+    gates.add(actions, 'gateSingle').name('single −10 (right)');
     gates.add(game.tuning.sandbox, 'gateChance', 0, 1, 0.05).name('random gate share');
-    gates.add(game.tuning.gates, 'stepHP', 1, 60, 1);
+
+    const barrels = gui.addFolder('Barrels');
+    barrels.add(actions, 'barrelRow').name('row: SMG (40) | +4 (60)');
+    barrels.add(actions, 'rewardStack').name('Reward Stack 400 (3 rewards)');
+    barrels.add(actions, 'powerBarrel').name('Power barrel ×1.2 RATE');
+    barrels.add(actions, 'tireStack').name('Tire Stack 150');
+    barrels.add(game.tuning.sandbox, 'barrelChance', 0, 1, 0.05).name('random barrel share');
 
     const cam = gui.addFolder('Camera');
     cam.add(game.tuning.camera, 'fov', 25, 90, 1);
@@ -129,7 +153,7 @@ export class DebugOverlay {
       `${this.perf.fps.toFixed(0)} fps  ${this.perf.frameMs.toFixed(1)} ms\n` +
       `${this.perf.drawCalls} draw  ${(this.perf.triangles / 1000).toFixed(1)}k tris\n` +
       `${g.zombies.liveCount} zombie  ${g.bullets.liveCount} bullet  ${g.gates.liveCount} gate\n` +
-      `dmg ×${g.state.dmgMult.toFixed(2)}  rate ×${g.state.rateMult.toFixed(2)}\n` +
+      `${g.state.weaponId}  dmg ×${g.state.dmgMult.toFixed(2)}  rate ×${g.state.rateMult.toFixed(2)}\n` +
       `${g.state.kills} kill  ${g.state.coins} coin  ${g.phase.state}`;
     this.frames = 0;
     this.elapsed = 0;

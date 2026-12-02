@@ -16,7 +16,7 @@ if (!(container instanceof HTMLElement) || !(canvas instanceof HTMLCanvasElement
 const data = loadGameData();
 const tuning = data.tuning;
 const game = new Game(data, Date.now() & 0xffff);
-const view = new GameView(canvas, container, uiRoot, tuning);
+const view = new GameView(canvas, container, uiRoot, tuning, data.barrels.capacity);
 game.input = new InputSystem(container, () => ({
   roadWidth: tuning.world.roadWidth,
   dragSensitivity: tuning.input.dragSensitivity,

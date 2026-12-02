@@ -63,15 +63,21 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   segment-vs-circle lewat `SpatialGrid`. N > 60 → damage tiap peluru ×N/60. Zombie bergerak
   `scrollSpeed + speed`. Kontak = zombie mati & N −`contactDamage`; N = 0 → fase `Lose`.
 - Simulasi tidak memanggil render: ia mendorong event (`ZombieKilled`, `ZombieContact`,
-  `BulletHit`) ke `game.events`; render/efek membacanya lalu `clear()` sekali per frame.
-- Gerbang (`logic/gateMath.ts`, `systems/GateSystem.ts`): spec `{kind: 'squad'|'power', op, value,
-  shootable?, maxValue?}`; `op` squad = `add` (nilai negatif = −n) / `mul` / `div`, power = `dmg`
-  (persen) / `rate` (pengali). Diterapkan sekali saat pusat pasukan melewati bidang gerbang; pasangan
-  ikut hilang (pair dibelah di x = 0). Hanya gerbang `add` yang `shootable` dan masih di bawah
-  `maxValue` yang ditarget & menyerap peluru (+1 tiap `stepHP` = 15 damage); gerbang yang sudah
-  maks atau ×/÷/power dilewati peluru.
-- **Sandbox sementara** (`tuning.sandbox`, `systems/SpawnSystem.updateSandbox`): horde Walker atau
-  pasangan gerbang acak tiap 4,5 detik sampai LevelRunner ada di M5. Banner kalah sementara di `ui/RunBanner.ts`.
+  `BulletHit`, `GatePassed`, `RewardGiven`, `BarrelDestroyed`, `BarrelCrashed`) ke `game.events`.
+- Gerbang (`logic/gateMath.ts`, `systems/GateSystem.ts`): spec `{kind: 'squad'|'power', op, value}`;
+  `op` squad = `add` (nilai negatif = −n) / `mul` / `div`, power = `dmg` (persen) / `rate` (pengali).
+  Diterapkan sekali saat pusat pasukan melewati bidang gerbang; pasangan ikut hilang (pair dibelah di
+  x = 0). **Keputusan user: gerbang TIDAK bisa ditembak** (menggantikan PRD 4.3) — peluru menembus,
+  gerbang bukan target. Jangan menambahkan kembali gerbang yang bisa ditembak.
+- Barrel (`entities/Barrels.ts`, `systems/BarrelSystem.ts`, `data/barrels.json`): `kind` = `barrel`
+  (Weapon/Recruit/Power, 1 hadiah) / `stack` (Reward Stack, 2–3 hadiah di 66/33/0% HP) / `tire`
+  (rintangan, 0 hadiah). Hadiah `{type: 'weapon', id} | {type: 'soldiers', value} | {type: 'power',
+  op: 'dmg'|'rate', value}` (`logic/rewards.ts`). Senjata tidak pernah turun tier: hadiah senjata
+  yang tidak lebih kuat → +10% damage. Barrel utuh yang menabrak pasukan → pecah tanpa hadiah, N −2.
+  Skin pasukan ikut tier senjata (biru → krem → hijau). Target = zombie atau barrel terdekat.
+- Event simulasi dibaca semua view lalu dihapus sekali oleh `GameView.render` (`game.events.clear()`).
+- **Sandbox sementara** (`tuning.sandbox`, `systems/SpawnSystem.updateSandbox`): horde Walker,
+  pasangan gerbang, atau barrel/Reward Stack/Tire Stack acak tiap 4,5 detik sampai LevelRunner ada di M5. Banner kalah sementara di `ui/RunBanner.ts`.
 - Kamera: FOV 50°, 14 m di atas, 12 m di belakang, melihat **7 m** di depan, ikut X pasukan 30%.
   (PRD bagian 6 menulis 10 m, tetapi itu menaruh pasukan di ~17% dari bawah layar; bagian 3
   meminta ~25%. Nilai 7 m memenuhi bagian 3 dan dikunci oleh tes di `tests/logic/camera.test.ts`.)
@@ -84,8 +90,8 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
 src/
   main.ts        bootstrap + game loop
   core/          Game (urutan tick), StateMachine, FixedTimestep, SpatialGrid, EventQueue
-  systems/       Input, Squad, Spawn (+ sandbox sementara), Targeting, Weapon, Projectile, Enemy, Gate
-  entities/      pool struct-of-arrays: Zombies, Bullets; Gates (objek pra-alokasi); nanti Barrels
+  systems/       Input, Squad, Spawn (+ sandbox sementara), Targeting, Weapon, Projectile, Enemy, Gate, Barrel
+  entities/      pool struct-of-arrays: Zombies, Bullets; Gates & Barrels (objek pra-alokasi)
   logic/         fungsi murni & dites (gateMath, damage, formation, economy, camera, treadmill)
   level/         LevelRunner, segment builders, skema level
   render/        scene, environment, bridge, instancing, asset loader
@@ -112,11 +118,18 @@ tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
 | M1 | Kontrol & pasukan: drag/keyboard, formasi hex, label N | ✅ selesai |
 | M2 | Tembak & zombie: Pistol, targeting, peluru homing, Walker, tabrakan | ✅ selesai |
 | M3 | Gerbang: pair/single, + − × ÷, bisa ditembak, ganti warna | ✅ selesai |
-| M4 | Barrel & senjata: 5 senjata, 3 jenis barrel, Reward Stack, skin per tier | ⏳ berikutnya |
-| M5 | Level & boss | — |
+| M4 | Barrel & senjata: 5 senjata, 3 jenis barrel, Reward Stack, skin per tier | ✅ selesai |
+| M5 | Level & boss: LevelRunner + JSON level 1–10, boss arena, menang/kalah | ⏳ berikutnya |
 | M6 | UI, meta, save | — |
 | M7 | Game feel & audio | — |
 | M8 | Performa & build mobile | — |
+
+## Git & GitHub
+
+- Remote: `origin` = https://github.com/Avrohandri/garda-terakhir (private), branch `main`.
+- Commit + push setiap milestone selesai agar progres tercatat.
+- **Jangan tambahkan baris `Co-Authored-By` (atau atribusi Claude lain) di pesan commit.** Hanya
+  pemilik repo yang boleh tampil sebagai kontributor.
 
 ## Batas IP (penting)
 

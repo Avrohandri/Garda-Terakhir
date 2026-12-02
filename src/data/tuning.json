@@ -26,8 +26,6 @@
     "keyboardSpeed": 8
   },
   "gates": {
-    "stepHP": 15,
-    "defaultMaxValue": 5,
     "singleWidth": 3.2,
     "capacity": 24
   },
@@ -55,6 +53,7 @@
     "minCount": 3,
     "maxCount": 9,
     "spawnZ": -62,
-    "gateChance": 0.5
+    "gateChance": 0.35,
+    "barrelChance": 0.3
   }
 }

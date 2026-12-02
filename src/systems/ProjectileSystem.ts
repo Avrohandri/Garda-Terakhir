@@ -2,13 +2,15 @@ import { GameEvent } from '../core/EventQueue';
 import type { Game } from '../core/Game';
 import { segmentHitsCircle, steerToward, type Dir2 } from '../logic/combat';
 import { ENEMY_KINDS } from '../entities/Zombies';
-import { damageGate, gateAbsorbsBullets } from './GateSystem';
+import { damageBarrel } from './BarrelSystem';
+import { TargetKind } from './TargetingSystem';
 
 const DEG = Math.PI / 180;
 
 /**
  * Moves bullets, applies light homing toward their target (max 90°/s, PRD 3),
- * and resolves hits with a swept segment test against zombies from the grid.
+ * and resolves hits with a swept segment test against zombies (via the grid)
+ * and barrels. Gates are ignored: bullets fly straight through them.
  * Bound visitor + scratch fields: no allocation per bullet.
  */
 export class ProjectileSystem {
@@ -20,13 +22,13 @@ export class ProjectileSystem {
   private x1 = 0;
   private z1 = 0;
   private hit = -1;
+  private hitDistSq = Infinity;
 
   constructor(private readonly game: Game) {}
 
   update(dt: number): void {
     const game = this.game;
     const bullets = game.bullets;
-    const zombies = game.zombies;
     const combat = game.tuning.combat;
     const step = combat.bulletSpeed * dt;
     const maxTurn = combat.homingDegPerSec * DEG * dt;
@@ -46,37 +48,23 @@ export class ProjectileSystem {
         continue;
       }
 
-      // Homing toward the original target while it is still the same zombie.
-      const t = bullets.target[i] ?? -1;
       this.dir.x = bullets.dx[i] ?? 0;
       this.dir.z = bullets.dz[i] ?? -1;
-      if (t >= 0) {
-        if (zombies.alive[t] === 1 && zombies.gen[t] === bullets.targetGen[i]) {
-          steerToward(this.dir, x, z, zombies.x[t] ?? 0, zombies.z[t] ?? 0, maxTurn);
-          bullets.dx[i] = this.dir.x;
-          bullets.dz[i] = this.dir.z;
-        } else {
-          bullets.target[i] = -1;
-        }
-      }
+      this.home(i, x, z, maxTurn);
 
       const nx = x + this.dir.x * step;
       const nz = z + this.dir.z * step;
       bullets.x[i] = nx;
       bullets.z[i] = nz;
 
-      // Gates first: a raisable gate panel in the bullet's path absorbs it.
-      if (this.hitGate(x, z, nx, nz, bullets.damage[i] ?? 0)) {
-        bullets.kill(i);
-        continue;
-      }
-
+      // Zombies (grid) — keeps the hit closest to the segment start.
       this.b = i;
       this.x0 = x;
       this.z0 = z;
       this.x1 = nx;
       this.z1 = nz;
       this.hit = -1;
+      this.hitDistSq = Infinity;
       game.grid.queryRect(
         Math.min(x, nx) - reach,
         Math.min(z, nz) - reach,
@@ -84,10 +72,24 @@ export class ProjectileSystem {
         Math.max(z, nz) + reach,
         this.visit,
       );
-      if (this.hit < 0) continue;
+      const zombieHit = this.hit;
+      const zombieDist = this.hitDistSq;
 
-      this.damageZombie(this.hit, bullets.damage[i] ?? 0, bullets.knockback[i] ?? 0);
-      bullets.lastHit[i] = this.hit;
+      // Barrels (few: plain loop).
+      const barrelHit = this.findBarrelHit(x, z, nx, nz);
+      if (zombieHit < 0 && barrelHit < 0) continue;
+
+      const hitBarrel = barrelHit >= 0 && (zombieHit < 0 || this.hitDistSq < zombieDist);
+      const damage = bullets.damage[i] ?? 0;
+      if (hitBarrel) {
+        const bar = game.barrels.list[barrelHit];
+        game.events.push(GameEvent.BulletHit, bar?.x ?? nx, bar?.z ?? nz, damage);
+        damageBarrel(game, barrelHit, damage);
+        bullets.lastHit[i] = -2 - barrelHit; // negative ids mark barrels
+      } else {
+        this.damageZombie(zombieHit, damage, bullets.knockback[i] ?? 0);
+        bullets.lastHit[i] = zombieHit;
+      }
       const pierce = bullets.pierce[i] ?? 0;
       if (pierce > 0) {
         bullets.pierce[i] = pierce - 1;
@@ -98,34 +100,68 @@ export class ProjectileSystem {
     }
   }
 
-  /** Swept test of the segment against every raisable gate plane (there are only a few). */
-  private hitGate(x0: number, z0: number, x1: number, z1: number, damage: number): boolean {
-    const list = this.game.gates.list;
-    for (let k = 0; k < list.length; k++) {
-      const g = list[k];
-      if (!g || !gateAbsorbsBullets(g)) continue;
-      // Gates move during the gate step; compare against where the panel is now.
-      const gz = g.z;
-      if ((z0 - gz) * (z1 - gz) > 0) continue; // did not cross the plane
-      const t = z0 === z1 ? 0 : (gz - z0) / (z1 - z0);
-      const cx = x0 + (x1 - x0) * t;
-      if (cx < g.x0 || cx > g.x1) continue;
-      damageGate(this.game, g, damage);
-      this.game.events.push(GameEvent.BulletHit, cx, gz, damage);
-      return true;
+  /** Steers toward the bullet's target while it still exists (zombie generation must match). */
+  private home(i: number, x: number, z: number, maxTurn: number): void {
+    const game = this.game;
+    const bullets = game.bullets;
+    const t = bullets.target[i] ?? -1;
+    if (t < 0) return;
+    let tx = 0;
+    let tz = 0;
+    let valid = false;
+    if (bullets.targetKind[i] === TargetKind.Zombie) {
+      const z2 = game.zombies;
+      valid = z2.alive[t] === 1 && z2.gen[t] === bullets.targetGen[i];
+      tx = z2.x[t] ?? 0;
+      tz = z2.z[t] ?? 0;
+    } else if (bullets.targetKind[i] === TargetKind.Barrel) {
+      const bar = game.barrels.list[t];
+      valid = !!bar && bar.active && bar.gen === bullets.targetGen[i];
+      tx = bar?.x ?? 0;
+      tz = bar?.z ?? 0;
     }
-    return false;
+    if (!valid) {
+      bullets.target[i] = -1;
+      return;
+    }
+    steerToward(this.dir, x, z, tx, tz, maxTurn);
+    bullets.dx[i] = this.dir.x;
+    bullets.dz[i] = this.dir.z;
   }
 
-  private readonly visit = (j: number): boolean => {
-    const zombies = this.game.zombies;
-    if (zombies.alive[j] !== 1 || this.game.bullets.lastHit[this.b] === j) return true;
-    const r = (zombies.radius[j] ?? 0) + this.game.tuning.combat.bulletRadius;
-    if (segmentHitsCircle(this.x0, this.z0, this.x1, this.z1, zombies.x[j] ?? 0, zombies.z[j] ?? 0, r)) {
-      this.hit = j;
-      return false; // stop the query
+  /** Returns the barrel slot hit by the segment (nearest to its start), or −1. Sets hitDistSq. */
+  private findBarrelHit(x0: number, z0: number, x1: number, z1: number): number {
+    const list = this.game.barrels.list;
+    const br = this.game.tuning.combat.bulletRadius;
+    const last = this.game.bullets.lastHit[this.b] ?? -1;
+    let best = -1;
+    let bestD = Infinity;
+    for (let k = 0; k < list.length; k++) {
+      const bar = list[k];
+      if (!bar || !bar.active || last === -2 - k) continue;
+      if (!segmentHitsCircle(x0, z0, x1, z1, bar.x, bar.z, bar.radius + br)) continue;
+      const d = (bar.x - x0) ** 2 + (bar.z - z0) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = k;
+      }
     }
-    return true;
+    if (best >= 0) this.hitDistSq = bestD;
+    return best;
+  }
+
+  private readonly visit = (j: number): void => {
+    const zombies = this.game.zombies;
+    if (zombies.alive[j] !== 1 || this.game.bullets.lastHit[this.b] === j) return;
+    const zx = zombies.x[j] ?? 0;
+    const zz = zombies.z[j] ?? 0;
+    const r = (zombies.radius[j] ?? 0) + this.game.tuning.combat.bulletRadius;
+    if (!segmentHitsCircle(this.x0, this.z0, this.x1, this.z1, zx, zz, r)) return;
+    const d = (zx - this.x0) ** 2 + (zz - this.z0) ** 2;
+    if (d < this.hitDistSq) {
+      this.hitDistSq = d;
+      this.hit = j;
+    }
   };
 
   private damageZombie(j: number, damage: number, knockback: number): void {

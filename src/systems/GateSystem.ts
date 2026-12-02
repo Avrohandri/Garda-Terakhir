@@ -1,14 +1,13 @@
 import { GameEvent } from '../core/EventQueue';
 import type { Game } from '../core/Game';
 import type { Gate } from '../entities/Gates';
-import { applyPowerGate, applySquadGate, canBeRaised, shootGate, type GateSpec, type ShotResult } from '../logic/gateMath';
+import { applyPowerGate, applySquadGate, type GateSpec } from '../logic/gateMath';
 
 /** Spawns a left/right gate pair spanning the whole road. Returns [left, right] slots. */
 export function spawnGatePair(game: Game, z: number, left: GateSpec, right: GateSpec): [number, number] {
   const half = game.tuning.world.roadWidth / 2;
-  const max = game.tuning.gates.defaultMaxValue;
-  const l = game.gates.spawn(left, -half, 0, z, max);
-  const r = game.gates.spawn(right, 0, half, z, max);
+  const l = game.gates.spawn(left, -half, 0, z);
+  const r = game.gates.spawn(right, 0, half, z);
   const lg = game.gates.list[l];
   const rg = game.gates.list[r];
   if (lg && rg) {
@@ -24,10 +23,11 @@ export function spawnSingleGate(game: Game, z: number, centerX: number, spec: Ga
   const half = game.tuning.world.roadWidth / 2;
   const x0 = Math.max(-half, centerX - w / 2);
   const x1 = Math.min(half, centerX + w / 2);
-  return game.gates.spawn(spec, x0, x1, z, game.tuning.gates.defaultMaxValue);
+  return game.gates.spawn(spec, x0, x1, z);
 }
 
 /**
+ * Gates are not shootable (design change vs PRD 4.3): bullets pass through.
  * Scrolls gates and applies a gate once when the squad center crosses its
  * plane inside the gate's width (PRD 3). Passing one gate of a pair removes
  * the other. Gates that scroll behind the camera are dropped.
@@ -80,23 +80,4 @@ function passGate(game: Game, i: number, g: Gate): void {
     p.exit = 2;
   }
   void i;
-}
-
-const shot: ShotResult = { value: 0, accum: 0, flipped: false };
-
-/** Bullet damage on a shootable gate (called by the projectile system). */
-export function damageGate(game: Game, g: Gate, damage: number): void {
-  const result = shootGate(shot, g.value, g.accum, damage, game.tuning.gates.stepHP, g.maxValue);
-  g.value = result.value;
-  g.accum = result.accum;
-  g.lastHit = game.state.time;
-  if (result.flipped) {
-    g.flipTime = game.state.time;
-    game.events.push(GameEvent.GateFlipped, (g.x0 + g.x1) / 2, g.z, g.value);
-  }
-}
-
-/** Does this gate currently stop bullets? Only while shooting can still raise it. */
-export function gateAbsorbsBullets(g: Gate): boolean {
-  return g.active && canBeRaised(g, g.maxValue);
 }

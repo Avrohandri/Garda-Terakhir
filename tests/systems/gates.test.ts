@@ -17,13 +17,13 @@ function setup(soldiers: number) {
 }
 
 function run(game: Game, seconds: number) {
-  const counts = { passed: 0, flipped: 0 };
+  const counts = { passed: 0, hits: 0 };
   for (let i = 0; i < Math.round(seconds / STEP); i++) {
     game.tick(STEP);
     const e = game.events;
     for (let k = 0; k < e.length; k++) {
       if (e.type[k] === GameEvent.GatePassed) counts.passed++;
-      if (e.type[k] === GameEvent.GateFlipped) counts.flipped++;
+      if (e.type[k] === GameEvent.BulletHit) counts.hits++;
     }
     e.clear();
   }
@@ -100,76 +100,27 @@ describe('M3 acceptance: single gate', () => {
   });
 });
 
-describe('M3 acceptance: shooting gates (+1 per 15 damage)', () => {
-  it('one pistol soldier raises a −3 shootable gate by +1 per 15 damage', () => {
-    const game = setup(1);
-    const [left] = spawnGatePair(
-      game,
-      -20,
-      { kind: 'squad', op: 'add', value: -3, shootable: true, maxValue: 5 },
-      { kind: 'squad', op: 'add', value: -3 },
-    );
-    steerTo(game, -2.25);
-    const gate = game.gates.list[left]!;
-    // Run until 3 hits have landed: 30 damage → +2.
-    let hits = 0;
-    for (let i = 0; i < 600 && hits < 3; i++) {
-      game.tick(STEP);
-      for (let k = 0; k < game.events.length; k++) if (game.events.type[k] === GameEvent.BulletHit) hits++;
-      game.events.clear();
-    }
-    expect(hits).toBe(3);
-    expect(gate.value).toBe(-1);
-    expect(gate.accum).toBeCloseTo(0, 6);
-  });
-
-  it('enough fire washes a red gate blue (−5 → positive) and the squad gains soldiers', () => {
-    const game = setup(20);
-    spawnGatePair(
-      game,
-      -40,
-      { kind: 'squad', op: 'add', value: -5, shootable: true, maxValue: 5 },
-      { kind: 'squad', op: 'add', value: -5, shootable: true, maxValue: 5 },
-    );
-    steerTo(game, -2.5);
-    const r = run(game, 8);
-    expect(r.flipped).toBeGreaterThanOrEqual(1);
-    expect(r.passed).toBe(1);
-    expect(game.state.squadCount).toBe(25); // gate maxed at +5
-  });
-
-  it('× and ÷ gates are static: bullets pass through without changing them', () => {
-    const game = setup(20);
-    const [l, r] = spawnGatePair(game, -15, { kind: 'squad', op: 'div', value: 2, shootable: true }, { kind: 'squad', op: 'mul', value: 2 });
-    run(game, 1);
-    expect(game.gates.list[l]!.value).toBe(2);
+describe('Gates are NOT shootable (design change vs PRD 4.3)', () => {
+  it('a squad firing into a gate pair never changes the gate values', () => {
+    const game = setup(30);
+    const [l, r] = spawnGatePair(game, -20, { kind: 'squad', op: 'add', value: -5 }, { kind: 'squad', op: 'mul', value: 2 });
+    run(game, 1.5);
+    expect(game.gates.list[l]!.value).toBe(-5);
     expect(game.gates.list[r]!.value).toBe(2);
-    expect(game.gates.list[l]!.lastHit).toBe(-1);
   });
 
-  it('a maxed gate stops absorbing bullets, so zombies behind it get shot', () => {
+  it('bullets fly through gates and kill the zombies behind them', () => {
     const game = setup(10);
-    spawnGatePair(
-      game,
-      -10,
-      { kind: 'squad', op: 'add', value: 5, shootable: true, maxValue: 5 },
-      { kind: 'squad', op: 'add', value: 5, shootable: true, maxValue: 5 },
-    );
-    spawnEnemy(game, 'walker', 0, -16);
+    spawnGatePair(game, -10, { kind: 'squad', op: 'add', value: -5 }, { kind: 'squad', op: 'add', value: -5 });
+    spawnEnemy(game, 'walker', 0.3, -16);
     run(game, 1.2);
     expect(game.state.kills).toBe(1);
   });
 
-  it('a raisable gate soaks up fire meant for zombies behind it (risk vs reward)', () => {
-    const game = setup(1);
-    spawnGatePair(
-      game,
-      -10,
-      { kind: 'squad', op: 'add', value: -5, shootable: true, maxValue: 5 },
-      { kind: 'squad', op: 'add', value: -5, shootable: true, maxValue: 5 },
-    );
-    spawnEnemy(game, 'walker', 0.3, -16);
-    run(game, 1);
-    expect(game.state.kills).toBe(0);
+  it('with only a gate ahead, nothing is hit (gates are not targets)', () => {
+    const game = setup(5);
+    spawnGatePair(game, -15, { kind: 'squad', op: 'add', value: 3 }, { kind: 'squad', op: 'add', value: -3 });
+    const r = run(game, 1);
+    expect(r.hits).toBe(0);
   });
 });

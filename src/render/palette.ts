@@ -26,4 +26,15 @@ export const PALETTE = {
   gateRedDark: 0xa3221b,
   gateBlue: 0x2f86f0,
   gateBlueDark: 0x1d58b0,
+  // Barrels (PRD 4.4).
+  barrelRed: 0xd8442c,
+  barrelBand: 0x3a2a26,
+  crateRed: 0xc23a2e,
+  crateRedDark: 0x9c2c24,
+  crateTrim: 0xf0c04a,
+  tire: 0x2c2d31,
+  // Squad skin per weapon tier (PRD 4.1: blue → tan → green).
+  skinBlue: 0x2f6fe0,
+  skinTan: 0xc9a36a,
+  skinGreen: 0x5c7f3a,
 } as const;

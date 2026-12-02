@@ -1,3 +1,4 @@
+import barrelsJson from './barrels.json';
 import enemiesJson from './enemies.json';
 import tuningJson from './tuning.json';
 import weaponsJson from './weapons.json';
@@ -22,10 +23,6 @@ export interface Tuning {
   };
   input: { dragSensitivity: number; lerpPerSecond: number; keyboardSpeed: number };
   gates: {
-    /** Damage per +1 on a shootable gate (PRD 4.3: 15). */
-    stepHP: number;
-    /** maxValue for shootable gates that do not set one. */
-    defaultMaxValue: number;
     /** Width of a single (one-lane) gate, meters. */
     singleWidth: number;
     capacity: number;
@@ -51,8 +48,10 @@ export interface Tuning {
     minCount: number;
     maxCount: number;
     spawnZ: number;
-    /** Share of sandbox waves that are gate pairs instead of hordes. */
+    /** Share of sandbox waves that are gate pairs. */
     gateChance: number;
+    /** Share of sandbox waves that are barrel rows / reward stacks. */
+    barrelChance: number;
   };
 }
 
@@ -89,10 +88,23 @@ export interface EnemyDef {
   knockbackImmune: boolean;
 }
 
+/** barrel = Weapon/Recruit/Power barrel, stack = Reward Stack, tire = Tire Stack (PRD 4.4). */
+export type BarrelKind = keyof typeof barrelsJson.types;
+
+export interface BarrelData {
+  /** Soldiers lost when an unbroken barrel reaches the squad (PRD 3: −2). */
+  contactDamage: number;
+  /** A weapon reward that is not an upgrade gives this much extra damage (PRD 4.2: +10%). */
+  duplicateWeaponDmgPct: number;
+  capacity: number;
+  types: Record<BarrelKind, { radius: number }>;
+}
+
 export interface GameData {
   tuning: Tuning;
   weapons: Record<WeaponId, WeaponDef>;
   enemies: { hpScalePerLevel: number; types: Record<EnemyId, EnemyDef> };
+  barrels: BarrelData;
 }
 
 /**
@@ -112,6 +124,10 @@ export function loadEnemies(): GameData['enemies'] {
   return structuredClone(enemiesJson);
 }
 
+export function loadBarrels(): BarrelData {
+  return structuredClone(barrelsJson);
+}
+
 export function loadGameData(): GameData {
-  return { tuning: loadTuning(), weapons: loadWeapons(), enemies: loadEnemies() };
+  return { tuning: loadTuning(), weapons: loadWeapons(), enemies: loadEnemies(), barrels: loadBarrels() };
 }

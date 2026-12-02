@@ -5,9 +5,11 @@ import { computeCameraPose, createCameraPose, fitVerticalFov } from '../logic/ca
 import { visibleSoldierCount } from '../logic/formation';
 import { SquadLabel } from '../ui/SquadLabel';
 import { Bridge } from './bridge';
+import { BarrelView } from './BarrelView';
 import { BulletView } from './BulletView';
 import { Environment } from './environment';
 import { GateView } from './GateView';
+import { PALETTE } from './palette';
 import { SquadView } from './SquadView';
 import { ZombieView } from './ZombieView';
 
@@ -23,6 +25,7 @@ export class GameView {
   readonly zombies: ZombieView;
   readonly bullets: BulletView;
   readonly gates: GateView;
+  readonly barrels: BarrelView;
 
   private readonly bridge: Bridge;
   private readonly environment: Environment;
@@ -38,6 +41,7 @@ export class GameView {
     private readonly container: HTMLElement,
     uiRoot: HTMLElement,
     private readonly tuning: Tuning,
+    barrelCapacity: number,
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -57,6 +61,8 @@ export class GameView {
     this.scene.add(this.bullets.mesh);
     this.gates = new GateView(tuning.gates.capacity);
     this.scene.add(this.gates.root);
+    this.barrels = new BarrelView(barrelCapacity);
+    this.scene.add(this.barrels.root);
     this.label = new SquadLabel(uiRoot);
 
     this.resize();
@@ -79,6 +85,10 @@ export class GameView {
     this.zombies.update(game, alpha, realDt);
     this.bullets.update(game, alpha);
     this.gates.update(game, alpha, realDt);
+    this.barrels.update(game, alpha, squadX, realDt);
+    this.applySkin(game);
+    // Every view has read this frame's simulation events.
+    game.events.clear();
 
     this.updateCamera(squadX);
     this.renderer.render(this.scene, this.camera);
@@ -92,6 +102,17 @@ export class GameView {
     const x = ((this.labelPoint.x + 1) / 2) * this.width;
     const y = ((1 - this.labelPoint.y) / 2) * this.height;
     this.label.update(x, y, state.squadCount, realDt);
+  }
+
+  private skin = '';
+
+  /** Squad uniform follows the weapon tier (PRD 4.1: blue → tan → green). */
+  private applySkin(game: Game): void {
+    const skin = game.data.weapons[game.state.weaponId].skin;
+    if (skin === this.skin) return;
+    this.skin = skin;
+    const hex = skin === 'green' ? PALETTE.skinGreen : skin === 'tan' ? PALETTE.skinTan : PALETTE.skinBlue;
+    this.squad.uniformMaterial.color.setHex(hex);
   }
 
   private updateCamera(squadX: number): void {

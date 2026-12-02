@@ -120,7 +120,9 @@ Senjata tidak pernah turun tier: hadiah senjata yang lebih lemah dari senjata sa
 - **Gate pair:** dua gerbang berdampingan selebar jalan; pemain harus memilih salah satu. **Single gate:** satu gerbang di satu lajur, lajur lain kosong atau berisi rintangan (seperti −22 di video Level 13).
 - **Squad gate** mengubah N: `+n`, `−n`, `×n`, `÷n`.
 - **Power gate** (ikon peluru) mengubah kekuatan: `+20% DMG`, `×1.5 RATE`, atau `−20% DMG`.
-- **Gerbang bisa ditembak:** gerbang `+`/`−` punya `stepHP` (default 15). Setiap 15 damage, nilainya naik +1, sampai batas `maxValue`. Saat nilai berubah dari negatif ke positif, warna berubah dari merah ke biru dengan efek kilat.
+> **Keputusan desain (Des 2026, menggantikan dua poin di bawah):** gerbang **tidak bisa ditembak**. Peluru menembus gerbang; yang bisa ditembak hanya zombie, barrel, Reward Stack, dan Tire Stack. Nilai gerbang tetap seperti saat muncul. Alasan: menembak gerbang ×/+ merusak keputusan inti memilih jalur.
+
+- ~~**Gerbang bisa ditembak:**~~ *(dibatalkan, lihat catatan di atas)* gerbang `+`/`−` punya `stepHP` (default 15). Setiap 15 damage, nilainya naik +1, sampai batas `maxValue`. Saat nilai berubah dari negatif ke positif, warna berubah dari merah ke biru dengan efek kilat.
 - Gerbang `×` dan `÷` statis, tidak berubah saat ditembak.
 - Warna: merah = merugikan, biru = menguntungkan. Angka ditulis besar dengan outline putih agar terbaca dari jauh.
 
@@ -189,7 +191,7 @@ HP boss di-set per level di config (menggantikan rumus skala di 4.5). Targetnya,
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 300 | Gate pair +/−, Walker | 3 | 0 | 40 | 999 |
 | 2 | 330 | Weapon Barrel (SMG) | 3 | 2 | 55 | 1.300 |
-| 3 | 360 | Gerbang bisa ditembak | 4 | 2 | 70 | 1.700 |
+| 3 | 360 | ~~Gerbang bisa ditembak~~ → Recruit Barrel (gerbang tidak bisa ditembak) | 4 | 2 | 70 | 1.700 |
 | 4 | 390 | Runner, gerbang × dan ÷ | 4 | 3 | 90 | 2.200 |
 | 5 | 420 | Split lane + Reward Stack | 4 | 3 | 110 | 2.800 |
 | 6 | 450 | Brute, Recruit Barrel | 5 | 4 | 130 | 3.500 |
@@ -389,7 +391,7 @@ MVP dibangun dalam 9 milestone berurutan. Kerjakan satu milestone per sesi Claud
 | Penyelesaian level 1 | ≥ 90% pemain |
 | Penyelesaian level 5 | ≥ 60% pemain |
 | Rata-rata level dimainkan per sesi | ≥ 4 |
-| Pemain paham gerbang bisa ditembak tanpa diberi tahu (level 3) | ≥ 50% |
+| Pemain paham barrel harus ditembak untuk dapat hadiah tanpa diberi tahu (level 2) | ≥ 50% |
 | Frame rate di HP uji | ≥ 55 fps rata-rata |
 | Retensi D1 (setelah rilis soft launch) | ≥ 35% |
 

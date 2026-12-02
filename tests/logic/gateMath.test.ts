@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  applyPowerGate,
-  applySquadGate,
-  canBeRaised,
-  gateLabel,
-  isHarmful,
-  shootGate,
-  type ShotResult,
-} from '../../src/logic/gateMath';
+import { applyPowerGate, applySquadGate, gateLabel, isHarmful } from '../../src/logic/gateMath';
 
 const MAX = 200;
-const shot = (): ShotResult => ({ value: 0, accum: 0, flipped: false });
 
 describe('applySquadGate — every operation (PRD 4.3)', () => {
   it('+n adds', () => {
@@ -61,58 +52,6 @@ describe('applyPowerGate', () => {
     expect(m.dmgMult).toBeCloseTo(0.96, 9);
     applyPowerGate(m, 'rate', 1.5);
     expect(m.rateMult).toBeCloseTo(1.5, 9);
-  });
-});
-
-describe('shootGate — +1 per 15 damage (PRD 4.3)', () => {
-  it('raises the value by exactly 1 for every 15 damage', () => {
-    const r = shootGate(shot(), -5, 0, 15, 15, 5);
-    expect(r.value).toBe(-4);
-    expect(r.accum).toBe(0);
-  });
-
-  it('carries leftover damage to the next step', () => {
-    let r = shootGate(shot(), -5, 0, 10, 15, 5);
-    expect(r.value).toBe(-5);
-    expect(r.accum).toBe(10);
-    r = shootGate(shot(), r.value, r.accum, 10, 15, 5);
-    expect(r.value).toBe(-4);
-    expect(r.accum).toBeCloseTo(5, 9);
-  });
-
-  it('one big hit can give several steps', () => {
-    expect(shootGate(shot(), -5, 0, 47, 15, 5).value).toBe(-2);
-  });
-
-  it('a −5 gate can be "washed" to +3 with 120 damage', () => {
-    let r = shot();
-    r.value = -5;
-    for (let i = 0; i < 12; i++) r = shootGate(r, r.value, r.accum, 10, 15, 5);
-    expect(r.value).toBe(3);
-  });
-
-  it('stops at maxValue', () => {
-    const r = shootGate(shot(), 4, 0, 1000, 15, 5);
-    expect(r.value).toBe(5);
-    expect(r.accum).toBe(0);
-    expect(shootGate(shot(), 5, 0, 1000, 15, 5).value).toBe(5);
-    expect(shootGate(shot(), 10, 0, 1000, 15, 5).value).toBe(10); // already above max: untouched
-  });
-
-  it('reports the red → blue flip exactly once', () => {
-    expect(shootGate(shot(), -1, 0, 15, 15, 5).flipped).toBe(true);
-    expect(shootGate(shot(), 0, 0, 15, 15, 5).flipped).toBe(false);
-    expect(shootGate(shot(), -3, 0, 15, 15, 5).flipped).toBe(false);
-  });
-});
-
-describe('canBeRaised — × and ÷ are static', () => {
-  it('only shootable add gates below max absorb bullets', () => {
-    expect(canBeRaised({ kind: 'squad', op: 'add', value: -3, shootable: true }, 5)).toBe(true);
-    expect(canBeRaised({ kind: 'squad', op: 'add', value: 5, shootable: true }, 5)).toBe(false);
-    expect(canBeRaised({ kind: 'squad', op: 'add', value: -3 }, 5)).toBe(false);
-    expect(canBeRaised({ kind: 'squad', op: 'mul', value: 2, shootable: true }, 5)).toBe(false);
-    expect(canBeRaised({ kind: 'squad', op: 'div', value: 2, shootable: true }, 5)).toBe(false);
   });
 });
 

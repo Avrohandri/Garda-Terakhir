@@ -2,7 +2,11 @@ import type { Game } from '../core/Game';
 import type { EnemyId } from '../data';
 import { enemyHpForLevel } from '../logic/combat';
 import { ENEMY_KINDS } from '../entities/Zombies';
+import type { WeaponId } from '../data';
+import { computeDps } from '../logic/combat';
 import type { GateSpec } from '../logic/gateMath';
+import type { Reward } from '../logic/rewards';
+import { spawnBarrel } from './BarrelSystem';
 import { spawnGatePair } from './GateSystem';
 
 /** Spawns one enemy; returns its slot or −1 if the pool is full. */
@@ -43,8 +47,8 @@ export function spawnHorde(
 
 /**
  * Temporary random waves (until the M5 LevelRunner): every `hordeInterval`
- * seconds either a Walker cluster in a random lane or a gate pair (one helpful,
- * one harmful, sometimes shootable). Horde size grows with N so the sandbox
+ * seconds a Walker cluster in a random lane, a gate pair (one helpful, one
+ * harmful) or barrels with rewards. Horde size grows with N so the sandbox
  * stays interesting when N is raised from the debug GUI.
  */
 export function updateSandbox(game: Game, dt: number): void {
@@ -54,7 +58,12 @@ export function updateSandbox(game: Game, dt: number): void {
   if (game.sandboxTimer > 0) return;
   game.sandboxTimer = cfg.hordeInterval;
 
-  if (game.rng() < cfg.gateChance) {
+  const roll = game.rng();
+  if (roll < cfg.barrelChance) {
+    spawnSandboxBarrels(game, cfg.spawnZ);
+    return;
+  }
+  if (roll < cfg.barrelChance + cfg.gateChance) {
     const good = randomGoodGate(game);
     const bad = randomBadGate(game);
     if (game.rng() < 0.5) spawnGatePair(game, cfg.spawnZ, good, bad);
@@ -79,10 +88,66 @@ function randomGoodGate(game: Game): GateSpec {
   if (r < 0.25) {
     return game.rng() < 0.5 ? { kind: 'power', op: 'dmg', value: 20 } : { kind: 'power', op: 'rate', value: 1.5 };
   }
-  return { kind: 'squad', op: 'add', value: 2 + Math.floor(game.rng() * 7), shootable: game.rng() < 0.5 };
+  return { kind: 'squad', op: 'add', value: 2 + Math.floor(game.rng() * 7) };
 }
 
 function randomBadGate(game: Game): GateSpec {
   if (game.rng() < 0.2) return { kind: 'squad', op: 'div', value: 2 };
-  return { kind: 'squad', op: 'add', value: -(2 + Math.floor(game.rng() * 6)), shootable: game.rng() < 0.8 };
+  return { kind: 'squad', op: 'add', value: -(2 + Math.floor(game.rng() * 6)) };
+}
+
+/** Current squad DPS, used to give sandbox barrels a fair amount of HP. */
+function squadDps(game: Game): number {
+  const s = game.state;
+  return Math.max(20, computeDps(s.squadCount, game.data.weapons[s.weaponId], s.dmgMult, s.rateMult));
+}
+
+/** The next weapon up from the current one, or null at the top tier. */
+function nextWeapon(game: Game): WeaponId | null {
+  const current = game.data.weapons[game.state.weaponId].tier;
+  let best: WeaponId | null = null;
+  for (const id of Object.keys(game.data.weapons) as WeaponId[]) {
+    const tier = game.data.weapons[id].tier;
+    if (tier > current && (best === null || tier < game.data.weapons[best].tier)) best = id;
+  }
+  return best;
+}
+
+function randomReward(game: Game): Reward {
+  const r = game.rng();
+  const next = nextWeapon(game);
+  if (r < 0.45 && next) return { type: 'weapon', id: next };
+  if (r < 0.8) return { type: 'soldiers', value: 3 + Math.floor(game.rng() * 6) };
+  return game.rng() < 0.5 ? { type: 'power', op: 'dmg', value: 15 } : { type: 'power', op: 'rate', value: 1.2 };
+}
+
+/**
+ * Either a row of 1–2 reward barrels, a Reward Stack beside a small horde
+ * (PRD 5 split-lane pattern), or a Tire Stack blocking a lane.
+ */
+function spawnSandboxBarrels(game: Game, z: number): void {
+  const dps = squadDps(game);
+  const lanes = game.tuning.world.lanes;
+  const r = game.rng();
+  if (r < 0.55) {
+    const count = game.rng() < 0.5 ? 1 : 2;
+    const start = Math.floor(game.rng() * lanes.length);
+    for (let k = 0; k < count; k++) {
+      const lane = lanes[(start + k * 2) % lanes.length] ?? 0;
+      const hp = Math.round(dps * (1.6 + game.rng() * 1.4));
+      spawnBarrel(game, lane, z, { kind: 'barrel', hp, rewards: [randomReward(game)] });
+    }
+  } else if (r < 0.85) {
+    const left = game.rng() < 0.5;
+    const hp = Math.round(dps * (4 + game.rng() * 2));
+    spawnBarrel(game, left ? -2.6 : 2.6, z, {
+      kind: 'stack',
+      hp,
+      rewards: [randomReward(game), { type: 'soldiers', value: 4 + Math.floor(game.rng() * 4) }, randomReward(game)],
+    });
+    spawnHorde(game, 'walker', 6 + Math.floor(game.state.squadCount * 0.4), left ? 2.4 : -2.4, z + 2, 4);
+  } else {
+    const lane = lanes[Math.floor(game.rng() * lanes.length)] ?? 0;
+    spawnBarrel(game, lane, z, { kind: 'tire', hp: Math.round(dps * 2.5), rewards: [] });
+  }
 }

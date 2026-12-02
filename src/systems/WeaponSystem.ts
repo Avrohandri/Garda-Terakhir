@@ -46,8 +46,9 @@ function fire(game: Game, sx: number, sz: number, damage: number, life: number):
   const combat = game.tuning.combat;
   const t = game.targeting;
   const found = t.find(sx, sz, weapon.range, combat.targetConeDeg);
-  // Only zombies are homed onto; gates are wide, flat panels.
-  const target = found && t.kind === TargetKind.Zombie ? t.index : -1;
+  const target = found ? t.index : -1;
+  const targetGen =
+    !found ? 0 : t.kind === TargetKind.Zombie ? (game.zombies.gen[t.index] ?? 0) : (game.barrels.list[t.index]?.gen ?? 0);
 
   // Aim at the target, or straight ahead when there is none (PRD 3).
   const aim = found ? Math.atan2(t.aimX - sx, -(t.aimZ - sz)) : 0;
@@ -60,7 +61,8 @@ function fire(game: Game, sx: number, sz: number, damage: number, life: number):
     const b = game.bullets.spawn(sx, sz, Math.sin(a), -Math.cos(a), damage, life, weapon.pierce, weapon.knockback);
     if (b >= 0 && target >= 0 && pellets === 1) {
       game.bullets.target[b] = target;
-      game.bullets.targetGen[b] = game.zombies.gen[target] ?? 0;
+      game.bullets.targetKind[b] = t.kind;
+      game.bullets.targetGen[b] = targetGen;
     }
   }
 }

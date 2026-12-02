@@ -103,7 +103,6 @@ export class ZombieView {
       this.cScale[c] = KIND_SCALE[kind] ?? 1;
       this.cSpin[c] = ((c * 0.618) % 1) - 0.5;
     }
-    events.clear();
   }
 
   private drawCorpses(game: Game, dt: number): void {

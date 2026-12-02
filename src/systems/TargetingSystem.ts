@@ -1,16 +1,16 @@
 import type { SpatialGrid } from '../core/SpatialGrid';
-import type { Gates } from '../entities/Gates';
+import type { Barrels } from '../entities/Barrels';
 import type { Zombies } from '../entities/Zombies';
 import { inTargetCone } from '../logic/combat';
-import { gateAbsorbsBullets } from './GateSystem';
 
-export const TargetKind = { None: 0, Zombie: 1, Gate: 2 } as const;
+export const TargetKind = { None: 0, Zombie: 1, Barrel: 2 } as const;
 export type TargetKind = (typeof TargetKind)[keyof typeof TargetKind];
 
 /**
- * Finds the nearest shootable thing — zombie or raisable gate — inside a
- * shooter's range and ±cone (PRD 3). Results are left in public fields
- * (kind, index, aimX, aimZ) so a query never allocates.
+ * Finds the nearest shootable thing — zombie or barrel — inside a shooter's
+ * range and ±cone (PRD 3). Gates are never targets: bullets pass through them.
+ * Results are left in public fields (kind, index, aimX, aimZ) so a query
+ * never allocates.
  */
 export class Targeting {
   kind: TargetKind = TargetKind.None;
@@ -29,7 +29,7 @@ export class Targeting {
   constructor(
     private readonly grid: SpatialGrid,
     private readonly zombies: Zombies,
-    private readonly gates: Gates,
+    private readonly barrels: Barrels,
   ) {}
 
   /** Returns true if something was found; read kind / index / aimX / aimZ. */
@@ -48,23 +48,23 @@ export class Targeting {
     const halfWidth = range * this.tan;
     this.grid.queryRect(sx - halfWidth, sz - range, sx + halfWidth, sz, this.visit);
 
-    // Gates: aim at the closest point of the panel.
-    const list = this.gates.list;
+    // Barrels are few, so a plain loop is cheaper than gridding them.
+    const list = this.barrels.list;
     for (let i = 0; i < list.length; i++) {
-      const g = list[i];
-      if (!g || !gateAbsorbsBullets(g)) continue;
-      const px = sx < g.x0 + 0.3 ? g.x0 + 0.3 : sx > g.x1 - 0.3 ? g.x1 - 0.3 : sx;
-      const pz = g.z;
-      if (!inTargetCone(sx, sz, px, pz, range, coneDeg)) continue;
-      const dx = px - sx;
-      const dz = pz - sz;
-      const d = dx * dx + dz * dz;
+      const b = list[i];
+      if (!b || !b.active) continue;
+      if (!inTargetCone(sx, sz, b.x, b.z, range + b.radius, coneDeg)) continue;
+      const dx = b.x - sx;
+      const dz = b.z - sz;
+      // Distance to the barrel's surface, so a wide stack is "near" as soon as its edge is.
+      const surface = Math.max(0, Math.sqrt(dx * dx + dz * dz) - b.radius);
+      const d = surface * surface;
       if (d < this.bestDistSq) {
         this.bestDistSq = d;
-        this.kind = TargetKind.Gate;
+        this.kind = TargetKind.Barrel;
         this.index = i;
-        this.aimX = px;
-        this.aimZ = pz;
+        this.aimX = b.x;
+        this.aimZ = b.z;
       }
     }
     return this.kind !== TargetKind.None;
