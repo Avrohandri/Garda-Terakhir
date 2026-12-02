@@ -21,7 +21,15 @@ export interface Tuning {
     spacing: number;
   };
   input: { dragSensitivity: number; lerpPerSecond: number; keyboardSpeed: number };
-  gates: { stepHP: number };
+  gates: {
+    /** Damage per +1 on a shootable gate (PRD 4.3: 15). */
+    stepHP: number;
+    /** maxValue for shootable gates that do not set one. */
+    defaultMaxValue: number;
+    /** Width of a single (one-lane) gate, meters. */
+    singleWidth: number;
+    capacity: number;
+  };
   camera: CameraConfig;
   combat: {
     maxZombies: number;
@@ -43,6 +51,8 @@ export interface Tuning {
     minCount: number;
     maxCount: number;
     spawnZ: number;
+    /** Share of sandbox waves that are gate pairs instead of hordes. */
+    gateChance: number;
   };
 }
 

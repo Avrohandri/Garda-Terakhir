@@ -1,6 +1,7 @@
 import GUI from 'lil-gui';
 import type { Game } from '../core/Game';
 import type { GameView } from '../render/GameView';
+import { spawnGatePair, spawnSingleGate } from '../systems/GateSystem';
 import { spawnHorde } from '../systems/SpawnSystem';
 
 export interface PerfSample {
@@ -43,7 +44,7 @@ export class DebugOverlay {
 
     const world = gui.addFolder('World');
     world.add(game.tuning.world, 'scrollSpeed', 0, 20, 0.5).name('scrollSpeed (m/s)');
-    world.add(game.state, 'paused');
+    world.add(game.state, 'paused').listen();
 
     const squad = gui.addFolder('Squad');
     const max = game.tuning.squad.maxSoldiers;
@@ -75,12 +76,33 @@ export class DebugOverlay {
       spawn50: () => spawnHorde(game, 'walker', 50, 0, -42, 5, 1.0),
       spawn12: () => spawnHorde(game, 'walker', 12, game.tuning.world.lanes[0] ?? -3, -42, 4),
       restart: () => game.restart(),
+      gatePair: () =>
+        spawnGatePair(
+          game,
+          -45,
+          { kind: 'squad', op: 'add', value: 5 },
+          { kind: 'squad', op: 'add', value: -5, shootable: true, maxValue: 5 },
+        ),
+      gateMulDiv: () =>
+        spawnGatePair(game, -45, { kind: 'squad', op: 'mul', value: 2 }, { kind: 'squad', op: 'div', value: 2 }),
+      gatePower: () =>
+        spawnGatePair(game, -45, { kind: 'power', op: 'dmg', value: 20 }, { kind: 'power', op: 'rate', value: 1.5 }),
+      gateSingle: () =>
+        spawnSingleGate(game, -45, game.tuning.world.lanes[2] ?? 3, { kind: 'squad', op: 'add', value: -10, shootable: true, maxValue: 3 }),
     };
     combat.add(actions, 'spawn50').name('spawn 50 Walkers (block)');
     combat.add(actions, 'spawn12').name('spawn 12 Walkers (left)');
     combat.add(game.tuning.sandbox, 'enabled').name('random hordes');
     combat.add(game.tuning.sandbox, 'hordeInterval', 1, 15, 0.5).name('horde every (s)');
     combat.add(actions, 'restart').name('restart run');
+
+    const gates = gui.addFolder('Gates');
+    gates.add(actions, 'gatePair').name('pair +5 | −5 (shootable)');
+    gates.add(actions, 'gateMulDiv').name('pair ×2 | ÷2');
+    gates.add(actions, 'gatePower').name('pair +20% DMG | ×1.5 RATE');
+    gates.add(actions, 'gateSingle').name('single −10 (right, shootable)');
+    gates.add(game.tuning.sandbox, 'gateChance', 0, 1, 0.05).name('random gate share');
+    gates.add(game.tuning.gates, 'stepHP', 1, 60, 1);
 
     const cam = gui.addFolder('Camera');
     cam.add(game.tuning.camera, 'fov', 25, 90, 1);
@@ -106,7 +128,8 @@ export class DebugOverlay {
     this.stats.textContent =
       `${this.perf.fps.toFixed(0)} fps  ${this.perf.frameMs.toFixed(1)} ms\n` +
       `${this.perf.drawCalls} draw  ${(this.perf.triangles / 1000).toFixed(1)}k tris\n` +
-      `${g.zombies.liveCount} zombie  ${g.bullets.liveCount} bullet\n` +
+      `${g.zombies.liveCount} zombie  ${g.bullets.liveCount} bullet  ${g.gates.liveCount} gate\n` +
+      `dmg ×${g.state.dmgMult.toFixed(2)}  rate ×${g.state.rateMult.toFixed(2)}\n` +
       `${g.state.kills} kill  ${g.state.coins} coin  ${g.phase.state}`;
     this.frames = 0;
     this.elapsed = 0;

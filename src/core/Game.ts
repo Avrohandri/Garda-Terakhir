@@ -1,11 +1,13 @@
 import type { GameData, Tuning, WeaponId } from '../data';
 import { Bullets } from '../entities/Bullets';
+import { Gates } from '../entities/Gates';
 import { Zombies } from '../entities/Zombies';
 import { createRng } from '../logic/combat';
 import { hexFormation, type FormationSlot } from '../logic/formation';
 import { resolveSquadContacts, updateEnemies } from '../systems/EnemySystem';
 import type { InputSource } from '../systems/InputSystem';
 import { ProjectileSystem } from '../systems/ProjectileSystem';
+import { updateGates } from '../systems/GateSystem';
 import { updateSandbox } from '../systems/SpawnSystem';
 import { updateSquad } from '../systems/SquadSystem';
 import { Targeting } from '../systems/TargetingSystem';
@@ -36,6 +38,7 @@ export interface WorldState {
   kills: number;
   coins: number;
   shots: number;
+  gatesPassed: number;
   /** Elapsed simulation time in seconds. */
   time: number;
   paused: boolean;
@@ -54,6 +57,7 @@ export class Game {
   readonly formation: readonly FormationSlot[];
   readonly zombies: Zombies;
   readonly bullets: Bullets;
+  readonly gates: Gates;
   readonly grid: SpatialGrid;
   readonly targeting: Targeting;
   readonly events = new EventQueue(1024);
@@ -74,8 +78,9 @@ export class Game {
     this.formation = hexFormation(t.squad.maxVisibleSoldiers, t.squad.spacing);
     this.zombies = new Zombies(t.combat.maxZombies);
     this.bullets = new Bullets(t.combat.maxBullets);
+    this.gates = new Gates(t.gates.capacity);
     this.grid = new SpatialGrid(GRID_MIN_X, GRID_MAX_X, GRID_MIN_Z, GRID_MAX_Z, t.combat.gridCell, t.combat.maxZombies);
-    this.targeting = new Targeting(this.grid, this.zombies);
+    this.targeting = new Targeting(this.grid, this.zombies, this.gates);
     this.projectiles = new ProjectileSystem(this);
     this.cooldowns = new Float32Array(t.squad.maxVisibleSoldiers);
     this.state = this.initialState();
@@ -92,6 +97,7 @@ export class Game {
     Object.assign(this.state, this.initialState());
     this.zombies.reset();
     this.bullets.reset();
+    this.gates.reset();
     this.events.clear();
     this.sandboxTimer = 1.5;
     this.staggerCooldowns();
@@ -118,6 +124,7 @@ export class Game {
     updateWeapons(this, dt); // Targeting + Weapon
     this.projectiles.update(dt);
     updateEnemies(this, dt);
+    updateGates(this, dt);
     resolveSquadContacts(this); // Collision
     if (s.squadCount > s.peakSquad) s.peakSquad = s.squadCount;
 
@@ -143,6 +150,7 @@ export class Game {
       kills: 0,
       coins: 0,
       shots: 0,
+      gatesPassed: 0,
       time: 0,
       paused: false,
     };

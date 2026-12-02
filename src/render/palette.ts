@@ -21,4 +21,9 @@ export const PALETTE = {
   zombieShirt: 0x7b6e5f,
   zombiePants: 0x4b4a52,
   tracer: 0xffd23a,
+  // Gates: red = harmful, blue = helpful (PRD 4.3).
+  gateRed: 0xe8392e,
+  gateRedDark: 0xa3221b,
+  gateBlue: 0x2f86f0,
+  gateBlueDark: 0x1d58b0,
 } as const;

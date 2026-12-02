@@ -10,6 +10,10 @@ export const GameEvent = {
   ZombieContact: 2,
   /** A bullet hit something. a = damage dealt. */
   BulletHit: 3,
+  /** Squad passed a gate. x = gate center, a = change in N. */
+  GatePassed: 4,
+  /** A shot gate turned from red to blue. a = new value. */
+  GateFlipped: 5,
 } as const;
 export type GameEvent = (typeof GameEvent)[keyof typeof GameEvent];
 

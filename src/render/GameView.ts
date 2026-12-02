@@ -7,6 +7,7 @@ import { SquadLabel } from '../ui/SquadLabel';
 import { Bridge } from './bridge';
 import { BulletView } from './BulletView';
 import { Environment } from './environment';
+import { GateView } from './GateView';
 import { SquadView } from './SquadView';
 import { ZombieView } from './ZombieView';
 
@@ -21,6 +22,7 @@ export class GameView {
   readonly squad: SquadView;
   readonly zombies: ZombieView;
   readonly bullets: BulletView;
+  readonly gates: GateView;
 
   private readonly bridge: Bridge;
   private readonly environment: Environment;
@@ -53,6 +55,8 @@ export class GameView {
     this.scene.add(this.zombies.root);
     this.bullets = new BulletView(tuning.combat.maxBullets);
     this.scene.add(this.bullets.mesh);
+    this.gates = new GateView(tuning.gates.capacity);
+    this.scene.add(this.gates.root);
     this.label = new SquadLabel(uiRoot);
 
     this.resize();
@@ -74,6 +78,7 @@ export class GameView {
     this.squad.update(state, game.formation, squadX, frozen ? 0 : this.tuning.world.scrollSpeed, realDt);
     this.zombies.update(game, alpha, realDt);
     this.bullets.update(game, alpha);
+    this.gates.update(game, alpha, realDt);
 
     this.updateCamera(squadX);
     this.renderer.render(this.scene, this.camera);

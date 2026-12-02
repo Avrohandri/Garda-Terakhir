@@ -2,6 +2,7 @@ import { GameEvent } from '../core/EventQueue';
 import type { Game } from '../core/Game';
 import { segmentHitsCircle, steerToward, type Dir2 } from '../logic/combat';
 import { ENEMY_KINDS } from '../entities/Zombies';
+import { damageGate, gateAbsorbsBullets } from './GateSystem';
 
 const DEG = Math.PI / 180;
 
@@ -64,6 +65,12 @@ export class ProjectileSystem {
       bullets.x[i] = nx;
       bullets.z[i] = nz;
 
+      // Gates first: a raisable gate panel in the bullet's path absorbs it.
+      if (this.hitGate(x, z, nx, nz, bullets.damage[i] ?? 0)) {
+        bullets.kill(i);
+        continue;
+      }
+
       this.b = i;
       this.x0 = x;
       this.z0 = z;
@@ -89,6 +96,25 @@ export class ProjectileSystem {
         bullets.kill(i);
       }
     }
+  }
+
+  /** Swept test of the segment against every raisable gate plane (there are only a few). */
+  private hitGate(x0: number, z0: number, x1: number, z1: number, damage: number): boolean {
+    const list = this.game.gates.list;
+    for (let k = 0; k < list.length; k++) {
+      const g = list[k];
+      if (!g || !gateAbsorbsBullets(g)) continue;
+      // Gates move during the gate step; compare against where the panel is now.
+      const gz = g.z;
+      if ((z0 - gz) * (z1 - gz) > 0) continue; // did not cross the plane
+      const t = z0 === z1 ? 0 : (gz - z0) / (z1 - z0);
+      const cx = x0 + (x1 - x0) * t;
+      if (cx < g.x0 || cx > g.x1) continue;
+      damageGate(this.game, g, damage);
+      this.game.events.push(GameEvent.BulletHit, cx, gz, damage);
+      return true;
+    }
+    return false;
   }
 
   private readonly visit = (j: number): boolean => {

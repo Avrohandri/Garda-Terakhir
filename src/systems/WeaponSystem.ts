@@ -1,4 +1,5 @@
 import type { Game } from '../core/Game';
+import { TargetKind } from './TargetingSystem';
 import { soldiersPerVisible, visibleSoldierCount } from '../logic/formation';
 
 const DEG = Math.PI / 180;
@@ -43,13 +44,13 @@ function fire(game: Game, sx: number, sz: number, damage: number, life: number):
   const s = game.state;
   const weapon = game.data.weapons[s.weaponId];
   const combat = game.tuning.combat;
-  const target = game.targeting.find(sx, sz, weapon.range, combat.targetConeDeg);
+  const t = game.targeting;
+  const found = t.find(sx, sz, weapon.range, combat.targetConeDeg);
+  // Only zombies are homed onto; gates are wide, flat panels.
+  const target = found && t.kind === TargetKind.Zombie ? t.index : -1;
 
   // Aim at the target, or straight ahead when there is none (PRD 3).
-  let aim = 0;
-  if (target >= 0) {
-    aim = Math.atan2((game.zombies.x[target] ?? 0) - sx, -((game.zombies.z[target] ?? 0) - sz));
-  }
+  const aim = found ? Math.atan2(t.aimX - sx, -(t.aimZ - sz)) : 0;
   s.shots++;
 
   const pellets = Math.max(1, weapon.pellets);
