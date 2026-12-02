@@ -1,0 +1,35 @@
+{
+  "simulation": {
+    "tickRate": 60,
+    "maxSubSteps": 5
+  },
+  "world": {
+    "scrollSpeed": 6,
+    "roadWidth": 9,
+    "lanes": [-3, 0, 3],
+    "spawnAhead": 60,
+    "despawnBehind": 10
+  },
+  "squad": {
+    "startSoldiers": 1,
+    "maxSoldiers": 200,
+    "maxVisibleSoldiers": 60,
+    "spacing": 0.6
+  },
+  "input": {
+    "dragSensitivity": 1.2,
+    "lerpPerSecond": 12,
+    "keyboardSpeed": 8
+  },
+  "gates": {
+    "stepHP": 15
+  },
+  "camera": {
+    "fov": 50,
+    "height": 14,
+    "distanceBehind": 12,
+    "lookAhead": 7,
+    "followX": 0.3,
+    "referenceAspect": 0.5625
+  }
+}

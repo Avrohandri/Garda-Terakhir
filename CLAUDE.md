@@ -1,0 +1,107 @@
+# Garda Terakhir — panduan untuk Claude Code
+
+**Garda Terakhir** (nama final; working title di PRD: "Zombie Gate Runner") adalah game hyper-casual **runner shooter 3D** (mobile portrait 9:16, juga browser desktop). Pemain hanya
+menggeser pasukan kiri-kanan; senjata menembak otomatis; keputusan utama = **gerbang mana yang
+dilewati** dan **target mana yang ditembak**. 1 level = 45–90 detik, diakhiri boss.
+
+Spesifikasi lengkap: [`docs/PRD.md`](docs/PRD.md). Selalu baca bagian PRD yang relevan sebelum
+mengerjakan milestone. Semua angka di PRD adalah titik awal tuning.
+
+## Bahasa
+
+- Bicara dengan user dalam **Bahasa Indonesia**.
+- Kode, identifier, nama file, dan komentar kode dalam **English**.
+
+## Perintah
+
+| Perintah | Fungsi |
+| --- | --- |
+| `npm run dev` | Dev server Vite di http://localhost:5173 (juga terbuka di LAN untuk tes di HP) |
+| `npm test` | Vitest (logika murni di `tests/`) |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run check` | typecheck + lint + test — **wajib lolos sebelum milestone dianggap selesai** |
+| `npm run build` | Build produksi ke `dist/` |
+
+Mode debug: buka `?debug` di URL (otomatis aktif di `npm run dev`). Menampilkan FPS, draw call,
+segitiga, dan panel lil-gui untuk tuning runtime.
+
+## Stack
+
+TypeScript (strict) · Vite · Three.js · Vitest · ESLint · lil-gui (debug) · localStorage.
+Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingkaran/AABB di bidang XZ.
+
+## Aturan arsitektur (wajib)
+
+1. **Logika terpisah dari render.** State game = objek data biasa. `src/logic/` berisi fungsi murni
+   **tanpa import `three`** dan semuanya dites. Three.js hanya menggambar state (`src/render/`).
+2. **Fixed timestep 60 Hz** (`core/FixedTimestep`); render mengikuti `requestAnimationFrame` dan
+   menginterpolasi dengan `alpha`.
+3. **Urutan sistem per tick:** Input → Squad → LevelRunner → Targeting → Weapon → Projectile →
+   Enemy → Gate → Barrel → Collision → Effects → UI. Lapisan output tidak pernah mengubah state.
+4. **Tidak ada alokasi di loop.** Pakai object pool (peluru, zombie, angka damage, partikel) dan
+   objek sementara yang dipakai ulang (`Vector3` scratch, dsb).
+5. **InstancedMesh** untuk Walker, Runner, prajurit, peluru. Brute/boss boleh mesh biasa.
+6. **Spatial hash grid** (sel 2 m) untuk target terdekat & tabrakan — jangan loop semua-ke-semua.
+7. **Data-driven.** Angka balancing ada di `src/data/*.json` (`tuning.json`, nanti `weapons.json`,
+   `enemies.json`, `levels/level_XX.json`). Jangan hardcode angka balancing di kode.
+8. **State machine game:** `Menu → Playing → BossFight → Win | Lose → Menu`
+   (Win/Lose juga boleh langsung ke `Playing` untuk Next/Retry).
+
+## Konvensi dunia
+
+- Satuan: meter dan detik. Sumbu: **+X kanan, +Y atas, −Z ke depan** (arah lari).
+- Pasukan diam di `z = 0`. Dunia bergerak ke arah kamera (**+Z**) dengan `scrollSpeed`.
+  `state.distance` = jarak total yang sudah ditempuh.
+- Jalan lebar 9 m (`|x| ≤ 4.5`), 3 lajur logis di x = −3, 0, +3; pasukan tidak snap ke lajur.
+- Kamera: FOV 50°, 14 m di atas, 12 m di belakang, melihat **7 m** di depan, ikut X pasukan 30%.
+  (PRD bagian 6 menulis 10 m, tetapi itu menaruh pasukan di ~17% dari bawah layar; bagian 3
+  meminta ~25%. Nilai 7 m memenuhi bagian 3 dan dikunci oleh tes di `tests/logic/camera.test.ts`.)
+  FOV vertikal dilebarkan otomatis di layar yang lebih tinggi dari 9:16 agar lebar jalan tetap
+  terlihat (`logic/camera.ts`).
+
+## Struktur folder
+
+```
+src/
+  main.ts        bootstrap + game loop
+  core/          Game, StateMachine, FixedTimestep (nanti: Pool, SpatialHash, EventBus)
+  systems/       satu file per sistem (Input, Squad, Targeting, Weapon, ...)
+  entities/      tipe data entitas (Soldier, Zombie, Gate, Barrel, ...)
+  logic/         fungsi murni & dites (gateMath, damage, formation, economy, camera, treadmill)
+  level/         LevelRunner, segment builders, skema level
+  render/        scene, environment, bridge, instancing, asset loader
+  ui/            HUD, menu, debug overlay (HTML/CSS overlay di atas canvas)
+  audio/         AudioManager
+  data/          tuning.json, weapons.json, enemies.json, levels/
+  save/          SaveManager (localStorage)
+tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
+```
+
+## Alur kerja per sesi
+
+1. Kerjakan **satu milestone per sesi** (lihat PRD bagian 8). Jangan lanjut sebelum acceptance
+   criteria milestone saat ini lolos.
+2. Tulis/perbarui unit test untuk setiap logika baru di `src/logic/` atau `src/level/`.
+3. Jalankan `npm run check`, lalu cek visual di browser (`npm run dev`, pakai `?debug`).
+4. Laporkan acceptance criteria mana yang lolos, dan perbarui tabel status di bawah.
+
+## Status milestone
+
+| # | Milestone | Status |
+| --- | --- | --- |
+| M0 | Setup proyek: Vite + TS + Three.js, scene jembatan, kamera, CLAUDE.md | ✅ selesai |
+| M1 | Kontrol & pasukan: drag/keyboard, formasi hex, label N | ⏳ berikutnya |
+| M2 | Tembak & zombie | — |
+| M3 | Gerbang | — |
+| M4 | Barrel & senjata | — |
+| M5 | Level & boss | — |
+| M6 | UI, meta, save | — |
+| M7 | Game feel & audio | — |
+| M8 | Performa & build mobile | — |
+
+## Batas IP (penting)
+
+Gameplay boleh mirip genre runner-shooter di iklan, tetapi **nama, karakter, model, logo, UI, dan
+audio harus buatan sendiri** atau aset berlisensi bebas (Kenney, Quaternius, CC0). Jangan pernah
+memakai nama, aset, atau UI dari "Last Z" atau game lain.
