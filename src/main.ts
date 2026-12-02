@@ -3,16 +3,22 @@ import { FixedTimestep } from './core/FixedTimestep';
 import { Game } from './core/Game';
 import { loadTuning } from './data';
 import { GameView } from './render/GameView';
+import { InputSystem } from './systems/InputSystem';
 
 const container = document.getElementById('game');
 const canvas = document.getElementById('game-canvas');
-if (!(container instanceof HTMLElement) || !(canvas instanceof HTMLCanvasElement)) {
-  throw new Error('index.html must contain #game and canvas#game-canvas');
+const uiRoot = document.getElementById('ui-root');
+if (!(container instanceof HTMLElement) || !(canvas instanceof HTMLCanvasElement) || !(uiRoot instanceof HTMLElement)) {
+  throw new Error('index.html must contain #game, canvas#game-canvas and #ui-root');
 }
 
 const tuning = loadTuning();
 const game = new Game(tuning);
-const view = new GameView(canvas, container, tuning);
+const view = new GameView(canvas, container, uiRoot, tuning);
+game.input = new InputSystem(container, () => ({
+  roadWidth: tuning.world.roadWidth,
+  dragSensitivity: tuning.input.dragSensitivity,
+}));
 const loop = new FixedTimestep(1 / tuning.simulation.tickRate, tuning.simulation.maxSubSteps);
 
 // M0: no menu yet, so the world starts scrolling immediately.
@@ -35,7 +41,7 @@ function frame(now: number): void {
 
   const ticks = loop.advance(realDt);
   for (let i = 0; i < ticks; i++) game.tick(loop.step);
-  view.render(game.state, loop.alpha);
+  view.render(game, loop.alpha, realDt);
   debug?.frame(realDt);
 
   requestAnimationFrame(frame);

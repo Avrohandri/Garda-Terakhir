@@ -33,16 +33,34 @@ export class DebugOverlay {
 
     window.__garda = { game, view, perf: this.perf };
 
-    const gui = new GUI({ title: 'Debug (M0)' });
+    const gui = new GUI({ title: 'Debug' });
     if (window.innerWidth < 700) gui.close();
 
     const world = gui.addFolder('World');
     world.add(game.tuning.world, 'scrollSpeed', 0, 20, 0.5).name('scrollSpeed (m/s)');
     world.add(game.state, 'paused');
 
-    const squad = gui.addFolder('Squad (preview)');
-    const half = game.tuning.world.roadWidth / 2;
-    squad.add(game.state, 'squadX', -half, half, 0.05).name('squad X (m)').listen();
+    const squad = gui.addFolder('Squad');
+    const max = game.tuning.squad.maxSoldiers;
+    const setN = (n: number): void => {
+      game.state.squadCount = Math.max(1, Math.min(max, Math.floor(n)));
+    };
+    squad.add(game.state, 'squadCount', 1, max, 1).name('N (soldiers)').listen();
+    const ops = {
+      plus5: () => setN(game.state.squadCount + 5),
+      minus3: () => setN(game.state.squadCount - 3),
+      times2: () => setN(game.state.squadCount * 2),
+      div2: () => setN(game.state.squadCount / 2),
+      reset: () => setN(1),
+    };
+    squad.add(ops, 'plus5').name('+5');
+    squad.add(ops, 'minus3').name('−3');
+    squad.add(ops, 'times2').name('×2');
+    squad.add(ops, 'div2').name('÷2');
+    squad.add(ops, 'reset').name('reset N = 1');
+    squad.add(game.tuning.input, 'dragSensitivity', 0.3, 3, 0.1);
+    squad.add(game.tuning.input, 'lerpPerSecond', 1, 40, 1).name('lerp /s');
+    squad.add(game.tuning.input, 'keyboardSpeed', 1, 20, 0.5).name('keyboard m/s');
 
     const cam = gui.addFolder('Camera');
     cam.add(game.tuning.camera, 'fov', 25, 90, 1);

@@ -54,6 +54,10 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
 - Pasukan diam di `z = 0`. Dunia bergerak ke arah kamera (**+Z**) dengan `scrollSpeed`.
   `state.distance` = jarak total yang sudah ditempuh.
 - Jalan lebar 9 m (`|x| ≤ 4.5`), 3 lajur logis di x = −3, 0, +3; pasukan tidak snap ke lajur.
+- Pasukan: `state.squadCount` = N logis (maks 200), digambar maks 60 prajurit (`logic/formation.ts`,
+  slot hex terurut dari tengah, jadi prajurit lama tidak bergeser saat N berubah). `squadTargetX` digeser
+  input, `squadX` mengejar dengan lerp 12/detik, keduanya di-clamp agar seluruh formasi tetap di jalan.
+- Debug GUI (folder Squad): slider N 1–200 dan tombol +5 / −3 / ×2 / ÷2 untuk menguji.
 - Kamera: FOV 50°, 14 m di atas, 12 m di belakang, melihat **7 m** di depan, ikut X pasukan 30%.
   (PRD bagian 6 menulis 10 m, tetapi itu menaruh pasukan di ~17% dari bawah layar; bagian 3
   meminta ~25%. Nilai 7 m memenuhi bagian 3 dan dikunci oleh tes di `tests/logic/camera.test.ts`.)
@@ -66,7 +70,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
 src/
   main.ts        bootstrap + game loop
   core/          Game, StateMachine, FixedTimestep (nanti: Pool, SpatialHash, EventBus)
-  systems/       satu file per sistem (Input, Squad, Targeting, Weapon, ...)
+  systems/       InputSystem (pointer drag + A/D/panah), SquadSystem (steer + clamp); nanti sistem lain
   entities/      tipe data entitas (Soldier, Zombie, Gate, Barrel, ...)
   logic/         fungsi murni & dites (gateMath, damage, formation, economy, camera, treadmill)
   level/         LevelRunner, segment builders, skema level
@@ -91,8 +95,8 @@ tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
 | # | Milestone | Status |
 | --- | --- | --- |
 | M0 | Setup proyek: Vite + TS + Three.js, scene jembatan, kamera, CLAUDE.md | ✅ selesai |
-| M1 | Kontrol & pasukan: drag/keyboard, formasi hex, label N | ⏳ berikutnya |
-| M2 | Tembak & zombie | — |
+| M1 | Kontrol & pasukan: drag/keyboard, formasi hex, label N | ✅ selesai |
+| M2 | Tembak & zombie: Pistol, targeting, peluru homing, Walker, tabrakan | ⏳ berikutnya |
 | M3 | Gerbang | — |
 | M4 | Barrel & senjata | — |
 | M5 | Level & boss | — |
