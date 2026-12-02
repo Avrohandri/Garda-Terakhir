@@ -1,0 +1,47 @@
+import * as THREE from 'three';
+import type { Game } from '../core/Game';
+import { PALETTE } from './palette';
+
+const TRACER_LENGTH = 0.9;
+
+/** Yellow tracer streaks for every live bullet: one unlit InstancedMesh. */
+export class BulletView {
+  readonly mesh: THREE.InstancedMesh;
+  private readonly m = new THREE.Matrix4();
+  private readonly pos = new THREE.Vector3();
+  private readonly quat = new THREE.Quaternion();
+  private readonly up = new THREE.Vector3(0, 1, 0);
+  private readonly one = new THREE.Vector3(1, 1, 1);
+
+  constructor(capacity: number) {
+    const geo = new THREE.BoxGeometry(0.07, 0.07, TRACER_LENGTH);
+    // Pivot at the head of the tracer (local −Z = flight direction), so the
+    // streak trails behind the bullet toward local +Z.
+    geo.translate(0, 0, TRACER_LENGTH / 2);
+    const mat = new THREE.MeshBasicMaterial({ color: PALETTE.tracer, fog: false });
+    this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
+    this.mesh.name = 'bullets';
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    this.mesh.count = 0;
+  }
+
+  update(game: Game, alpha: number): void {
+    const b = game.bullets;
+    const y = game.tuning.combat.muzzleHeight;
+    let drawn = 0;
+    for (let i = 0; i < b.highWater; i++) {
+      if (b.alive[i] !== 1) continue;
+      const x = (b.prevX[i] ?? 0) + ((b.x[i] ?? 0) - (b.prevX[i] ?? 0)) * alpha;
+      const z = (b.prevZ[i] ?? 0) + ((b.z[i] ?? 0) - (b.prevZ[i] ?? 0)) * alpha;
+      // Local −Z of the tracer points along the flight direction.
+      const yaw = Math.atan2(-(b.dx[i] ?? 0), -(b.dz[i] ?? -1));
+      this.quat.setFromAxisAngle(this.up, yaw);
+      this.pos.set(x, y, z);
+      this.m.compose(this.pos, this.quat, this.one);
+      this.mesh.setMatrixAt(drawn++, this.m);
+    }
+    this.mesh.count = drawn;
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}

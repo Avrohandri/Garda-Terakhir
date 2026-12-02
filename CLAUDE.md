@@ -58,6 +58,14 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   slot hex terurut dari tengah, jadi prajurit lama tidak bergeser saat N berubah). `squadTargetX` digeser
   input, `squadX` mengejar dengan lerp 12/detik, keduanya di-clamp agar seluruh formasi tetap di jalan.
 - Debug GUI (folder Squad): slider N 1–200 dan tombol +5 / −3 / ×2 / ÷2 untuk menguji.
+- Combat: tiap prajurit terlihat menembak sendiri (`fireRate`, timer di-stagger), target = zombie
+  terdekat dalam jangkauan & kerucut ±25°, peluru homing maks 90°/detik, hit pakai swept
+  segment-vs-circle lewat `SpatialGrid`. N > 60 → damage tiap peluru ×N/60. Zombie bergerak
+  `scrollSpeed + speed`. Kontak = zombie mati & N −`contactDamage`; N = 0 → fase `Lose`.
+- Simulasi tidak memanggil render: ia mendorong event (`ZombieKilled`, `ZombieContact`,
+  `BulletHit`) ke `game.events`; render/efek membacanya lalu `clear()` sekali per frame.
+- **Sandbox sementara** (`tuning.sandbox`, `systems/SpawnSystem.updateSandbox`): horde Walker acak
+  tiap 4,5 detik sampai LevelRunner ada di M5. Banner kalah sementara di `ui/RunBanner.ts`.
 - Kamera: FOV 50°, 14 m di atas, 12 m di belakang, melihat **7 m** di depan, ikut X pasukan 30%.
   (PRD bagian 6 menulis 10 m, tetapi itu menaruh pasukan di ~17% dari bawah layar; bagian 3
   meminta ~25%. Nilai 7 m memenuhi bagian 3 dan dikunci oleh tes di `tests/logic/camera.test.ts`.)
@@ -69,9 +77,9 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
 ```
 src/
   main.ts        bootstrap + game loop
-  core/          Game, StateMachine, FixedTimestep (nanti: Pool, SpatialHash, EventBus)
-  systems/       InputSystem (pointer drag + A/D/panah), SquadSystem (steer + clamp); nanti sistem lain
-  entities/      tipe data entitas (Soldier, Zombie, Gate, Barrel, ...)
+  core/          Game (urutan tick), StateMachine, FixedTimestep, SpatialGrid, EventQueue
+  systems/       Input, Squad, Spawn (+ sandbox sementara), Targeting, Weapon, Projectile, Enemy
+  entities/      pool struct-of-arrays: Zombies, Bullets (nanti Gates, Barrels)
   logic/         fungsi murni & dites (gateMath, damage, formation, economy, camera, treadmill)
   level/         LevelRunner, segment builders, skema level
   render/        scene, environment, bridge, instancing, asset loader
@@ -96,8 +104,8 @@ tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
 | --- | --- | --- |
 | M0 | Setup proyek: Vite + TS + Three.js, scene jembatan, kamera, CLAUDE.md | ✅ selesai |
 | M1 | Kontrol & pasukan: drag/keyboard, formasi hex, label N | ✅ selesai |
-| M2 | Tembak & zombie: Pistol, targeting, peluru homing, Walker, tabrakan | ⏳ berikutnya |
-| M3 | Gerbang | — |
+| M2 | Tembak & zombie: Pistol, targeting, peluru homing, Walker, tabrakan | ✅ selesai |
+| M3 | Gerbang: pair/single, + − × ÷, bisa ditembak, ganti warna | ⏳ berikutnya |
 | M4 | Barrel & senjata | — |
 | M5 | Level & boss | — |
 | M6 | UI, meta, save | — |

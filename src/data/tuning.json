@@ -6,7 +6,11 @@
   "world": {
     "scrollSpeed": 6,
     "roadWidth": 9,
-    "lanes": [-3, 0, 3],
+    "lanes": [
+      -3,
+      0,
+      3
+    ],
     "spawnAhead": 60,
     "despawnBehind": 10
   },
@@ -31,5 +35,22 @@
     "lookAhead": 7,
     "followX": 0.3,
     "referenceAspect": 0.5625
+  },
+  "combat": {
+    "maxZombies": 300,
+    "maxBullets": 600,
+    "gridCell": 2,
+    "targetConeDeg": 25,
+    "bulletSpeed": 40,
+    "homingDegPerSec": 90,
+    "bulletRadius": 0.12,
+    "muzzleHeight": 0.9
+  },
+  "sandbox": {
+    "enabled": true,
+    "hordeInterval": 4.5,
+    "minCount": 3,
+    "maxCount": 9,
+    "spawnZ": -62
   }
 }

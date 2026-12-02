@@ -85,3 +85,32 @@ body {
   will-change: transform;
   pointer-events: none;
 }
+
+/* Temporary lose banner (M2) — replaced by the Lose screen in M5/M6. */
+.run-banner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #fff;
+  background: rgba(10, 14, 20, 0.55);
+  pointer-events: auto;
+  cursor: pointer;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.run-banner[hidden] {
+  display: none;
+}
+
+.run-banner strong {
+  font: 900 34px/1 system-ui, sans-serif;
+}
+
+.run-banner span {
+  font: 600 16px/1 system-ui, sans-serif;
+  opacity: 0.85;
+}

@@ -1,6 +1,7 @@
 import GUI from 'lil-gui';
 import type { Game } from '../core/Game';
 import type { GameView } from '../render/GameView';
+import { spawnHorde } from '../systems/SpawnSystem';
 
 export interface PerfSample {
   fps: number;
@@ -26,7 +27,11 @@ export class DebugOverlay {
   private frames = 0;
   private elapsed = 0;
 
-  constructor(container: HTMLElement, game: Game, private readonly view: GameView) {
+  constructor(
+    container: HTMLElement,
+    private readonly game: Game,
+    private readonly view: GameView,
+  ) {
     this.stats = document.createElement('div');
     this.stats.className = 'debug-stats';
     container.appendChild(this.stats);
@@ -62,6 +67,21 @@ export class DebugOverlay {
     squad.add(game.tuning.input, 'lerpPerSecond', 1, 40, 1).name('lerp /s');
     squad.add(game.tuning.input, 'keyboardSpeed', 1, 20, 0.5).name('keyboard m/s');
 
+    const combat = gui.addFolder('Combat');
+    combat.add(game.state, 'weaponId', Object.keys(game.data.weapons)).name('weapon').listen();
+    combat.add(game.state, 'dmgMult', 0, 5, 0.1).name('dmg ×').listen();
+    combat.add(game.state, 'rateMult', 0.2, 5, 0.1).name('rate ×').listen();
+    const actions = {
+      spawn50: () => spawnHorde(game, 'walker', 50, 0, -42, 5, 1.0),
+      spawn12: () => spawnHorde(game, 'walker', 12, game.tuning.world.lanes[0] ?? -3, -42, 4),
+      restart: () => game.restart(),
+    };
+    combat.add(actions, 'spawn50').name('spawn 50 Walkers (block)');
+    combat.add(actions, 'spawn12').name('spawn 12 Walkers (left)');
+    combat.add(game.tuning.sandbox, 'enabled').name('random hordes');
+    combat.add(game.tuning.sandbox, 'hordeInterval', 1, 15, 0.5).name('horde every (s)');
+    combat.add(actions, 'restart').name('restart run');
+
     const cam = gui.addFolder('Camera');
     cam.add(game.tuning.camera, 'fov', 25, 90, 1);
     cam.add(game.tuning.camera, 'height', 2, 40, 0.5);
@@ -82,9 +102,12 @@ export class DebugOverlay {
     this.perf.frameMs = (this.elapsed / this.frames) * 1000;
     this.perf.drawCalls = info.calls;
     this.perf.triangles = info.triangles;
+    const g = this.game;
     this.stats.textContent =
       `${this.perf.fps.toFixed(0)} fps  ${this.perf.frameMs.toFixed(1)} ms\n` +
-      `${this.perf.drawCalls} draw  ${(this.perf.triangles / 1000).toFixed(1)}k tris`;
+      `${this.perf.drawCalls} draw  ${(this.perf.triangles / 1000).toFixed(1)}k tris\n` +
+      `${g.zombies.liveCount} zombie  ${g.bullets.liveCount} bullet\n` +
+      `${g.state.kills} kill  ${g.state.coins} coin  ${g.phase.state}`;
     this.frames = 0;
     this.elapsed = 0;
   }

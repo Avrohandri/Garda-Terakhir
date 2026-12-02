@@ -1,4 +1,6 @@
+import enemiesJson from './enemies.json';
 import tuningJson from './tuning.json';
+import weaponsJson from './weapons.json';
 import type { CameraConfig } from '../logic/camera';
 
 export interface Tuning {
@@ -21,6 +23,66 @@ export interface Tuning {
   input: { dragSensitivity: number; lerpPerSecond: number; keyboardSpeed: number };
   gates: { stepHP: number };
   camera: CameraConfig;
+  combat: {
+    maxZombies: number;
+    maxBullets: number;
+    /** Spatial hash cell size, meters (PRD 7: 2 m). */
+    gridCell: number;
+    /** Half-angle of the targeting cone in front of each soldier (PRD 3: ±25°). */
+    targetConeDeg: number;
+    bulletSpeed: number;
+    /** Max homing turn rate (PRD 3: 90°/s). */
+    homingDegPerSec: number;
+    bulletRadius: number;
+    muzzleHeight: number;
+  };
+  /** Temporary random hordes until the LevelRunner exists (M5). */
+  sandbox: {
+    enabled: boolean;
+    hordeInterval: number;
+    minCount: number;
+    maxCount: number;
+    spawnZ: number;
+  };
+}
+
+export type WeaponId = keyof typeof weaponsJson;
+export type SkinId = 'blue' | 'tan' | 'green';
+
+export interface WeaponDef {
+  tier: number;
+  name: string;
+  damage: number;
+  /** Shots per second per soldier. */
+  fireRate: number;
+  pellets: number;
+  spreadDeg: number;
+  range: number;
+  /** Extra enemies a bullet passes through. */
+  pierce: number;
+  knockback: number;
+  skin: SkinId;
+}
+
+export type EnemyId = keyof typeof enemiesJson.types;
+
+export interface EnemyDef {
+  hp: number;
+  /** m/s on top of scrollSpeed (PRD 3: zombies rush toward the squad). */
+  speed: number;
+  /** Soldiers lost on contact. */
+  contactDamage: number;
+  coin: number;
+  radius: number;
+  /** Lateral m/s toward the squad once close. */
+  seekSpeed: number;
+  knockbackImmune: boolean;
+}
+
+export interface GameData {
+  tuning: Tuning;
+  weapons: Record<WeaponId, WeaponDef>;
+  enemies: { hpScalePerLevel: number; types: Record<EnemyId, EnemyDef> };
 }
 
 /**
@@ -30,4 +92,16 @@ export interface Tuning {
 export function loadTuning(): Tuning {
   const tuning: Tuning = structuredClone(tuningJson);
   return tuning;
+}
+
+export function loadWeapons(): Record<WeaponId, WeaponDef> {
+  return structuredClone(weaponsJson) as Record<WeaponId, WeaponDef>;
+}
+
+export function loadEnemies(): GameData['enemies'] {
+  return structuredClone(enemiesJson);
+}
+
+export function loadGameData(): GameData {
+  return { tuning: loadTuning(), weapons: loadWeapons(), enemies: loadEnemies() };
 }

@@ -5,8 +5,10 @@ import { computeCameraPose, createCameraPose, fitVerticalFov } from '../logic/ca
 import { visibleSoldierCount } from '../logic/formation';
 import { SquadLabel } from '../ui/SquadLabel';
 import { Bridge } from './bridge';
+import { BulletView } from './BulletView';
 import { Environment } from './environment';
 import { SquadView } from './SquadView';
+import { ZombieView } from './ZombieView';
 
 /** Height above the road where the N label is anchored (over the front row), meters. */
 const LABEL_HEIGHT = 1.9;
@@ -17,6 +19,8 @@ export class GameView {
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
   readonly squad: SquadView;
+  readonly zombies: ZombieView;
+  readonly bullets: BulletView;
 
   private readonly bridge: Bridge;
   private readonly environment: Environment;
@@ -45,6 +49,10 @@ export class GameView {
 
     this.squad = new SquadView(tuning.squad.maxVisibleSoldiers);
     this.scene.add(this.squad.root);
+    this.zombies = new ZombieView(tuning.combat.maxZombies);
+    this.scene.add(this.zombies.root);
+    this.bullets = new BulletView(tuning.combat.maxBullets);
+    this.scene.add(this.bullets.mesh);
     this.label = new SquadLabel(uiRoot);
 
     this.resize();
@@ -62,7 +70,10 @@ export class GameView {
 
     this.bridge.update(distance);
     this.environment.update(distance);
-    this.squad.update(state, game.formation, squadX, this.tuning.world.scrollSpeed, realDt);
+    const frozen = game.phase.state === 'Lose';
+    this.squad.update(state, game.formation, squadX, frozen ? 0 : this.tuning.world.scrollSpeed, realDt);
+    this.zombies.update(game, alpha, realDt);
+    this.bullets.update(game, alpha);
 
     this.updateCamera(squadX);
     this.renderer.render(this.scene, this.camera);

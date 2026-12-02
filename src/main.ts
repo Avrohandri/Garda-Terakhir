@@ -1,9 +1,10 @@
 import './ui/style.css';
 import { FixedTimestep } from './core/FixedTimestep';
 import { Game } from './core/Game';
-import { loadTuning } from './data';
+import { loadGameData } from './data';
 import { GameView } from './render/GameView';
 import { InputSystem } from './systems/InputSystem';
+import { RunBanner } from './ui/RunBanner';
 
 const container = document.getElementById('game');
 const canvas = document.getElementById('game-canvas');
@@ -12,8 +13,9 @@ if (!(container instanceof HTMLElement) || !(canvas instanceof HTMLCanvasElement
   throw new Error('index.html must contain #game, canvas#game-canvas and #ui-root');
 }
 
-const tuning = loadTuning();
-const game = new Game(tuning);
+const data = loadGameData();
+const tuning = data.tuning;
+const game = new Game(data, Date.now() & 0xffff);
 const view = new GameView(canvas, container, uiRoot, tuning);
 game.input = new InputSystem(container, () => ({
   roadWidth: tuning.world.roadWidth,
@@ -21,8 +23,9 @@ game.input = new InputSystem(container, () => ({
 }));
 const loop = new FixedTimestep(1 / tuning.simulation.tickRate, tuning.simulation.maxSubSteps);
 
-// M0: no menu yet, so the world starts scrolling immediately.
+// No menu yet (M6), so the run starts immediately.
 game.phase.transition('Playing');
+const banner = new RunBanner(uiRoot, game);
 
 const params = new URLSearchParams(location.search);
 const debugEnabled = params.has('debug') || (import.meta.env.DEV && !params.has('nodebug'));
@@ -42,6 +45,7 @@ function frame(now: number): void {
   const ticks = loop.advance(realDt);
   for (let i = 0; i < ticks; i++) game.tick(loop.step);
   view.render(game, loop.alpha, realDt);
+  banner.update();
   debug?.frame(realDt);
 
   requestAnimationFrame(frame);

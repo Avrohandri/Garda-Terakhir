@@ -1,0 +1,7 @@
+{
+  "pistol":  { "tier": 1, "name": "Pistol",        "damage": 10, "fireRate": 2,   "pellets": 1, "spreadDeg": 0,  "range": 22, "pierce": 0, "knockback": 0,   "skin": "blue" },
+  "smg":     { "tier": 2, "name": "SMG",           "damage": 8,  "fireRate": 5,   "pellets": 1, "spreadDeg": 0,  "range": 24, "pierce": 0, "knockback": 0,   "skin": "blue" },
+  "rifle":   { "tier": 3, "name": "Assault Rifle", "damage": 15, "fireRate": 4,   "pellets": 1, "spreadDeg": 0,  "range": 28, "pierce": 1, "knockback": 0,   "skin": "tan" },
+  "shotgun": { "tier": 4, "name": "Shotgun",       "damage": 12, "fireRate": 1.5, "pellets": 5, "spreadDeg": 20, "range": 18, "pierce": 0, "knockback": 1.2, "skin": "tan" },
+  "minigun": { "tier": 5, "name": "Minigun",       "damage": 9,  "fireRate": 12,  "pellets": 1, "spreadDeg": 0,  "range": 30, "pierce": 0, "knockback": 0,   "skin": "green" }
+}

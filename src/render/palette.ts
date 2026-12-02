@@ -16,4 +16,9 @@ export const PALETTE = {
   squadBlue: 0x2f6fe0,
   skin: 0xf0c7a0,
   gunMetal: 0x2a2d33,
+  // Zombies stay muted grey/brown so the squad and yellow tracers pop (PRD 6).
+  zombieSkin: 0x9aa48c,
+  zombieShirt: 0x7b6e5f,
+  zombiePants: 0x4b4a52,
+  tracer: 0xffd23a,
 } as const;

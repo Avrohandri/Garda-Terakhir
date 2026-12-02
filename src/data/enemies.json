@@ -1,0 +1,8 @@
+{
+  "hpScalePerLevel": 0.15,
+  "types": {
+    "walker": { "hp": 20,  "speed": 1.5, "contactDamage": 1, "coin": 1,   "radius": 0.35, "seekSpeed": 0.6, "knockbackImmune": false },
+    "runner": { "hp": 12,  "speed": 4,   "contactDamage": 1, "coin": 1,   "radius": 0.32, "seekSpeed": 1.2, "knockbackImmune": false },
+    "brute":  { "hp": 200, "speed": 1,   "contactDamage": 3, "coin": 10,  "radius": 0.65, "seekSpeed": 0.3, "knockbackImmune": true }
+  }
+}

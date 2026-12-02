@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/core/Game';
-import { loadTuning } from '../../src/data';
+import { loadGameData } from '../../src/data';
 import { formationHalfWidth, visibleSoldierCount } from '../../src/logic/formation';
 import type { InputSource } from '../../src/systems/InputSystem';
 
@@ -17,7 +17,9 @@ class FakeInput implements InputSource {
 }
 
 function setup(count = 1) {
-  const game = new Game(loadTuning());
+  const data = loadGameData();
+  data.tuning.sandbox.enabled = false; // steering only: no zombies
+  const game = new Game(data);
   const input = new FakeInput();
   game.input = input;
   game.state.squadCount = count;
@@ -31,7 +33,7 @@ function run(game: Game, seconds: number) {
 
 describe('Squad steering', () => {
   it('starts with startSoldiers at the road center', () => {
-    const game = new Game(loadTuning());
+    const game = new Game(loadGameData());
     expect(game.state.squadCount).toBe(1);
     expect(game.state.squadX).toBe(0);
   });
