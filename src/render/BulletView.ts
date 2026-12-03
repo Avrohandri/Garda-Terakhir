@@ -30,7 +30,8 @@ export class BulletView {
     const b = game.bullets;
     const y = game.tuning.combat.muzzleHeight;
     let drawn = 0;
-    for (let i = 0; i < b.highWater; i++) {
+    const live = game.phase.state === 'Playing' || game.phase.state === 'BossFight';
+    for (let i = 0; live && i < b.highWater; i++) {
       if (b.alive[i] !== 1) continue;
       const x = (b.prevX[i] ?? 0) + ((b.x[i] ?? 0) - (b.prevX[i] ?? 0)) * alpha;
       const z = (b.prevZ[i] ?? 0) + ((b.z[i] ?? 0) - (b.prevZ[i] ?? 0)) * alpha;

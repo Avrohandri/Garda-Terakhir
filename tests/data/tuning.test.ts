@@ -8,7 +8,7 @@ describe('tuning.json defaults match the PRD', () => {
     expect(t.world.scrollSpeed).toBe(6);
     expect(t.world.roadWidth).toBe(9);
     expect(t.world.lanes).toEqual([-3, 0, 3]);
-    expect(t.world.spawnAhead).toBe(60);
+    expect(t.world.spawnAhead).toBe(110); // PRD says 60, but tall phones see ~105 m ahead
     expect(t.world.despawnBehind).toBe(10);
   });
 

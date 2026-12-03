@@ -32,7 +32,7 @@ interface Slot {
 }
 
 /**
- * Red/blue gate banners with big operator labels (PRD 4.3 / 6). One reusable
+ * Red/blue cloth banners on bamboo poles with big operator labels (PRD 4.3 / 6). One reusable
  * visual per gate slot; the label texture is redrawn only when it changes.
  * Gates are not shootable, so they have no hit effects — only a short burst /
  * fade when the gate leaves play.
@@ -41,6 +41,8 @@ export class GateView {
   readonly root = new THREE.Group();
   private readonly slots: Slot[] = [];
   private readonly boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  private readonly postGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
+  private readonly postMat = new THREE.MeshLambertMaterial({ color: PALETTE.bamboo });
   private readonly planeGeo = new THREE.PlaneGeometry(1, 1);
 
   constructor(capacity: number) {
@@ -110,8 +112,7 @@ export class GateView {
   private animateExit(slot: Slot, game: Game, dt: number): void {
     slot.exitT += dt;
     const k = Math.min(slot.exitT / EXIT_TIME, 1);
-    const frozen = game.state.paused || game.phase.state === 'Lose';
-    if (!frozen) slot.group.position.z += game.tuning.world.scrollSpeed * dt;
+    if (!game.state.paused) slot.group.position.z += game.scrollSpeed * dt;
     if (slot.exit === 1) {
       // Chosen gate bursts: swell and fade (particles come in M7).
       const s = 1 + 0.5 * k;
@@ -145,8 +146,8 @@ export class GateView {
     group.add(panel);
 
     const frameMat = new THREE.MeshLambertMaterial({ color: PALETTE.gateBlueDark });
-    const postA = new THREE.Mesh(this.boxGeo, frameMat);
-    const postB = new THREE.Mesh(this.boxGeo, frameMat);
+    const postA = new THREE.Mesh(this.postGeo, this.postMat);
+    const postB = new THREE.Mesh(this.postGeo, this.postMat);
     postA.scale.set(POST_SIZE, POST_HEIGHT, POST_SIZE);
     postB.scale.set(POST_SIZE, POST_HEIGHT, POST_SIZE);
     const beam = new THREE.Mesh(this.boxGeo, frameMat);

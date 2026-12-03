@@ -5,7 +5,7 @@ import type { Reward } from '../logic/rewards';
 export interface BarrelSpec {
   kind: BarrelKind;
   hp: number;
-  /** 0 rewards (Tire Stack), 1 (barrel) or 2–3 (Reward Stack, PRD 4.4). */
+  /** 0 rewards (Barricade), 1 (barrel) or 2–3 (Reward Stack, PRD 4.4). */
   rewards: Reward[];
 }
 

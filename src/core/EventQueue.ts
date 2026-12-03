@@ -18,6 +18,9 @@ export const GameEvent = {
   BarrelDestroyed: 6,
   /** An unbroken barrel hit the squad. a = soldiers lost. */
   BarrelCrashed: 7,
+  /** The boss hit the squad. a = soldiers lost. */
+  BossAttack: 8,
+  BossKilled: 9,
 } as const;
 export type GameEvent = (typeof GameEvent)[keyof typeof GameEvent];
 

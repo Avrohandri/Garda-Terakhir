@@ -10,9 +10,9 @@ import { spawnBarrel } from './BarrelSystem';
 import { spawnGatePair } from './GateSystem';
 
 /** Spawns one enemy; returns its slot or −1 if the pool is full. */
-export function spawnEnemy(game: Game, kind: EnemyId, x: number, z: number): number {
+export function spawnEnemy(game: Game, kind: EnemyId, x: number, z: number, hpMult = 1): number {
   const def = game.data.enemies.types[kind];
-  const hp = enemyHpForLevel(def.hp, game.state.level, game.data.enemies.hpScalePerLevel);
+  const hp = enemyHpForLevel(def.hp, game.state.level, game.data.enemies.hpScalePerLevel) * hpMult;
   return game.zombies.spawn(ENEMY_KINDS.indexOf(kind), def, hp, x, z, game.rng());
 }
 
@@ -30,6 +30,7 @@ export function spawnHorde(
   perRow = 4,
   spacing = 0.95,
   jitter = 0.25,
+  hpMult = 1,
 ): number {
   const half = game.tuning.world.roadWidth / 2 - 0.4;
   let spawned = 0;
@@ -40,13 +41,13 @@ export function spawnHorde(
     const x = centerX + (col - (inRow - 1) / 2) * spacing + (game.rng() - 0.5) * 2 * jitter;
     const z = frontZ - row * spacing + (game.rng() - 0.5) * 2 * jitter;
     const clampedX = Math.max(-half, Math.min(half, x));
-    if (spawnEnemy(game, kind, clampedX, z) >= 0) spawned++;
+    if (spawnEnemy(game, kind, clampedX, z, hpMult) >= 0) spawned++;
   }
   return spawned;
 }
 
 /**
- * Temporary random waves (until the M5 LevelRunner): every `hordeInterval`
+ * Endless random waves for testing (`?sandbox`): every `hordeInterval`
  * seconds a Walker cluster in a random lane, a gate pair (one helpful, one
  * harmful) or barrels with rewards. Horde size grows with N so the sandbox
  * stays interesting when N is raised from the debug GUI.
@@ -123,7 +124,7 @@ function randomReward(game: Game): Reward {
 
 /**
  * Either a row of 1–2 reward barrels, a Reward Stack beside a small horde
- * (PRD 5 split-lane pattern), or a Tire Stack blocking a lane.
+ * (PRD 5 split-lane pattern), or a Barricade blocking a lane.
  */
 function spawnSandboxBarrels(game: Game, z: number): void {
   const dps = squadDps(game);
@@ -148,6 +149,6 @@ function spawnSandboxBarrels(game: Game, z: number): void {
     spawnHorde(game, 'walker', 6 + Math.floor(game.state.squadCount * 0.4), left ? 2.4 : -2.4, z + 2, 4);
   } else {
     const lane = lanes[Math.floor(game.rng() * lanes.length)] ?? 0;
-    spawnBarrel(game, lane, z, { kind: 'tire', hp: Math.round(dps * 2.5), rewards: [] });
+    spawnBarrel(game, lane, z, { kind: 'barricade', hp: Math.round(dps * 2.5), rewards: [] });
   }
 }

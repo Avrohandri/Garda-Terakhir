@@ -4,7 +4,7 @@ import type { BarrelSpec } from '../entities/Barrels';
 import { SOLDIER_RADIUS, visibleSoldierCount } from '../logic/formation';
 import { applyReward, rewardsEarned } from '../logic/rewards';
 
-/** Spawns one barrel / Reward Stack / Tire Stack centered at (x, z). */
+/** Spawns one barrel / Reward Stack / Barricade centered at (x, z). */
 export function spawnBarrel(game: Game, x: number, z: number, spec: BarrelSpec): number {
   const radius = game.data.barrels.types[spec.kind].radius;
   const half = game.tuning.world.roadWidth / 2 - radius;
@@ -51,7 +51,7 @@ export function damageBarrel(game: Game, i: number, damage: number): void {
  */
 export function updateBarrels(game: Game, dt: number): void {
   const s = game.state;
-  const scroll = game.tuning.world.scrollSpeed * dt;
+  const scroll = game.scrollSpeed * dt;
   const despawnZ = game.tuning.world.despawnBehind;
   const visible = visibleSoldierCount(s.squadCount, game.tuning.squad.maxVisibleSoldiers);
 

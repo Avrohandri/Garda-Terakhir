@@ -63,21 +63,31 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   segment-vs-circle lewat `SpatialGrid`. N > 60 → damage tiap peluru ×N/60. Zombie bergerak
   `scrollSpeed + speed`. Kontak = zombie mati & N −`contactDamage`; N = 0 → fase `Lose`.
 - Simulasi tidak memanggil render: ia mendorong event (`ZombieKilled`, `ZombieContact`,
-  `BulletHit`, `GatePassed`, `RewardGiven`, `BarrelDestroyed`, `BarrelCrashed`) ke `game.events`.
+  `BulletHit`, `GatePassed`, `RewardGiven`, `BarrelDestroyed`, `BarrelCrashed`, `BossAttack`, `BossKilled`) ke `game.events`.
 - Gerbang (`logic/gateMath.ts`, `systems/GateSystem.ts`): spec `{kind: 'squad'|'power', op, value}`;
   `op` squad = `add` (nilai negatif = −n) / `mul` / `div`, power = `dmg` (persen) / `rate` (pengali).
   Diterapkan sekali saat pusat pasukan melewati bidang gerbang; pasangan ikut hilang (pair dibelah di
   x = 0). **Keputusan user: gerbang TIDAK bisa ditembak** (menggantikan PRD 4.3) — peluru menembus,
   gerbang bukan target. Jangan menambahkan kembali gerbang yang bisa ditembak.
 - Barrel (`entities/Barrels.ts`, `systems/BarrelSystem.ts`, `data/barrels.json`): `kind` = `barrel`
-  (Weapon/Recruit/Power, 1 hadiah) / `stack` (Reward Stack, 2–3 hadiah di 66/33/0% HP) / `tire`
+  (Weapon/Recruit/Power, 1 hadiah) / `stack` (Reward Stack, 2–3 hadiah di 66/33/0% HP) / `barricade`
   (rintangan, 0 hadiah). Hadiah `{type: 'weapon', id} | {type: 'soldiers', value} | {type: 'power',
   op: 'dmg'|'rate', value}` (`logic/rewards.ts`). Senjata tidak pernah turun tier: hadiah senjata
   yang tidak lebih kuat → +10% damage. Barrel utuh yang menabrak pasukan → pecah tanpa hadiah, N −2.
-  Skin pasukan ikut tier senjata (biru → krem → hijau). Target = zombie atau barrel terdekat.
+  Skin pasukan ikut tier senjata (toska → kuning → ungu). Target = zombie, barrel, atau boss terdekat.
 - Event simulasi dibaca semua view lalu dihapus sekali oleh `GameView.render` (`game.events.clear()`).
-- **Sandbox sementara** (`tuning.sandbox`, `systems/SpawnSystem.updateSandbox`): horde Walker,
-  pasangan gerbang, atau barrel/Reward Stack/Tire Stack acak tiap 4,5 detik sampai LevelRunner ada di M5. Banner kalah sementara di `ui/RunBanner.ts`.
+- **Level** (`data/levels/level_XX.json`, skema zod di `level/schema.ts`): daftar segmen terurut `z`, diakhiri satu
+  `bossArena`. `LevelRunner` memunculkan zombie lebih lambat dari objek diam supaya semua tiba di pasukan tepat di `z`.
+  `toughness` = pengali HP per horde. Kecepatan jalan **selalu** lewat `game.scrollSpeed` (0 di luar fase `Playing`).
+- **Balancing level pakai bot** (`tests/helpers/bot.ts`, `playLevel(level, {wrongPairs, skipBarrels})`). Tes di
+  `tests/level/levels.test.ts` menjamin: permainan baik menang, level 1–3 memaafkan satu gerbang salah, selalu salah =
+  kalah, dan diam di tempat menang dari paling banyak satu posisi. Ubah angka level → jalankan tes ini.
+- **Boss** (`systems/BossSystem.ts`, angka di `enemies.json`): jalan berhenti, boss menyerbu lalu mendekat pelan,
+  −5 prajurit tiap 1,5 detik; level 10 *enrage* di HP < 30%. Mati → sisa zombie ikut mati, bintang & koin, fase `Win`.
+- URL: `?level=N` langsung ke level N, `?sandbox` = spawn acak tanpa akhir (`tuning.sandbox`).
+- **Arah visual (identitas sendiri, jangan kembali ke tampilan iklan referensi):** jalan layang beton di atas kampung
+  terendam saat sore, penjaga bercaping (tier toska → kuning → ungu), drum desa, gerobak karung, barikade karung
+  pasir, boss Buto Rawa. Semua warna di `render/palette.ts`.
 - Kamera: FOV 50°, 14 m di atas, 12 m di belakang, melihat **7 m** di depan, ikut X pasukan 30%.
   (PRD bagian 6 menulis 10 m, tetapi itu menaruh pasukan di ~17% dari bawah layar; bagian 3
   meminta ~25%. Nilai 7 m memenuhi bagian 3 dan dikunci oleh tes di `tests/logic/camera.test.ts`.)
@@ -90,12 +100,12 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
 src/
   main.ts        bootstrap + game loop
   core/          Game (urutan tick), StateMachine, FixedTimestep, SpatialGrid, EventQueue
-  systems/       Input, Squad, Spawn (+ sandbox sementara), Targeting, Weapon, Projectile, Enemy, Gate, Barrel
+  systems/       Input, Squad, Spawn (+ sandbox), Targeting, Weapon, Projectile, Enemy, Gate, Barrel
   entities/      pool struct-of-arrays: Zombies, Bullets; Gates & Barrels (objek pra-alokasi)
   logic/         fungsi murni & dites (gateMath, damage, formation, economy, camera, treadmill)
-  level/         LevelRunner, segment builders, skema level
-  render/        scene, environment, bridge, instancing, asset loader
-  ui/            HUD, menu, debug overlay (HTML/CSS overlay di atas canvas)
+  level/         LevelRunner, skema & pemuat level
+  render/        scene, environment, highway, BossView, instancing, asset loader
+  ui/            Hud, BossBar, ResultScreen, menu (M6), debug overlay (HTML/CSS overlay di atas canvas)
   audio/         AudioManager
   data/          tuning.json, weapons.json, enemies.json, levels/
   save/          SaveManager (localStorage)
@@ -117,10 +127,10 @@ tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
 | M0 | Setup proyek: Vite + TS + Three.js, scene jembatan, kamera, CLAUDE.md | ✅ selesai |
 | M1 | Kontrol & pasukan: drag/keyboard, formasi hex, label N | ✅ selesai |
 | M2 | Tembak & zombie: Pistol, targeting, peluru homing, Walker, tabrakan | ✅ selesai |
-| M3 | Gerbang: pair/single, + − × ÷, bisa ditembak, ganti warna | ✅ selesai |
+| M3 | Gerbang: pair/single, + − × ÷ | ✅ selesai |
 | M4 | Barrel & senjata: 5 senjata, 3 jenis barrel, Reward Stack, skin per tier | ✅ selesai |
-| M5 | Level & boss: LevelRunner + JSON level 1–10, boss arena, menang/kalah | ⏳ berikutnya |
-| M6 | UI, meta, save | — |
+| M5 | Level & boss: LevelRunner + JSON level 1–10, boss arena, menang/kalah | ✅ selesai |
+| M6 | UI, meta, save | ⏳ berikutnya |
 | M7 | Game feel & audio | — |
 | M8 | Performa & build mobile | — |
 

@@ -48,7 +48,11 @@ function fire(game: Game, sx: number, sz: number, damage: number, life: number):
   const found = t.find(sx, sz, weapon.range, combat.targetConeDeg);
   const target = found ? t.index : -1;
   const targetGen =
-    !found ? 0 : t.kind === TargetKind.Zombie ? (game.zombies.gen[t.index] ?? 0) : (game.barrels.list[t.index]?.gen ?? 0);
+    t.kind === TargetKind.Zombie
+      ? game.zombies.gen[t.index]
+      : t.kind === TargetKind.Barrel
+        ? game.barrels.list[t.index]?.gen
+        : game.boss.gen;
 
   // Aim at the target, or straight ahead when there is none (PRD 3).
   const aim = found ? Math.atan2(t.aimX - sx, -(t.aimZ - sz)) : 0;
@@ -62,7 +66,7 @@ function fire(game: Game, sx: number, sz: number, damage: number, life: number):
     if (b >= 0 && target >= 0 && pellets === 1) {
       game.bullets.target[b] = target;
       game.bullets.targetKind[b] = t.kind;
-      game.bullets.targetGen[b] = targetGen;
+      game.bullets.targetGen[b] = targetGen ?? 0;
     }
   }
 }

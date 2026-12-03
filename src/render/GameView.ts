@@ -3,12 +3,14 @@ import type { Game } from '../core/Game';
 import type { Tuning } from '../data';
 import { computeCameraPose, createCameraPose, fitVerticalFov } from '../logic/camera';
 import { visibleSoldierCount } from '../logic/formation';
+import { BossBar } from '../ui/BossBar';
 import { SquadLabel } from '../ui/SquadLabel';
-import { Bridge } from './bridge';
 import { BarrelView } from './BarrelView';
+import { BOSS_HEIGHT, BossView } from './BossView';
 import { BulletView } from './BulletView';
 import { Environment } from './environment';
 import { GateView } from './GateView';
+import { Highway } from './highway';
 import { PALETTE } from './palette';
 import { SquadView } from './SquadView';
 import { ZombieView } from './ZombieView';
@@ -27,7 +29,9 @@ export class GameView {
   readonly gates: GateView;
   readonly barrels: BarrelView;
 
-  private readonly bridge: Bridge;
+  private readonly boss = new BossView();
+  private readonly bossBar: BossBar;
+  private readonly highway: Highway;
   private readonly environment: Environment;
   private readonly label: SquadLabel;
   private readonly pose = createCameraPose();
@@ -50,8 +54,8 @@ export class GameView {
     this.camera = new THREE.PerspectiveCamera(tuning.camera.fov, this.aspect, 0.5, 400);
 
     this.environment = new Environment(this.scene);
-    this.bridge = new Bridge(tuning.world.roadWidth);
-    this.scene.add(this.bridge.root);
+    this.highway = new Highway(tuning.world.roadWidth);
+    this.scene.add(this.highway.root);
 
     this.squad = new SquadView(tuning.squad.maxVisibleSoldiers);
     this.scene.add(this.squad.root);
@@ -63,7 +67,9 @@ export class GameView {
     this.scene.add(this.gates.root);
     this.barrels = new BarrelView(barrelCapacity);
     this.scene.add(this.barrels.root);
+    this.scene.add(this.boss.root);
     this.label = new SquadLabel(uiRoot);
+    this.bossBar = new BossBar(uiRoot);
 
     this.resize();
     new ResizeObserver(() => this.resize()).observe(container);
@@ -78,12 +84,12 @@ export class GameView {
     const distance = state.prevDistance + (state.distance - state.prevDistance) * alpha;
     const squadX = state.prevSquadX + (state.squadX - state.prevSquadX) * alpha;
 
-    this.bridge.update(distance);
+    this.highway.update(distance);
     this.environment.update(distance);
-    const frozen = game.phase.state === 'Lose';
-    this.squad.update(state, game.formation, squadX, frozen ? 0 : this.tuning.world.scrollSpeed, realDt);
+    this.squad.update(state, game.formation, squadX, game.scrollSpeed, realDt);
     this.zombies.update(game, alpha, realDt);
     this.bullets.update(game, alpha);
+    this.boss.update(game, alpha, realDt);
     this.gates.update(game, alpha, realDt);
     this.barrels.update(game, alpha, squadX, realDt);
     this.applySkin(game);
@@ -98,20 +104,28 @@ export class GameView {
     const visible = visibleSoldierCount(state.squadCount, this.tuning.squad.maxVisibleSoldiers);
     let frontZ = 0;
     for (let i = 0; i < visible; i++) frontZ = Math.min(frontZ, game.formation[i]?.z ?? 0);
-    this.labelPoint.set(squadX, LABEL_HEIGHT, frontZ).project(this.camera);
-    const x = ((this.labelPoint.x + 1) / 2) * this.width;
-    const y = ((1 - this.labelPoint.y) / 2) * this.height;
-    this.label.update(x, y, state.squadCount, realDt);
+    this.project(squadX, LABEL_HEIGHT, frontZ);
+    this.label.update(this.labelPoint.x, this.labelPoint.y, state.squadCount, realDt);
+    const boss = game.boss;
+    this.project(boss.x, BOSS_HEIGHT + 0.6, boss.z);
+    this.bossBar.update(boss, this.labelPoint.x, this.labelPoint.y);
+  }
+
+  /** World point → CSS pixels, left in `labelPoint`. */
+  private project(x: number, y: number, z: number): void {
+    const p = this.labelPoint.set(x, y, z).project(this.camera);
+    p.x = ((p.x + 1) / 2) * this.width;
+    p.y = ((1 - p.y) / 2) * this.height;
   }
 
   private skin = '';
 
-  /** Squad uniform follows the weapon tier (PRD 4.1: blue → tan → green). */
+  /** Squad uniform follows the weapon tier (teal → amber → violet). */
   private applySkin(game: Game): void {
     const skin = game.data.weapons[game.state.weaponId].skin;
     if (skin === this.skin) return;
     this.skin = skin;
-    const hex = skin === 'green' ? PALETTE.skinGreen : skin === 'tan' ? PALETTE.skinTan : PALETTE.skinBlue;
+    const hex = skin === 'violet' ? PALETTE.tierViolet : skin === 'amber' ? PALETTE.tierAmber : PALETTE.tierTeal;
     this.squad.uniformMaterial.color.setHex(hex);
   }
 

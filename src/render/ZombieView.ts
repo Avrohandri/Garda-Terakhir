@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { GameEvent, type EventQueue } from '../core/EventQueue';
 import type { Game } from '../core/Game';
-import { boxAt, merge } from './geometry';
+import { boxAt, merge, paint } from './geometry';
 import { PALETTE } from './palette';
 
 /** Per-kind draw scale, indexed like ENEMY_KINDS (walker, runner, brute). */
 const KIND_SCALE = [1, 0.92, 1.8];
+const KIND_TINT = [new THREE.Color(1, 1, 1), new THREE.Color(1.25, 0.95, 0.75), new THREE.Color(0.75, 0.95, 0.8)];
+const WHITE = new THREE.Color(1, 1, 1);
 const FLASH_TIME = 0.06;
 const CORPSE_CAPACITY = 160;
 const CORPSE_TIME = 0.75;
@@ -81,7 +83,7 @@ export class ZombieView {
 
       const flash = time - (z.lastHit[i] ?? -1) < FLASH_TIME;
       if (flash) this.color.setRGB(3, 3, 3);
-      else this.color.setScalar(0.82 + seed * 0.3);
+      else this.color.copy(KIND_TINT[z.kind[i] ?? 0] ?? WHITE).multiplyScalar(0.82 + seed * 0.3);
       this.mesh.setColorAt(drawn, this.color);
       drawn++;
     }
@@ -106,7 +108,7 @@ export class ZombieView {
   }
 
   private drawCorpses(game: Game, dt: number): void {
-    const scroll = game.state.paused || game.phase.state === 'Lose' ? 0 : game.tuning.world.scrollSpeed * dt;
+    const scroll = game.state.paused ? 0 : game.scrollSpeed * dt;
     let drawn = 0;
     for (let c = 0; c < CORPSE_CAPACITY; c++) {
       const t = this.cT[c] ?? CORPSE_TIME;
@@ -145,16 +147,4 @@ function createWalkerGeometry(): THREE.BufferGeometry {
   add(boxAt(0.12, 0.12, 0.5, -0.27, 1.06, 0.26), PALETTE.zombieSkin);
   add(boxAt(0.12, 0.12, 0.5, 0.27, 1.06, 0.26), PALETTE.zombieSkin);
   return merge(parts);
-}
-
-function paint(geo: THREE.BufferGeometry, hex: number): void {
-  const color = new THREE.Color(hex);
-  const count = geo.attributes.position?.count ?? 0;
-  const colors = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    colors[i * 3] = color.r;
-    colors[i * 3 + 1] = color.g;
-    colors[i * 3 + 2] = color.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 }

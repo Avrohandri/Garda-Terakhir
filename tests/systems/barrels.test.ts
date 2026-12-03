@@ -68,7 +68,7 @@ describe('M4 acceptance: rewards only when HP is gone', () => {
   it('a barrel crash can wipe out a small squad (Lose)', () => {
     const game = setup(2);
     game.state.dmgMult = 0;
-    spawnBarrel(game, 0, -10, { kind: 'tire', hp: 500, rewards: [] });
+    spawnBarrel(game, 0, -10, { kind: 'barricade', hp: 500, rewards: [] });
     run(game, 3);
     expect(game.state.squadCount).toBe(0);
     expect(game.phase.state).toBe('Lose');

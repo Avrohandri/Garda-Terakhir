@@ -3,7 +3,7 @@ import { GameEvent } from '../core/EventQueue';
 import type { Game } from '../core/Game';
 import type { BarrelKind } from '../data';
 import type { Barrel } from '../entities/Barrels';
-import { boxAt, merge } from './geometry';
+import { boxAt, merge, paint, strut } from './geometry';
 import { PALETTE } from './palette';
 import { drawReward } from './rewardIcons';
 
@@ -15,7 +15,7 @@ const FLYER_COUNT = 8;
 const FLY_TIME = 0.55;
 
 /** Model height per kind (label floats above it). */
-const MODEL_TOP: Record<BarrelKind, number> = { barrel: 1.35, stack: 2.5, tire: 1.25 };
+const MODEL_TOP: Record<BarrelKind, number> = { barrel: 1.35, stack: 2.5, barricade: 1.3 };
 
 interface Slot {
   group: THREE.Group;
@@ -42,7 +42,7 @@ interface Flyer {
 }
 
 /**
- * Barrels, Reward Stacks and Tire Stacks with a floating HP number and the
+ * Barrels, Reward Stacks and Barricades with a floating HP number and the
  * reward icon on top (PRD 4.4). Hit flash, burst on destruction, tip-over on
  * crash, and reward icons that fly into the squad when paid out (PRD 6).
  */
@@ -55,7 +55,7 @@ export class BarrelView {
 
   constructor(capacity: number) {
     this.root.name = 'barrels';
-    this.geometries = { barrel: createBarrelGeometry(), stack: createStackGeometry(), tire: createTireGeometry() };
+    this.geometries = { barrel: createBarrelGeometry(), stack: createStackGeometry(), barricade: createBarricadeGeometry() };
     for (let i = 0; i < capacity; i++) this.slots.push(this.createSlot());
     for (let i = 0; i < FLYER_COUNT; i++) this.flyers.push(this.createFlyer());
   }
@@ -142,8 +142,7 @@ export class BarrelView {
   private animateExit(slot: Slot, game: Game, dt: number): void {
     slot.exitT += dt;
     const k = Math.min(slot.exitT / EXIT_TIME, 1);
-    const frozen = game.state.paused || game.phase.state === 'Lose';
-    if (!frozen) slot.group.position.z += game.tuning.world.scrollSpeed * dt;
+    if (!game.state.paused) slot.group.position.z += game.scrollSpeed * dt;
     if (slot.exit === 1) {
       // Shot to pieces: pop up then shrink away (particles come in M7).
       const s = k < 0.3 ? 1 + k : 1.3 * (1 - (k - 0.3) / 0.7);
@@ -207,9 +206,9 @@ export class BarrelView {
     const models = {
       barrel: new THREE.Mesh(this.geometries.barrel, material),
       stack: new THREE.Mesh(this.geometries.stack, material),
-      tire: new THREE.Mesh(this.geometries.tire, material),
+      barricade: new THREE.Mesh(this.geometries.barricade, material),
     };
-    group.add(models.barrel, models.stack, models.tire);
+    group.add(models.barrel, models.stack, models.barricade);
 
     const canvas = document.createElement('canvas');
     canvas.width = LABEL_W;
@@ -257,54 +256,61 @@ export class BarrelView {
   }
 }
 
-function paint(geo: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
-  const color = new THREE.Color(hex);
-  const count = geo.attributes.position?.count ?? 0;
-  const colors = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    colors[i * 3] = color.r;
-    colors[i * 3 + 1] = color.g;
-    colors[i * 3 + 2] = color.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  return geo;
-}
-
 function cylinder(r: number, h: number, y: number, hex: number): THREE.BufferGeometry {
   const g = new THREE.CylinderGeometry(r, r, h, 16, 1);
   g.translate(0, y, 0);
   return paint(g, hex);
 }
 
-/** Explosive-red oil drum with dark bands. */
+/** Village supply drum. */
 function createBarrelGeometry(): THREE.BufferGeometry {
   return merge([
-    cylinder(0.66, 1.3, 0.65, PALETTE.barrelRed),
-    cylinder(0.69, 0.1, 0.3, PALETTE.barrelBand),
-    cylinder(0.69, 0.1, 1.0, PALETTE.barrelBand),
-    cylinder(0.5, 0.04, 1.32, PALETTE.barrelBand),
+    cylinder(0.66, 1.3, 0.65, PALETTE.drum),
+    cylinder(0.69, 0.1, 0.3, PALETTE.drumBand),
+    cylinder(0.69, 0.1, 1.0, PALETTE.drumBand),
+    cylinder(0.5, 0.04, 1.32, PALETTE.drumBand),
   ]);
 }
 
-/** Reward Stack: three stacked crates, widest at the bottom. */
+function sack(w: number, h: number, d: number, x: number, y: number, z: number, hex: number): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(0.5, 8, 6);
+  g.scale(w, h, d);
+  g.translate(x, y, z);
+  return paint(g, hex);
+}
+
+/** Reward Stack: a wooden handcart (gerobak) piled with sacks. */
 function createStackGeometry(): THREE.BufferGeometry {
-  return merge([
-    paint(boxAt(2.3, 0.85, 1.7, 0, 0.425, 0), PALETTE.crateRed),
-    paint(boxAt(2.36, 0.12, 1.76, 0, 0.82, 0), PALETTE.crateTrim),
-    paint(boxAt(1.9, 0.8, 1.45, 0, 1.25, 0), PALETTE.crateRedDark),
-    paint(boxAt(1.96, 0.12, 1.5, 0, 1.62, 0), PALETTE.crateTrim),
-    paint(boxAt(1.5, 0.8, 1.2, 0, 2.05, 0), PALETTE.crateRed),
-  ]);
+  const parts = [
+    paint(boxAt(2, 0.7, 1.6, 0, 0.95, 0), PALETTE.wood),
+    paint(boxAt(2.16, 0.12, 1.76, 0, 1.3, 0), PALETTE.woodLight),
+    paint(boxAt(0.1, 0.1, 1, -0.7, 0.9, 1.2), PALETTE.woodLight),
+    paint(boxAt(0.1, 0.1, 1, 0.7, 0.9, 1.2), PALETTE.woodLight),
+    sack(1.1, 0.75, 1.3, -0.48, 1.65, 0, PALETTE.sack),
+    sack(1.1, 0.75, 1.3, 0.48, 1.65, 0, PALETTE.sackDark),
+    sack(1.2, 0.75, 1.2, 0, 2.12, 0, PALETTE.sack),
+  ];
+  for (const side of [-1, 1]) {
+    const wheel = new THREE.CylinderGeometry(0.58, 0.58, 0.14, 14);
+    wheel.rotateZ(Math.PI / 2);
+    wheel.translate(side * 1.12, 0.58, 0);
+    parts.push(paint(wheel, PALETTE.woodLight));
+  }
+  return merge(parts);
 }
 
-/** Tire Stack: four tyres piled up. */
-function createTireGeometry(): THREE.BufferGeometry {
+/** Barricade: a sandbag wall with crossed bamboo poles. */
+function createBarricadeGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  for (let k = 0; k < 4; k++) {
-    const t = new THREE.TorusGeometry(0.62, 0.27, 8, 18);
-    t.rotateX(Math.PI / 2);
-    t.translate((k % 2) * 0.06 - 0.03, 0.27 + k * 0.32, (k % 3) * 0.04);
-    parts.push(paint(t, PALETTE.tire));
+  for (const [row, count] of [3, 2, 1].entries()) {
+    for (let k = 0; k < count; k++) {
+      parts.push(sack(0.74, 0.46, 0.8, (k - (count - 1) / 2) * 0.64, 0.2 + row * 0.34, 0, (row + k) % 2 ? PALETTE.sandbag : PALETTE.sackDark));
+    }
+  }
+  for (const side of [-1, 1]) {
+    parts.push(
+      paint(strut(new THREE.Vector3(-side * 0.8, 0, 0.45), new THREE.Vector3(side * 0.7, 1.3, 0.3), 0.07), PALETTE.bamboo),
+    );
   }
   return merge(parts);
 }

@@ -1,0 +1,21 @@
+{
+  "id": 8,
+  "scrollSpeed": 6,
+  "startSoldiers": 1,
+  "segments": [
+    {"z": 25, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 6}, "right": {"kind": "squad", "op": "add", "value": 4}},
+    {"z": 50, "type": "horde", "enemy": "walker", "count": 10, "lane": 0, "perRow": 4, "toughness": 0.54},
+    {"z": 80, "type": "barrel", "lane": 0, "hp": 150, "reward": {"type": "weapon", "id": "smg"}},
+    {"z": 105, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 6}, "right": {"kind": "squad", "op": "mul", "value": 2}},
+    {"z": 135, "type": "horde", "enemy": "walker", "count": 30, "lane": -1, "perRow": 4, "toughness": 1.19},
+    {"z": 165, "type": "barrel", "lane": -1, "hp": 450, "reward": {"type": "weapon", "id": "rifle"}},
+    {"z": 165, "type": "barrel", "lane": 1, "hp": 350, "reward": {"type": "soldiers", "value": 6}},
+    {"z": 195, "type": "gatePair", "left": {"kind": "power", "op": "dmg", "value": 20}, "right": {"kind": "squad", "op": "add", "value": 10}},
+    {"z": 225, "type": "horde", "enemy": "runner", "count": 20, "lane": 0, "perRow": 5, "toughness": 5.91},
+    {"z": 255, "type": "rewardStack", "lane": 1, "hp": 1400, "rewards": [{"type": "soldiers", "value": 8}, {"type": "power", "op": "rate", "value": 1.2}, {"type": "weapon", "id": "shotgun"}]},
+    {"z": 290, "type": "gatePair", "left": {"kind": "squad", "op": "mul", "value": 2}, "right": {"kind": "squad", "op": "add", "value": -12}},
+    {"z": 345, "type": "horde", "enemy": "walker", "count": 160, "lane": 0, "perRow": 8, "toughness": 1.24},
+    {"z": 430, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 15}, "right": {"kind": "squad", "op": "div", "value": 2}},
+    {"z": 510, "type": "bossArena", "hp": 52200, "enrage": false}
+  ]
+}

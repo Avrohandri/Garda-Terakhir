@@ -14,7 +14,7 @@ const SEEK_DISTANCE = 14;
 export function updateEnemies(game: Game, dt: number): void {
   const zombies = game.zombies;
   const s = game.state;
-  const scroll = game.tuning.world.scrollSpeed;
+  const scroll = game.scrollSpeed;
   const despawnZ = game.tuning.world.despawnBehind;
   const roadHalf = game.tuning.world.roadWidth / 2;
 

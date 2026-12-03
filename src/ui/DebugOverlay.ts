@@ -33,6 +33,8 @@ export class DebugOverlay {
     container: HTMLElement,
     private readonly game: Game,
     private readonly view: GameView,
+    levelCount: number,
+    playLevel: (id: number) => void,
   ) {
     this.stats = document.createElement('div');
     this.stats.className = 'debug-stats';
@@ -41,7 +43,11 @@ export class DebugOverlay {
     window.__garda = { game, view, perf: this.perf };
 
     const gui = new GUI({ title: 'Debug' });
+    gui.domElement.style.top = '60px'; // below the HUD
     if (window.innerWidth < 700) gui.close();
+
+    const ids = Array.from({ length: levelCount }, (_, i) => i + 1);
+    gui.add(game.state, 'level', ids).listen().onChange(playLevel);
 
     const world = gui.addFolder('World');
     world.add(game.tuning.world, 'scrollSpeed', 0, 20, 0.5).name('scrollSpeed (m/s)');
@@ -104,7 +110,7 @@ export class DebugOverlay {
         }),
       powerBarrel: () =>
         spawnBarrel(game, 0, -45, { kind: 'barrel', hp: 50, rewards: [{ type: 'power', op: 'rate', value: 1.2 }] }),
-      tireStack: () => spawnBarrel(game, 0, -45, { kind: 'tire', hp: 150, rewards: [] }),
+      barricade: () => spawnBarrel(game, 0, -45, { kind: 'barricade', hp: 150, rewards: [] }),
       gateSingle: () =>
         spawnSingleGate(game, -45, game.tuning.world.lanes[2] ?? 3, { kind: 'squad', op: 'add', value: -10 }),
     };
@@ -125,7 +131,7 @@ export class DebugOverlay {
     barrels.add(actions, 'barrelRow').name('row: SMG (40) | +4 (60)');
     barrels.add(actions, 'rewardStack').name('Reward Stack 400 (3 rewards)');
     barrels.add(actions, 'powerBarrel').name('Power barrel ×1.2 RATE');
-    barrels.add(actions, 'tireStack').name('Tire Stack 150');
+    barrels.add(actions, 'barricade').name('Barricade 150');
     barrels.add(game.tuning.sandbox, 'barrelChance', 0, 1, 0.05).name('random barrel share');
 
     const cam = gui.addFolder('Camera');

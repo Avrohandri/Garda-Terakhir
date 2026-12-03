@@ -1,11 +1,15 @@
 import type { GameData, Tuning, WeaponId } from '../data';
 import { Barrels } from '../entities/Barrels';
+import { createBoss } from '../entities/Boss';
 import { Bullets } from '../entities/Bullets';
 import { Gates } from '../entities/Gates';
 import { Zombies } from '../entities/Zombies';
+import { LevelRunner } from '../level/LevelRunner';
+import type { LevelDef } from '../level/schema';
 import { createRng } from '../logic/combat';
 import { hexFormation, type FormationSlot } from '../logic/formation';
 import { updateBarrels } from '../systems/BarrelSystem';
+import { updateBoss } from '../systems/BossSystem';
 import { resolveSquadContacts, updateEnemies } from '../systems/EnemySystem';
 import type { InputSource } from '../systems/InputSystem';
 import { ProjectileSystem } from '../systems/ProjectileSystem';
@@ -37,6 +41,8 @@ export interface WorldState {
   dmgMult: number;
   rateMult: number;
   level: number;
+  /** Stars earned (0 until the boss dies). */
+  stars: number;
   kills: number;
   coins: number;
   shots: number;
@@ -50,7 +56,7 @@ export interface WorldState {
 /** Grid covers the road plus margin, from beyond the spawn point to behind the camera. */
 const GRID_MIN_X = -8;
 const GRID_MAX_X = 8;
-const GRID_MIN_Z = -100;
+const GRID_MIN_Z = -150;
 const GRID_MAX_Z = 16;
 
 export class Game {
@@ -62,6 +68,9 @@ export class Game {
   readonly bullets: Bullets;
   readonly gates: Gates;
   readonly barrels: Barrels;
+  readonly boss = createBoss();
+  /** Current level, or null in the sandbox / unit tests. */
+  runner: LevelRunner | null = null;
   readonly grid: SpatialGrid;
   readonly targeting: Targeting;
   readonly events = new EventQueue(1024);
@@ -85,7 +94,7 @@ export class Game {
     this.gates = new Gates(t.gates.capacity);
     this.barrels = new Barrels(data.barrels.capacity);
     this.grid = new SpatialGrid(GRID_MIN_X, GRID_MAX_X, GRID_MIN_Z, GRID_MAX_Z, t.combat.gridCell, t.combat.maxZombies);
-    this.targeting = new Targeting(this.grid, this.zombies, this.barrels);
+    this.targeting = new Targeting(this.grid, this.zombies, this.barrels, this.boss, data.enemies.boss.radius);
     this.projectiles = new ProjectileSystem(this);
     this.cooldowns = new Float32Array(t.squad.maxVisibleSoldiers);
     this.state = this.initialState();
@@ -96,7 +105,23 @@ export class Game {
     return this.data.tuning;
   }
 
-  /** Resets the run and starts playing again (temporary Retry until M5/M6 screens). */
+  /** Road speed right now: the road only moves while running, not in the boss arena. */
+  get scrollSpeed(): number {
+    return this.phase.state === 'Playing' ? this.tuning.world.scrollSpeed : 0;
+  }
+
+  /** 0..1 progress toward the boss arena. */
+  get progress(): number {
+    return this.runner ? Math.min(1, this.state.distance / this.runner.arenaZ) : 0;
+  }
+
+  startLevel(level: LevelDef): void {
+    this.tuning.world.scrollSpeed = level.scrollSpeed;
+    this.runner = new LevelRunner(level, this);
+    this.restart();
+  }
+
+  /** Resets the run (same level) and starts playing. */
   restart(): void {
     this.rng = createRng(this.seed);
     Object.assign(this.state, this.initialState());
@@ -104,10 +129,13 @@ export class Game {
     this.bullets.reset();
     this.gates.reset();
     this.barrels.reset();
+    this.boss.active = false;
+    this.runner?.reset();
     this.events.clear();
     this.sandboxTimer = 1.5;
     this.staggerCooldowns();
-    if (this.phase.state !== 'Playing' && this.phase.can('Playing')) this.phase.transition('Playing');
+    if (this.phase.state === 'BossFight') this.phase.transition('Menu');
+    if (this.phase.state !== 'Playing') this.phase.transition('Playing');
   }
 
   /**
@@ -124,24 +152,26 @@ export class Game {
 
     s.time += dt;
     updateSquad(s, this.input, this.tuning, this.formation, dt); // Input + Squad
-    updateSandbox(this, dt); // LevelRunner stand-in (M5)
+    if (this.runner) this.runner.update();
+    else updateSandbox(this, dt);
     const z = this.zombies;
     this.grid.rebuild(z.highWater, z.x, z.z, (i) => z.alive[i] === 1);
     updateWeapons(this, dt); // Targeting + Weapon
     this.projectiles.update(dt);
     updateEnemies(this, dt);
+    updateBoss(this, dt);
     updateGates(this, dt);
     updateBarrels(this, dt);
     resolveSquadContacts(this); // Collision
     if (s.squadCount > s.peakSquad) s.peakSquad = s.squadCount;
 
-    s.distance += this.tuning.world.scrollSpeed * dt;
+    s.distance += this.scrollSpeed * dt;
 
     if (s.squadCount <= 0 && this.phase.can('Lose')) this.phase.transition('Lose');
   }
 
   private initialState(): WorldState {
-    const start = this.data.tuning.squad.startSoldiers;
+    const start = this.runner?.level.startSoldiers ?? this.data.tuning.squad.startSoldiers;
     return {
       distance: 0,
       prevDistance: 0,
@@ -153,7 +183,8 @@ export class Game {
       weaponId: 'pistol',
       dmgMult: 1,
       rateMult: 1,
-      level: 1,
+      level: this.runner?.level.id ?? 1,
+      stars: 0,
       kills: 0,
       coins: 0,
       shots: 0,

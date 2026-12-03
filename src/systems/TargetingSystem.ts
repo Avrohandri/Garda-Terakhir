@@ -1,13 +1,14 @@
 import type { SpatialGrid } from '../core/SpatialGrid';
 import type { Barrels } from '../entities/Barrels';
+import type { Boss } from '../entities/Boss';
 import type { Zombies } from '../entities/Zombies';
 import { inTargetCone } from '../logic/combat';
 
-export const TargetKind = { None: 0, Zombie: 1, Barrel: 2 } as const;
+export const TargetKind = { None: 0, Zombie: 1, Barrel: 2, Boss: 3 } as const;
 export type TargetKind = (typeof TargetKind)[keyof typeof TargetKind];
 
 /**
- * Finds the nearest shootable thing — zombie or barrel — inside a shooter's
+ * Finds the nearest shootable thing — zombie, barrel or boss — inside a shooter's
  * range and ±cone (PRD 3). Gates are never targets: bullets pass through them.
  * Results are left in public fields (kind, index, aimX, aimZ) so a query
  * never allocates.
@@ -30,6 +31,8 @@ export class Targeting {
     private readonly grid: SpatialGrid,
     private readonly zombies: Zombies,
     private readonly barrels: Barrels,
+    private readonly boss: Boss,
+    private readonly bossRadius: number,
   ) {}
 
   /** Returns true if something was found; read kind / index / aimX / aimZ. */
@@ -52,22 +55,23 @@ export class Targeting {
     const list = this.barrels.list;
     for (let i = 0; i < list.length; i++) {
       const b = list[i];
-      if (!b || !b.active) continue;
-      if (!inTargetCone(sx, sz, b.x, b.z, range + b.radius, coneDeg)) continue;
-      const dx = b.x - sx;
-      const dz = b.z - sz;
-      // Distance to the barrel's surface, so a wide stack is "near" as soon as its edge is.
-      const surface = Math.max(0, Math.sqrt(dx * dx + dz * dz) - b.radius);
-      const d = surface * surface;
-      if (d < this.bestDistSq) {
-        this.bestDistSq = d;
-        this.kind = TargetKind.Barrel;
-        this.index = i;
-        this.aimX = b.x;
-        this.aimZ = b.z;
-      }
+      if (b?.active) this.consider(TargetKind.Barrel, i, b.x, b.z, b.radius);
     }
+    if (this.boss.active) this.consider(TargetKind.Boss, 0, this.boss.x, this.boss.z, this.bossRadius);
     return this.kind !== TargetKind.None;
+  }
+
+  /** Big targets compete by distance to their surface, so a wide one is "near" as soon as its edge is. */
+  private consider(kind: TargetKind, index: number, x: number, z: number, radius: number): void {
+    if (!inTargetCone(this.sx, this.sz, x, z, this.range + radius, this.cone)) return;
+    const surface = Math.max(0, Math.hypot(x - this.sx, z - this.sz) - radius);
+    const d = surface * surface;
+    if (d >= this.bestDistSq) return;
+    this.bestDistSq = d;
+    this.kind = kind;
+    this.index = index;
+    this.aimX = x;
+    this.aimZ = z;
   }
 
   private readonly visit = (i: number): void => {

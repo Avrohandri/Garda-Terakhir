@@ -3,6 +3,7 @@ import type { Game } from '../core/Game';
 import { segmentHitsCircle, steerToward, type Dir2 } from '../logic/combat';
 import { ENEMY_KINDS } from '../entities/Zombies';
 import { damageBarrel } from './BarrelSystem';
+import { damageBoss } from './BossSystem';
 import { TargetKind } from './TargetingSystem';
 
 const DEG = Math.PI / 180;
@@ -77,7 +78,15 @@ export class ProjectileSystem {
 
       // Barrels (few: plain loop).
       const barrelHit = this.findBarrelHit(x, z, nx, nz);
-      if (zombieHit < 0 && barrelHit < 0) continue;
+      const boss = game.boss;
+      if (zombieHit < 0 && barrelHit < 0) {
+        const r = game.data.enemies.boss.radius + combat.bulletRadius;
+        if (!boss.active || !segmentHitsCircle(x, z, nx, nz, boss.x, boss.z, r)) continue;
+        game.events.push(GameEvent.BulletHit, nx, nz, bullets.damage[i] ?? 0);
+        damageBoss(game, bullets.damage[i] ?? 0);
+        bullets.kill(i); // the boss stops even piercing bullets
+        continue;
+      }
 
       const hitBarrel = barrelHit >= 0 && (zombieHit < 0 || this.hitDistSq < zombieDist);
       const damage = bullets.damage[i] ?? 0;
@@ -106,9 +115,9 @@ export class ProjectileSystem {
     const bullets = game.bullets;
     const t = bullets.target[i] ?? -1;
     if (t < 0) return;
-    let tx = 0;
-    let tz = 0;
-    let valid = false;
+    let tx: number;
+    let tz: number;
+    let valid: boolean;
     if (bullets.targetKind[i] === TargetKind.Zombie) {
       const z2 = game.zombies;
       valid = z2.alive[t] === 1 && z2.gen[t] === bullets.targetGen[i];
@@ -119,6 +128,10 @@ export class ProjectileSystem {
       valid = !!bar && bar.active && bar.gen === bullets.targetGen[i];
       tx = bar?.x ?? 0;
       tz = bar?.z ?? 0;
+    } else {
+      valid = game.boss.active && game.boss.gen === bullets.targetGen[i];
+      tx = game.boss.x;
+      tz = game.boss.z;
     }
     if (!valid) {
       bullets.target[i] = -1;

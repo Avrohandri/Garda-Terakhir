@@ -41,7 +41,7 @@ export interface Tuning {
     bulletRadius: number;
     muzzleHeight: number;
   };
-  /** Temporary random hordes until the LevelRunner exists (M5). */
+  /** Endless random waves for testing (`?sandbox`). */
   sandbox: {
     enabled: boolean;
     hordeInterval: number;
@@ -56,7 +56,7 @@ export interface Tuning {
 }
 
 export type WeaponId = keyof typeof weaponsJson;
-export type SkinId = 'blue' | 'tan' | 'green';
+export type SkinId = 'teal' | 'amber' | 'violet';
 
 export interface WeaponDef {
   tier: number;
@@ -88,7 +88,7 @@ export interface EnemyDef {
   knockbackImmune: boolean;
 }
 
-/** barrel = Weapon/Recruit/Power barrel, stack = Reward Stack, tire = Tire Stack (PRD 4.4). */
+/** barrel = Weapon/Recruit/Power barrel, stack = Reward Stack, barricade = obstacle (PRD 4.4). */
 export type BarrelKind = keyof typeof barrelsJson.types;
 
 export interface BarrelData {
@@ -100,10 +100,25 @@ export interface BarrelData {
   types: Record<BarrelKind, { radius: number }>;
 }
 
+export interface BossDef {
+  radius: number;
+  speed: number;
+  hitDamage: number;
+  hitInterval: number;
+  coin: number;
+  /** The boss charges from spawnZ to holdZ at entranceSpeed, then walks. */
+  spawnZ: number;
+  holdZ: number;
+  entranceSpeed: number;
+  /** HP fraction below which an enraging boss moves and hits enrageFactor× faster. */
+  enrageBelow: number;
+  enrageFactor: number;
+}
+
 export interface GameData {
   tuning: Tuning;
   weapons: Record<WeaponId, WeaponDef>;
-  enemies: { hpScalePerLevel: number; types: Record<EnemyId, EnemyDef> };
+  enemies: { hpScalePerLevel: number; boss: BossDef; types: Record<EnemyId, EnemyDef> };
   barrels: BarrelData;
 }
 

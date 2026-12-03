@@ -5,6 +5,6 @@
   "types": {
     "barrel": { "radius": 0.7 },
     "stack":  { "radius": 1.25 },
-    "tire":   { "radius": 0.95 }
+    "barricade":   { "radius": 0.95 }
   }
 }

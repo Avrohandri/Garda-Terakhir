@@ -2,9 +2,11 @@ import './ui/style.css';
 import { FixedTimestep } from './core/FixedTimestep';
 import { Game } from './core/Game';
 import { loadGameData } from './data';
+import { loadLevels } from './level';
 import { GameView } from './render/GameView';
 import { InputSystem } from './systems/InputSystem';
-import { RunBanner } from './ui/RunBanner';
+import { Hud } from './ui/Hud';
+import { ResultScreen } from './ui/ResultScreen';
 
 const container = document.getElementById('game');
 const canvas = document.getElementById('game-canvas');
@@ -23,16 +25,28 @@ game.input = new InputSystem(container, () => ({
 }));
 const loop = new FixedTimestep(1 / tuning.simulation.tickRate, tuning.simulation.maxSubSteps);
 
-// No menu yet (M6), so the run starts immediately.
-game.phase.transition('Playing');
-const banner = new RunBanner(uiRoot, game);
-
 const params = new URLSearchParams(location.search);
+const levels = loadLevels();
+const playLevel = (id: number): void => {
+  const level = levels.find((l) => l.id === id) ?? levels[0];
+  if (level) game.startLevel(level);
+};
+// No menu yet (M6), so a run starts immediately. `?level=N` jumps to a level,
+// `?sandbox` plays endless random spawns instead.
+if (params.has('sandbox')) {
+  tuning.sandbox.enabled = true;
+  game.restart();
+} else {
+  playLevel(Number(params.get('level') ?? 1));
+}
+const hud = new Hud(uiRoot, game);
+const result = new ResultScreen(uiRoot, game, levels.length, () => playLevel(game.state.level + 1));
+
 const debugEnabled = params.has('debug') || (import.meta.env.DEV && !params.has('nodebug'));
 let debug: { frame(realDt: number): void } | null = null;
 if (debugEnabled) {
   void import('./ui/DebugOverlay').then(({ DebugOverlay }) => {
-    debug = new DebugOverlay(container, game, view);
+    debug = new DebugOverlay(container, game, view, levels.length, playLevel);
   });
 }
 
@@ -45,7 +59,8 @@ function frame(now: number): void {
   const ticks = loop.advance(realDt);
   for (let i = 0; i < ticks; i++) game.tick(loop.step);
   view.render(game, loop.alpha, realDt);
-  banner.update();
+  hud.update();
+  result.update(realDt);
   debug?.frame(realDt);
 
   requestAnimationFrame(frame);

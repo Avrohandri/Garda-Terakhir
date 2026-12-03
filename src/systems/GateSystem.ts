@@ -34,7 +34,7 @@ export function spawnSingleGate(game: Game, z: number, centerX: number, spec: Ga
  */
 export function updateGates(game: Game, dt: number): void {
   const s = game.state;
-  const scroll = game.tuning.world.scrollSpeed * dt;
+  const scroll = game.scrollSpeed * dt;
   const despawnZ = game.tuning.world.despawnBehind;
 
   for (let i = 0; i < game.gates.list.length; i++) {

@@ -32,3 +32,13 @@ export function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   for (const p of parts) p.dispose();
   return merged;
 }
+
+/** Gives every vertex one color, so differently colored parts can share a draw call. */
+export function paint(geo: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
+  const color = new THREE.Color(hex);
+  const count = geo.attributes.position?.count ?? 0;
+  const colors = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) color.toArray(colors, i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geo;
+}

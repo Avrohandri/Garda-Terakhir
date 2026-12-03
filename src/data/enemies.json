@@ -1,5 +1,10 @@
 {
   "hpScalePerLevel": 0.15,
+  "boss": {
+    "radius": 1.5, "speed": 0.8, "hitDamage": 5, "hitInterval": 1.5, "coin": 100,
+    "spawnZ": -50, "holdZ": -15, "entranceSpeed": 14,
+    "enrageBelow": 0.3, "enrageFactor": 2
+  },
   "types": {
     "walker": { "hp": 20,  "speed": 1.5, "contactDamage": 1, "coin": 1,   "radius": 0.35, "seekSpeed": 0.6, "knockbackImmune": false },
     "runner": { "hp": 12,  "speed": 4,   "contactDamage": 1, "coin": 1,   "radius": 0.32, "seekSpeed": 1.2, "knockbackImmune": false },

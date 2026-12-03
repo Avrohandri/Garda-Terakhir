@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { WorldState } from '../core/Game';
 import { visibleSoldierCount, type FormationSlot } from '../logic/formation';
-import { boxAt, merge } from './geometry';
+import { boxAt, merge, paint } from './geometry';
 import { PALETTE } from './palette';
 
 const POP_TIME = 0.28;
@@ -23,7 +23,7 @@ const enum Phase {
  */
 export class SquadView {
   readonly root = new THREE.Group();
-  /** Uniform color = weapon tier skin (PRD 4.1); M4 swaps this color. */
+  /** Tunic and hat color = weapon tier (PRD 4.1). */
   readonly uniformMaterial: THREE.MeshLambertMaterial;
 
   private readonly uniform: THREE.InstancedMesh;
@@ -44,7 +44,7 @@ export class SquadView {
 
   constructor(private readonly maxVisible: number) {
     this.root.name = 'squad';
-    this.uniformMaterial = new THREE.MeshLambertMaterial({ color: PALETTE.squadBlue });
+    this.uniformMaterial = new THREE.MeshLambertMaterial({ color: PALETTE.tierTeal });
 
     this.uniform = this.createInstanced(createUniformGeometry(), this.uniformMaterial);
     this.details = this.createInstanced(createDetailGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -145,17 +145,16 @@ export class SquadView {
   }
 }
 
-/** Body + helmet: everything tinted by the tier color. */
+/** Tunic + conical hat: everything tinted by the tier color. */
 function createUniformGeometry(): THREE.BufferGeometry {
   const body = new THREE.CapsuleGeometry(0.24, 0.5, 3, 8);
   body.translate(0, 0.24 + 0.25 + 0.04, 0);
-  const helmet = new THREE.SphereGeometry(0.21, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55);
-  helmet.translate(0, 1.2, 0);
-  const pack = boxAt(0.34, 0.36, 0.18, 0, 0.72, 0.22);
-  return merge([body, helmet, pack]);
+  const hat = new THREE.ConeGeometry(0.36, 0.26, 12, 1);
+  hat.translate(0, 1.36, 0);
+  return merge([body, hat]);
 }
 
-/** Face + rifle, colored per vertex so they share one draw call. */
+/** Face, hat rim, bedroll and gun, colored per vertex so they share one draw call. */
 function createDetailGeometry(): THREE.BufferGeometry {
   const head = new THREE.SphereGeometry(0.18, 10, 8);
   head.translate(0, 1.12, -0.01);
@@ -164,19 +163,14 @@ function createDetailGeometry(): THREE.BufferGeometry {
   paint(gun, PALETTE.gunMetal);
   const arm = boxAt(0.1, 0.1, 0.34, 0.17, 0.76, -0.1);
   paint(arm, PALETTE.skin);
-  return merge([head, gun, arm]);
-}
-
-function paint(geo: THREE.BufferGeometry, hex: number): void {
-  const color = new THREE.Color(hex);
-  const count = geo.attributes.position?.count ?? 0;
-  const colors = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    colors[i * 3] = color.r;
-    colors[i * 3 + 1] = color.g;
-    colors[i * 3 + 2] = color.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const rim = new THREE.CylinderGeometry(0.4, 0.4, 0.04, 12, 1);
+  rim.translate(0, 1.23, 0);
+  paint(rim, PALETTE.straw);
+  const bedroll = new THREE.CylinderGeometry(0.11, 0.11, 0.46, 8);
+  bedroll.rotateZ(Math.PI / 2);
+  bedroll.translate(0, 0.82, 0.27);
+  paint(bedroll, PALETTE.straw);
+  return merge([head, gun, arm, rim, bedroll]);
 }
 
 function easeOutBack(t: number): number {

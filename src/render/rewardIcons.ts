@@ -42,7 +42,7 @@ function drawGun(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: numbe
   ctx.lineJoin = 'round';
   ctx.lineWidth = w * 0.06;
   ctx.strokeStyle = '#ffffff';
-  ctx.fillStyle = tier >= 5 ? '#4d5b3a' : tier >= 3 ? '#8a6d43' : '#2f3540';
+  ctx.fillStyle = tier >= 5 ? '#8a4fd0' : tier >= 3 ? '#c97f10' : '#12756f';
   ctx.beginPath();
   // body + barrel
   ctx.rect(left, cy - h / 2, len * 0.62, h);
@@ -67,15 +67,23 @@ function drawSoldier(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: n
   ctx.save();
   ctx.lineWidth = s * 0.1;
   ctx.strokeStyle = '#ffffff';
-  ctx.fillStyle = '#2f6fe0';
+  ctx.fillStyle = '#14a39a';
   ctx.beginPath();
-  ctx.arc(cx, cy - s * 0.32, s * 0.22, 0, Math.PI * 2);
+  ctx.arc(cx, cy - s * 0.2, s * 0.18, 0, Math.PI * 2);
   ctx.stroke();
   ctx.fill();
   ctx.beginPath();
   ctx.moveTo(cx - s * 0.38, cy + s * 0.42);
   ctx.quadraticCurveTo(cx - s * 0.38, cy - s * 0.06, cx, cy - s * 0.06);
   ctx.quadraticCurveTo(cx + s * 0.38, cy - s * 0.06, cx + s * 0.38, cy + s * 0.42);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fill();
+  // Conical hat.
+  ctx.beginPath();
+  ctx.moveTo(cx - s * 0.42, cy - s * 0.2);
+  ctx.lineTo(cx, cy - s * 0.58);
+  ctx.lineTo(cx + s * 0.42, cy - s * 0.2);
   ctx.closePath();
   ctx.stroke();
   ctx.fill();

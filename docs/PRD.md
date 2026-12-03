@@ -100,7 +100,7 @@ Kekuatan tembak total ditentukan oleh empat angka: jumlah prajurit, senjata, pen
 - Formasi hex rapat dengan jarak 0,6 m; lebar formasi tumbuh kira-kira sebanding √N. Saat N berubah, prajurit baru muncul dengan animasi *pop* dan prajurit yang hilang jatuh/memudar.
 - Label angka N selalu tampil di atas pasukan.
 - **Batas render:** maksimal 60 prajurit terlihat. Jika N > 60, tiap prajurit terlihat mewakili N/60 prajurit (damage dikalikan), agar tetap 60 fps di HP kelas menengah.
-- Semua prajurit memakai senjata yang sama. Skin pasukan mengikuti tier senjata (biru → krem → hijau), sesuai video.
+- Semua prajurit memakai senjata yang sama. Skin pasukan mengikuti tier senjata (toska → kuning → ungu).
 
 ### 4.2 Senjata
 
@@ -120,7 +120,7 @@ Senjata tidak pernah turun tier: hadiah senjata yang lebih lemah dari senjata sa
 - **Gate pair:** dua gerbang berdampingan selebar jalan; pemain harus memilih salah satu. **Single gate:** satu gerbang di satu lajur, lajur lain kosong atau berisi rintangan (seperti −22 di video Level 13).
 - **Squad gate** mengubah N: `+n`, `−n`, `×n`, `÷n`.
 - **Power gate** (ikon peluru) mengubah kekuatan: `+20% DMG`, `×1.5 RATE`, atau `−20% DMG`.
-> **Keputusan desain (Des 2026, menggantikan dua poin di bawah):** gerbang **tidak bisa ditembak**. Peluru menembus gerbang; yang bisa ditembak hanya zombie, barrel, Reward Stack, dan Tire Stack. Nilai gerbang tetap seperti saat muncul. Alasan: menembak gerbang ×/+ merusak keputusan inti memilih jalur.
+> **Keputusan desain (Des 2026, menggantikan dua poin di bawah):** gerbang **tidak bisa ditembak**. Peluru menembus gerbang; yang bisa ditembak hanya zombie, barrel, Reward Stack, dan Barikade. Nilai gerbang tetap seperti saat muncul. Alasan: menembak gerbang ×/+ merusak keputusan inti memilih jalur.
 
 - ~~**Gerbang bisa ditembak:**~~ *(dibatalkan, lihat catatan di atas)* gerbang `+`/`−` punya `stepHP` (default 15). Setiap 15 damage, nilainya naik +1, sampai batas `maxValue`. Saat nilai berubah dari negatif ke positif, warna berubah dari merah ke biru dengan efek kilat.
 - Gerbang `×` dan `÷` statis, tidak berubah saat ditembak.
@@ -136,7 +136,7 @@ Barrel adalah target ber-HP yang memberi hadiah jika dihancurkan sebelum mencapa
 | Recruit Barrel | 30–100 | +3 sampai +10 prajurit (ikon wajah prajurit) |  |
 | Power Barrel | 40–120 | +15% damage atau ×1.2 fire rate |  |
 | Reward Stack | 150–800 | 2–3 hadiah bertingkat, satu tiap ambang HP (66%, 33%, 0%) | Dari video: tumpukan turret, tank, pesawat |
-| Tire Stack (rintangan) | 50–700 | Tidak ada / senjata kecil | Menghalangi lajur; harus dihancurkan atau dihindari |
+| Barikade (rintangan) | 50–700 | Tidak ada / senjata kecil | Menghalangi lajur; harus dihancurkan atau dihindari |
 
 Pasca-MVP, Reward Stack dapat memberi **unit pendukung** seperti di video: Turret (menembak otomatis 10 detik), Tank (peluru besar 8 detik), Airstrike (pesawat membom satu lajur).
 
@@ -150,7 +150,7 @@ HP semua musuh dikalikan `1 + 0,15 × (level − 1)`.
 | Runner | 12 | 4 | −1 prajurit | Muncul mendadak dari kejauhan |
 | Brute | 200 | 1 | −3 prajurit | Ukuran 1,8×, kebal knockback |
 | Horde Block | 20 per zombie | 1,2 | −1 per zombie | Formasi grid rapat 6×10 sampai 8×30 zombie, seperti di video |
-| Boss Mutan | 999 | 0,8 | −5 per pukulan tiap 1,5 detik | Bar HP besar, muncul di akhir level |
+| Buto Rawa | 999 | 0,8 | −5 per pukulan tiap 1,5 detik | Bar HP besar, muncul di akhir level |
 
 Zombie mati memunculkan koin kecil (1 koin, Brute 10, boss 100) dan efek jatuh/larut yang singkat.
 
@@ -179,26 +179,26 @@ Setiap level adalah jalan lurus 300–600 m yang disusun dari **segmen** data-dr
 | `singleGate` | Satu gerbang di satu lajur | 5 |
 | `barrelRow` | 1–3 barrel berdampingan dengan HP dan hadiah | 5 |
 | `splitLane` | Satu sisi Reward Stack, sisi lain horde/gerbang (pola video Level 13) | 40–60 |
-| `obstacle` | Tire Stack yang menghalangi lajur | 5 |
+| `obstacle` | Barikade yang menghalangi lajur | 5 |
 | `breather` | Kosong, tempat koin/efek visual | 10–20 |
 | `bossArena` | Scroll berhenti, boss + sisa horde | — |
 
 **Kurva 10 level pertama**
 
-HP boss di-set per level di config (menggantikan rumus skala di 4.5). Targetnya, dengan jalur rata-rata, boss mati dalam 6–12 detik.
+HP boss di-set per level di config (menggantikan rumus skala di 4.5). Targetnya, dengan jalur rata-rata, boss mati dalam 6–12 detik. Angka di tabel dikalibrasi ulang di M5 (Des 2026) dengan bot simulasi; angka awal (999–7.500) membuat boss mati dalam 2–4 detik.
 
 | Level | Panjang (m) | Elemen baru | Gerbang | Barrel | Zombie total | HP boss |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 300 | Gate pair +/−, Walker | 3 | 0 | 40 | 999 |
-| 2 | 330 | Weapon Barrel (SMG) | 3 | 2 | 55 | 1.300 |
-| 3 | 360 | ~~Gerbang bisa ditembak~~ → Recruit Barrel (gerbang tidak bisa ditembak) | 4 | 2 | 70 | 1.700 |
-| 4 | 390 | Runner, gerbang × dan ÷ | 4 | 3 | 90 | 2.200 |
-| 5 | 420 | Split lane + Reward Stack | 4 | 3 | 110 | 2.800 |
-| 6 | 450 | Brute, Recruit Barrel | 5 | 4 | 130 | 3.500 |
-| 7 | 480 | Power gate, Power Barrel | 5 | 4 | 150 | 4.300 |
-| 8 | 510 | Horde Block besar (8×20) | 5 | 4 | 220 | 5.200 |
-| 9 | 540 | Tire Stack rintangan | 6 | 5 | 250 | 6.200 |
-| 10 | 600 | Boss *enrage* (lebih cepat di HP < 30%) | 6 | 5 | 300 | 7.500 |
+| 1 | 300 | Gate pair +/−, Walker | 3 | 0 | 40 | 1.000 |
+| 2 | 330 | Weapon Barrel (SMG) | 3 | 2 | 55 | 2.900 |
+| 3 | 360 | ~~Gerbang bisa ditembak~~ → Recruit Barrel (gerbang tidak bisa ditembak) | 4 | 2 | 70 | 5.800 |
+| 4 | 390 | Runner, gerbang × dan ÷ | 4 | 3 | 90 | 9.500 |
+| 5 | 420 | Split lane + Reward Stack | 4 | 3 | 110 | 26.800 |
+| 6 | 450 | Brute, Recruit Barrel | 5 | 4 | 130 | 35.100 |
+| 7 | 480 | Power gate, Power Barrel | 5 | 4 | 150 | 22.500 |
+| 8 | 510 | Horde Block besar (8×20) | 5 | 4 | 220 | 52.200 |
+| 9 | 540 | Barikade rintangan | 6 | 5 | 250 | 58.400 |
+| 10 | 600 | Boss *enrage* (lebih cepat di HP < 30%) | 6 | 5 | 300 | 123.500 |
 
 **Contoh layout Level 5** (posisi Z dari start)
 
@@ -213,7 +213,7 @@ HP boss di-set per level di config (menggantikan rumus skala di 4.5). Targetnya,
 9. **320 m:** barrel row: Shotgun (HP 120).
 10. **345 m:** gate pair `×3` | `+10`.
 11. **370–400 m:** horde 25 Walker.
-12. **420 m:** boss arena, Boss Mutan HP 2.800.
+12. **420 m:** boss arena, Buto Rawa.
 
 **Uji kelayakan level:** setiap level harus bisa dimenangkan dengan jalur "cukup baik" (bukan hanya jalur sempurna). Level 1–3 harus tetap bisa dimenangkan walau pemain memilih 1 gerbang merah.
 
@@ -240,8 +240,9 @@ Tampilan harus terbaca dalam sepersekian detik: angka besar, warna merah/biru te
 
 **Art direction**
 
-- Low-poly stylized dan cerah, seperti video: jembatan gantung merah, laut biru, aspal abu-abu dengan marka putih.
-- Zombie abu-abu/coklat agar kontras dengan pasukan biru/krem/hijau dan peluru kuning.
+- Low-poly stylized dengan **identitas sendiri** (M5, tidak meniru iklan referensi): jalan layang beton di atas kampung yang terendam, rumah beratap joglo dan pohon kelapa, cahaya sore.
+- Pasukan = penjaga kampung bertopi caping, warna per tier: toska → kuning → ungu. Boss = Buto Rawa, raksasa rawa bertanduk. Barrel = drum desa, Reward Stack = gerobak karung, rintangan = barikade karung pasir.
+- Zombie abu-abu/coklat agar kontras dengan pasukan toska/kuning/ungu dan peluru kuning.
 - Aset: paket low-poly berlisensi bebas (misalnya Kenney atau Quaternius) dalam format glTF/GLB, animasi lari/tembak/mati.
 
 **Game feel (wajib di MVP)**

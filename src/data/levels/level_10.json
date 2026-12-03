@@ -1,0 +1,25 @@
+{
+  "id": 10,
+  "scrollSpeed": 7,
+  "startSoldiers": 1,
+  "segments": [
+    {"z": 25, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 6}, "right": {"kind": "squad", "op": "add", "value": 4}},
+    {"z": 50, "type": "horde", "enemy": "walker", "count": 10, "lane": 0, "perRow": 4, "toughness": 0.42},
+    {"z": 80, "type": "barrel", "lane": -1, "hp": 160, "reward": {"type": "weapon", "id": "smg"}},
+    {"z": 105, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 8}, "right": {"kind": "squad", "op": "mul", "value": 2}},
+    {"z": 135, "type": "horde", "enemy": "runner", "count": 20, "lane": 0, "perRow": 5, "toughness": 1.69},
+    {"z": 165, "type": "barrel", "lane": 1, "hp": 500, "reward": {"type": "weapon", "id": "rifle"}},
+    {"z": 195, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 10}, "right": {"kind": "squad", "op": "add", "value": -10}},
+    {"z": 225, "type": "horde", "enemy": "walker", "count": 50, "lane": 0, "perRow": 6, "toughness": 0.7},
+    {"z": 265, "type": "barrel", "lane": -1, "hp": 900, "reward": {"type": "soldiers", "value": 8}},
+    {"z": 290, "type": "gatePair", "left": {"kind": "power", "op": "dmg", "value": 20}, "right": {"kind": "power", "op": "rate", "value": 1.5}},
+    {"z": 320, "type": "horde", "enemy": "brute", "count": 8, "lane": 0, "perRow": 4, "toughness": 1.02},
+    {"z": 355, "type": "rewardStack", "lane": 0, "hp": 3000, "rewards": [{"type": "weapon", "id": "shotgun"}, {"type": "soldiers", "value": 10}, {"type": "weapon", "id": "minigun"}]},
+    {"z": 395, "type": "gatePair", "left": {"kind": "squad", "op": "div", "value": 2}, "right": {"kind": "squad", "op": "mul", "value": 2}},
+    {"z": 435, "type": "horde", "enemy": "walker", "count": 120, "lane": 0, "perRow": 8, "toughness": 2.4},
+    {"z": 490, "type": "barrel", "lane": 1, "hp": 3000, "reward": {"type": "power", "op": "dmg", "value": 15}},
+    {"z": 515, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 20}, "right": {"kind": "squad", "op": "add", "value": -25}},
+    {"z": 540, "type": "horde", "enemy": "walker", "count": 92, "lane": 0, "perRow": 6, "toughness": 4.84},
+    {"z": 600, "type": "bossArena", "hp": 123500, "enrage": true}
+  ]
+}
