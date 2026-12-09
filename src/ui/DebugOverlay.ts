@@ -162,7 +162,7 @@ export class DebugOverlay {
     const g = this.game;
     this.stats.textContent =
       `${this.perf.fps.toFixed(0)} fps  ${this.perf.frameMs.toFixed(1)} ms\n` +
-      `${this.perf.drawCalls} draw  ${(this.perf.triangles / 1000).toFixed(1)}k tris\n` +
+      `${this.perf.drawCalls} draw  ${(this.perf.triangles / 1000).toFixed(1)}k tris  q${this.view.quality.level}\n` +
       `${g.zombies.liveCount} zombie  ${g.bullets.liveCount} bullet  ${g.gates.liveCount} gate\n` +
       `${g.state.weaponId}  dmg ×${g.state.dmgMult.toFixed(2)}  rate ×${g.state.rateMult.toFixed(2)}\n` +
       `${g.state.kills} kill  ${g.state.coins} coin  ${g.phase.state}`;

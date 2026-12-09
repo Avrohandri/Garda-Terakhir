@@ -71,7 +71,7 @@ export function createGhostLeg(id: EnemyId): THREE.BufferGeometry | null {
   if (id === 'genderuwo') {
     return merge(
       [
-        paint(limb(v(0, 0, 0), v(0, -0.62, 0.04), 0.14, 6), PALETTE.fur),
+        paint(limb(v(0, 0, 0), v(0, -0.62, 0.04), 0.14, 5), PALETTE.fur),
         paint(blob(0.13, 0.08, 0.2, 0, -0.78, 0.08, 6), PALETTE.furDark),
       ].map(flat),
     );
@@ -104,16 +104,16 @@ function pocong(): THREE.BufferGeometry {
         [0.25, 1.1],
         [0.2, 1.32],
         [0.1, 1.4],
-      ]),
+      ], 8),
       PALETTE.shroud,
     ),
-    paint(blob(0.17, 0.2, 0.17, 0, 1.56, 0, 9), PALETTE.shroud), // wrapped head
+    paint(blob(0.17, 0.2, 0.17, 0, 1.56, 0, 7), PALETTE.shroud), // wrapped head
     paint(blob(0.11, 0.13, 0.05, 0, 1.55, 0.14, 7), PALETTE.corpseFace), // face in the opening
     paint(blob(0.035, 0.03, 0.02, -0.045, 1.58, 0.185, 4), PALETTE.socket), // sunken eyes
     paint(blob(0.035, 0.03, 0.02, 0.045, 1.58, 0.185, 4), PALETTE.socket),
     paint(blob(0.04, 0.015, 0.02, 0, 1.48, 0.18, 4), PALETTE.socket), // mouth
-    paint(blob(0.13, 0.03, 0.13, 0, 1.4, 0, 8), PALETTE.shroudTie), // ties
-    paint(blob(0.22, 0.03, 0.22, 0, 0.18, 0, 8), PALETTE.shroudTie),
+    paint(blob(0.13, 0.03, 0.13, 0, 1.4, 0, 6), PALETTE.shroudTie), // ties
+    paint(blob(0.22, 0.03, 0.22, 0, 0.18, 0, 6), PALETTE.shroudTie),
     paint(blob(0.08, 0.03, 0.08, 0, 1.74, 0, 6), PALETTE.shroudTie),
     paint(lathe([[0.07, 1.74], [0.05, 1.8], [0.09, 1.86], [0.01, 1.88]], 8), PALETTE.shroud), // top knot
   ];
@@ -132,12 +132,12 @@ function kuntilanak(): THREE.BufferGeometry {
         [0.17, 1.2],
         [0.14, 1.38],
         [0.07, 1.46],
-      ], 10),
+      ], 8),
       PALETTE.dress,
     ),
-    paint(blob(0.13, 0.16, 0.14, 0, 1.6, 0.02, 9), PALETTE.paleSkin), // head
-    paint(blob(0.2, 0.5, 0.13, 0, 1.3, -0.07, 9), PALETTE.hair), // hair down the back
-    paint(blob(0.16, 0.1, 0.16, 0, 1.73, -0.01, 8), PALETTE.hair), // crown
+    paint(blob(0.13, 0.16, 0.14, 0, 1.6, 0.02, 7), PALETTE.paleSkin), // head
+    paint(blob(0.2, 0.5, 0.13, 0, 1.3, -0.07, 7), PALETTE.hair), // hair down the back
+    paint(blob(0.16, 0.1, 0.16, 0, 1.73, -0.01, 6), PALETTE.hair), // crown
     paint(blob(0.07, 0.3, 0.05, -0.08, 1.38, 0.12, 6), PALETTE.hair), // strands over the face
     paint(blob(0.07, 0.3, 0.05, 0.08, 1.38, 0.12, 6), PALETTE.hair),
     paint(blob(0.025, 0.02, 0.02, -0.04, 1.62, 0.15, 4), PALETTE.ghostEye), // eyes behind the hair
@@ -153,10 +153,10 @@ function kuntilanak(): THREE.BufferGeometry {
 /** A huge, hunched, hairy brute with glowing red eyes and long arms. */
 function genderuwo(): THREE.BufferGeometry {
   const parts = [
-    paint(blob(0.36, 0.26, 0.3, 0, 0.95, 0, 8), PALETTE.furDark), // hips
-    paint(blob(0.44, 0.5, 0.36, 0, 1.42, 0.02, 9), PALETTE.fur), // torso
-    paint(blob(0.52, 0.26, 0.36, 0, 1.78, -0.06, 8), PALETTE.furDark), // shoulder hump
-    paint(blob(0.22, 0.24, 0.22, 0, 2.02, 0.16, 8), PALETTE.fur), // head
+    paint(blob(0.36, 0.26, 0.3, 0, 0.95, 0, 6), PALETTE.furDark), // hips
+    paint(blob(0.44, 0.5, 0.36, 0, 1.42, 0.02, 7), PALETTE.fur), // torso
+    paint(blob(0.52, 0.26, 0.36, 0, 1.78, -0.06, 6), PALETTE.furDark), // shoulder hump
+    paint(blob(0.22, 0.24, 0.22, 0, 2.02, 0.16, 6), PALETTE.fur), // head
     paint(blob(0.15, 0.14, 0.08, 0, 1.98, 0.32, 7), PALETTE.furFace), // face
     paint(blob(0.045, 0.035, 0.02, -0.07, 2.03, 0.39, 4), PALETTE.ghostEye), // eyes
     paint(blob(0.045, 0.035, 0.02, 0.07, 2.03, 0.39, 4), PALETTE.ghostEye),
@@ -173,9 +173,9 @@ function genderuwo(): THREE.BufferGeometry {
 /** A small bald child-spirit with a big head, pointed ears and red eyes; very quick. */
 function tuyul(): THREE.BufferGeometry {
   const parts = [
-    paint(blob(0.17, 0.2, 0.15, 0, 0.56, 0.02, 8), PALETTE.tuyulSkin), // pot belly
+    paint(blob(0.17, 0.2, 0.15, 0, 0.56, 0.02, 6), PALETTE.tuyulSkin), // pot belly
     paint(blob(0.17, 0.08, 0.15, 0, 0.38, 0, 7), PALETTE.loincloth), // loincloth
-    paint(blob(0.21, 0.22, 0.21, 0, 0.92, 0.04, 9), PALETTE.tuyulSkin), // big bald head
+    paint(blob(0.21, 0.22, 0.21, 0, 0.92, 0.04, 7), PALETTE.tuyulSkin), // big bald head
     paint(blob(0.04, 0.08, 0.03, -0.21, 0.97, 0.02, 5), PALETTE.tuyulSkin), // pointed ears
     paint(blob(0.04, 0.08, 0.03, 0.21, 0.97, 0.02, 5), PALETTE.tuyulSkin),
     paint(blob(0.045, 0.04, 0.02, -0.075, 0.95, 0.23, 5), PALETTE.ghostEye), // red eyes
@@ -197,7 +197,7 @@ function banaspati(): THREE.BufferGeometry {
       [0.3, 0.3],
       [0.16, 0.56],
       [0.01, 0.9],
-    ], 10),
+    ], 8),
     PALETTE.flameOuter,
   );
   flame.rotateX(-0.95); // tip trails behind and up
@@ -211,8 +211,8 @@ function banaspati(): THREE.BufferGeometry {
   const parts = [
     flame,
     ...tongues,
-    paint(blob(0.27, 0.27, 0.27, 0, 0, 0.04, 8), PALETTE.flameInner), // hot core
-    paint(blob(0.19, 0.2, 0.18, 0, 0.02, 0.2, 8), PALETTE.bone), // skull
+    paint(blob(0.27, 0.27, 0.27, 0, 0, 0.04, 6), PALETTE.flameInner), // hot core
+    paint(blob(0.19, 0.2, 0.18, 0, 0.02, 0.2, 6), PALETTE.bone), // skull
     paint(blob(0.12, 0.07, 0.1, 0, -0.12, 0.24, 6), PALETTE.bone), // jaw
     paint(blob(0.05, 0.05, 0.03, -0.07, 0.05, 0.36, 4), PALETTE.socket), // eye sockets
     paint(blob(0.05, 0.05, 0.03, 0.07, 0.05, 0.36, 4), PALETTE.socket),

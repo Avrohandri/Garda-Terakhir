@@ -18,14 +18,15 @@ if (!(container instanceof HTMLElement) || !(canvas instanceof HTMLCanvasElement
 const data = loadGameData();
 const tuning = data.tuning;
 const game = new Game(data, Date.now() & 0xffff);
-const view = new GameView(canvas, container, uiRoot, tuning, data.barrels.capacity);
+const params = new URLSearchParams(location.search);
+const forcedQuality = params.has('quality') ? Number(params.get('quality')) : null;
+const view = new GameView(canvas, container, uiRoot, tuning, data.barrels.capacity, forcedQuality);
 game.input = new InputSystem(container, () => ({
   roadWidth: tuning.world.roadWidth,
   dragSensitivity: tuning.input.dragSensitivity,
 }));
 const loop = new FixedTimestep(1 / tuning.simulation.tickRate, tuning.simulation.maxSubSteps);
 
-const params = new URLSearchParams(location.search);
 const levels = loadLevels();
 const app = new App(game, uiRoot, levels, new SaveManager());
 const playLevel = (id: number): void => app.play(id);

@@ -40,6 +40,8 @@ export class SquadView {
   private readonly details: THREE.InstancedMesh;
   private readonly legs: THREE.InstancedMesh;
   private readonly shadows: THREE.InstancedMesh;
+  /** Invisible low-poly stand-in that casts the sun shadow for each soldier (cheap shadow pass). */
+  private readonly shadowCaster: THREE.InstancedMesh;
   private readonly flashes: THREE.InstancedMesh;
 
   private readonly phase: Uint8Array;
@@ -66,7 +68,15 @@ export class SquadView {
 
     this.uniform = this.createInstanced(createUniformGeometry(), this.uniformMaterial, maxVisible, true);
     this.details = this.createInstanced(createDetailGeometry(), painted, maxVisible, true);
-    this.legs = this.createInstanced(createLegGeometry(), painted, maxVisible * 2, true);
+    this.legs = this.createInstanced(createLegGeometry(), painted, maxVisible * 2, false);
+    this.uniform.castShadow = false;
+    this.details.castShadow = false;
+    this.shadowCaster = this.createInstanced(
+      createShadowProxyGeometry(),
+      new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
+      maxVisible,
+      true,
+    );
     const shadowGeo = new THREE.CircleGeometry(0.34, 16);
     shadowGeo.rotateX(-Math.PI / 2);
     this.shadows = this.createInstanced(
@@ -149,6 +159,7 @@ export class SquadView {
       this.m.compose(this.pos, this.quat, this.scale);
       this.uniform.setMatrixAt(i, this.m);
       this.details.setMatrixAt(i, this.m);
+      this.shadowCaster.setMatrixAt(i, this.m);
       this.writeLeg(i * 2, -HIP_X, stride);
       this.writeLeg(i * 2 + 1, HIP_X, -stride);
       // Contact shadow stays flat on the road and fades out by shrinking.
@@ -160,7 +171,7 @@ export class SquadView {
     }
 
     const count = highest + 1;
-    for (const mesh of [this.uniform, this.details, this.shadows]) {
+    for (const mesh of [this.uniform, this.details, this.shadows, this.shadowCaster]) {
       mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
     }
@@ -207,6 +218,7 @@ export class SquadView {
     this.uniform.setMatrixAt(i, this.m);
     this.details.setMatrixAt(i, this.m);
     this.shadows.setMatrixAt(i, this.m);
+    this.shadowCaster.setMatrixAt(i, this.m);
     this.legs.setMatrixAt(i * 2, this.m);
     this.legs.setMatrixAt(i * 2 + 1, this.m);
   }
@@ -239,6 +251,20 @@ function createUniformGeometry(): THREE.BufferGeometry {
     limb(v(-0.06, 1.27, -0.3), v(0.02, 1.27, -0.44), 0.05),
   ];
   return merge([body, ...sleeves].map(flat));
+}
+
+/**
+ * Rough silhouette (body with legs, head in blangkon, rifle) that only casts
+ * the shadow: ~70 triangles instead of the full ~1200-triangle guard.
+ */
+function createShadowProxyGeometry(): THREE.BufferGeometry {
+  return merge(
+    [
+      limb(v(0, 0.12, 0), v(0, 1.4, 0), 0.2, 5),
+      blob(0.13, 0.15, 0.13, 0, 1.58, 0, 5),
+      boxAt(0.08, 0.1, 0.9, 0.08, 1.3, -0.4),
+    ].map(flat),
+  );
 }
 
 /** Painted part without a cloth motif. */

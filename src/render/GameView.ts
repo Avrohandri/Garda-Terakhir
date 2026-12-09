@@ -10,6 +10,7 @@ import { BossBar } from '../ui/BossBar';
 import { SquadLabel } from '../ui/SquadLabel';
 import { BarrelView } from './BarrelView';
 import { BossView } from './BossView';
+import { createQualityGovernor, updateQualityGovernor, type QualityGovernor } from '../logic/quality';
 import { ENEMY_KINDS } from '../entities/Zombies';
 import { BulletView } from './BulletView';
 import { Effects } from './Effects';
@@ -60,6 +61,10 @@ export class GameView {
   private readonly label: SquadLabel;
   private readonly pose = createCameraPose();
   private readonly labelPoint = new THREE.Vector3();
+  /** Automatic graphics quality (M8). */
+  readonly quality: QualityGovernor;
+  private readonly phone: boolean;
+  private readonly baseShadowMap: number;
   private aspect = 9 / 16;
   private width = 1;
   private height = 1;
@@ -70,15 +75,19 @@ export class GameView {
     uiRoot: HTMLElement,
     private readonly tuning: Tuning,
     barrelCapacity: number,
+    /** `?quality=0..3` pins the level (testing); otherwise it adapts to the frame rate. */
+    forcedQuality: number | null = null,
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.info.autoReset = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.2;
     // Real shadows give the low-poly shapes their depth. Smaller map on phones.
     const phone = Math.min(window.screen.width, window.screen.height) < 600;
     const shadowMapSize = phone ? 1024 : 2048;
+    this.phone = phone;
+    this.baseShadowMap = shadowMapSize;
+    this.quality = createQualityGovernor(forcedQuality ?? 0, forcedQuality !== null);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -94,7 +103,6 @@ export class GameView {
     this.squad = new SquadView(tuning.squad.maxVisibleSoldiers);
     this.scene.add(this.squad.root);
     this.zombies = new ZombieView(tuning.combat.maxZombies);
-    this.zombies.setShadows(!phone);
     this.scene.add(this.zombies.root);
     this.bullets = new BulletView(tuning.combat.maxBullets);
     this.scene.add(this.bullets.mesh);
@@ -108,8 +116,44 @@ export class GameView {
     this.bossBar = new BossBar(uiRoot);
 
     this.applyEnvironmentLight();
-    this.resize();
+    this.applyQuality(this.quality.level);
     new ResizeObserver(() => this.resize()).observe(container);
+    this.precompileShaders();
+  }
+
+  /**
+   * Compiles every material up front, hidden ones included (ghost kinds, bosses,
+   * rain), so the first ghost or boss on screen does not stall a phone (M8).
+   */
+  private precompileShaders(): void {
+    const hidden: THREE.Object3D[] = [];
+    this.scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    this.renderer.compile(this.scene, this.camera);
+    for (const o of hidden) o.visible = false;
+  }
+
+  /**
+   * Quality level (logic/quality.ts): 0 full; 1 resolution ≤ 1.5× and no enemy
+   * shadows; 2 resolution ≤ 1.25× and a 1024 shadow map; 3 resolution 1× and no shadows.
+   */
+  private applyQuality(level: number): void {
+    const maxRatio = [2, 1.5, 1.25, 1][level] ?? 1;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxRatio));
+    this.resize();
+    this.zombies.setShadows(!this.phone && level === 0);
+    const sun = this.environment.sun;
+    const map = level >= 2 ? Math.min(1024, this.baseShadowMap) : this.baseShadowMap;
+    if (sun.shadow.mapSize.x !== map) {
+      sun.shadow.mapSize.set(map, map);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
+    sun.castShadow = level < 3;
   }
 
   /**
@@ -122,6 +166,7 @@ export class GameView {
     // Slow motion only stretches cosmetic time; the simulation has already stopped (Win).
     const realDt = this.slowmo > 0 ? frameDt * SLOWMO_SCALE : frameDt;
     this.slowmo = Math.max(0, this.slowmo - frameDt);
+    if (updateQualityGovernor(this.quality, frameDt)) this.applyQuality(this.quality.level);
     stepShake(this.shake, frameDt);
     const distance = state.prevDistance + (state.distance - state.prevDistance) * alpha;
     const squadX = state.prevSquadX + (state.squadX - state.prevSquadX) * alpha;

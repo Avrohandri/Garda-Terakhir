@@ -22,8 +22,11 @@ mengerjakan milestone. Semua angka di PRD adalah titik awal tuning.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run check` | typecheck + lint + test — **wajib lolos sebelum milestone dianggap selesai** |
 | `npm run build` | Build produksi ke `dist/` |
+| `npm run android:sync` | Build + salin ke proyek Android (`android/`, Capacitor) |
+| `npm run android:apk` | Sync + `gradlew assembleDebug` → `android/app/build/outputs/apk/debug/app-debug.apk` (butuh JDK 21 + Android SDK) |
+| `npm run android:open` | Buka proyek Android di Android Studio |
 
-Mode debug: buka `?debug` di URL (otomatis aktif di `npm run dev`). Menampilkan FPS, draw call,
+`?quality=0..3` mengunci level grafis (tes). Mode debug: buka `?debug` di URL (otomatis aktif di `npm run dev`). Menampilkan FPS, draw call,
 segitiga, dan panel lil-gui untuk tuning runtime.
 
 ## Stack
@@ -150,6 +153,21 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   (`Bullets.age`) supaya tidak menjorok ke belakang penembak.
 - Referensi visual dari user (screenshot iklan Last Z) hanya dipakai untuk **tingkat kualitas**, bukan untuk ditiru:
   jangan pakai seragam biru berompi, tong kayu berkartu senjata, potret rekrutan, atau jembatan di atas laut.
+- **Performa (M8):** anggaran PRD 7 diukur dengan skenario terburuk (200 prajurit + minigun, 300 hantu campur, hujan):
+  ±280k segitiga (maks 291k, batas 300k), ±58 draw call (batas 150), 60 fps; build ±1 MB; muat < 0,3 detik.
+  `logic/quality.ts` = governor kualitas otomatis (dites): rata-rata frame > 1/48 detik → turun satu level, naik lagi
+  hanya setelah 12 detik mulus, level yang gagal dua kali tidak dicoba lagi. Level 0 penuh, 1 DPR ≤ 1,5 + hantu tanpa
+  bayangan, 2 DPR ≤ 1,25 + shadow map 1024, 3 DPR 1 tanpa bayangan (`GameView.applyQuality`). Bayangan prajurit dari
+  proxy low-poly tak terlihat (`SquadView.shadowCaster`), bukan model 1200 segitiga. Semua shader dikompilasi saat
+  start (`GameView.precompileShaders`) supaya hantu/boss pertama tidak membuat HP tersendat. Cek angka di `?debug`
+  (baris `q` = level kualitas).
+- **Android (Capacitor 9):** `capacitor.config.json` (appId `com.gardaterakhir.game`), proyek di `android/` (portrait
+  terkunci, layar penuh, layar tetap menyala, izin VIBRATE di `MainActivity`/`AndroidManifest`). Aset web hasil sync
+  (`android/app/src/main/assets/public`) tidak di-commit.
+  Toolchain di Mac ini: JDK 21 (`brew openjdk@21`) dan Android SDK (`brew --cask android-commandlinetools`, root
+  `/opt/homebrew/share/android-commandlinetools`, platform `android-37.0`, build-tools 37.0.0). Sebelum `npm run android:apk`:
+  `export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`; `android/local.properties` (tidak
+  di-commit) berisi `sdk.dir`. Pasang ke HP: `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`.
 - Kamera: FOV 50°, 14 m di atas, 12 m di belakang, melihat **7 m** di depan, ikut X pasukan 30%.
   (PRD bagian 6 menulis 10 m, tetapi itu menaruh pasukan di ~17% dari bawah layar; bagian 3
   meminta ~25%. Nilai 7 m memenuhi bagian 3 dan dikunci oleh tes di `tests/logic/camera.test.ts`.)
@@ -195,7 +213,7 @@ tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
 | M5 | Level & boss: LevelRunner + JSON level 1–10, boss arena, menang/kalah | ✅ selesai |
 | M6 | UI, meta, save | ✅ selesai |
 | M7 | Game feel & audio | ✅ selesai |
-| M8 | Performa & build mobile | ⏳ berikutnya |
+| M8 | Performa & build mobile | 🟡 performa lolos, APK debug jadi (5 MB); tinggal tes di HP Android |
 
 ## Git & GitHub
 
