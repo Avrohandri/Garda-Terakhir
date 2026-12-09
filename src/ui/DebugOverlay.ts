@@ -50,6 +50,11 @@ export class DebugOverlay {
     gui.add(game.state, 'level', ids).listen().onChange(playLevel);
 
     const world = gui.addFolder('World');
+    const weather = { rain: 'random' };
+    world
+      .add(weather, 'rain', ['random', 'on', 'off'])
+      .name('rain')
+      .onChange((v: string) => view.weather.force(v === 'random' ? null : v === 'on'));
     world.add(game.tuning.world, 'scrollSpeed', 0, 20, 0.5).name('scrollSpeed (m/s)');
     world.add(game.state, 'paused').listen();
 

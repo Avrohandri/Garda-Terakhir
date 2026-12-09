@@ -11,6 +11,8 @@ export class Bullets {
   readonly damage: Float32Array;
   /** Seconds left before the bullet expires (range / speed). */
   readonly life: Float32Array;
+  /** Seconds since the shot (the tracer never trails further back than the muzzle). */
+  readonly age: Float32Array;
   /** Remaining enemies the bullet may pass through. */
   readonly pierce: Uint8Array;
   readonly knockback: Float32Array;
@@ -35,6 +37,7 @@ export class Bullets {
     this.dz = new Float32Array(capacity);
     this.damage = new Float32Array(capacity);
     this.life = new Float32Array(capacity);
+    this.age = new Float32Array(capacity);
     this.pierce = new Uint8Array(capacity);
     this.knockback = new Float32Array(capacity);
     this.target = new Int32Array(capacity);
@@ -67,6 +70,7 @@ export class Bullets {
     this.dz[i] = dz;
     this.damage[i] = damage;
     this.life[i] = life;
+    this.age[i] = 0;
     this.pierce[i] = pierce;
     this.knockback[i] = knockback;
     this.target[i] = -1;

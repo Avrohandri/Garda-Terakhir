@@ -59,7 +59,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   input, `squadX` mengejar dengan lerp 12/detik, keduanya di-clamp agar seluruh formasi tetap di jalan.
 - Debug GUI (folder Squad): slider N 1–200 dan tombol +5 / −3 / ×2 / ÷2 untuk menguji.
 - Combat: tiap prajurit terlihat menembak sendiri (`fireRate`, timer di-stagger), target = zombie
-  terdekat dalam jangkauan & kerucut ±25°, peluru homing maks 25°/detik (keputusan user: jangan terlalu "magnet"), hit pakai swept
+  terdekat dalam jangkauan & kerucut ±25°, peluru lurus tanpa homing (lihat catatan di bawah), hit pakai swept
   segment-vs-circle lewat `SpatialGrid`. N > 60 → damage tiap peluru ×N/60. Zombie bergerak
   `scrollSpeed + speed`. Kontak = zombie mati & N −`contactDamage`; N = 0 → fase `Lose`.
 - Simulasi tidak memanggil render: ia mendorong event (`ZombieKilled`, `ZombieContact`,
@@ -114,6 +114,15 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   (`GameView.applyEnvironmentLight`); jangan pakai `scene.environment` karena jalan Lambert ikut pucat.
   Cahaya berpendar (kilatan, kepala tracer, percikan, kilat benturan, bola api) lewat `render/GlowSprites.ts`
   (billboard aditif, tanpa post-processing supaya ringan di HP). Angka damage pada target yang sama digabung.
+- **Sinematik & cuaca:** matahari sore rendah di **depan-kiri** (pasukan dan zombie tersorot dari belakang, bayangan
+  panjang ke arah kamera) + cahaya isi biru dari belakang kamera, vignette CSS di `#ui-root::before`.
+  `render/Weather.ts` (murni kosmetik, tidak menyentuh simulasi): debu melayang, dan tiap level 40% peluang hujan
+  (mulai 6–30 detik, 22–45 detik) yang menggelapkan cahaya, merapatkan kabut, membasahi aspal, menyalakan lampu,
+  plus percikan, petir, suara hujan & guntur. `Environment.setMood(wet, flash)` mengatur semua lerp-nya.
+  Debug GUI: World → rain (random/on/off).
+- Peluru **tidak homing** (`homingDegPerSec` 0, keputusan user): prajurit membidik ke posisi target saat peluru tiba
+  (lead) dengan sebaran ±1,5°, lalu peluru terbang lurus dari ujung laras. Ekor tracer dipotong sejauh jarak tempuh
+  (`Bullets.age`) supaya tidak menjorok ke belakang penembak.
 - Referensi visual dari user (screenshot iklan Last Z) hanya dipakai untuk **tingkat kualitas**, bukan untuk ditiru:
   jangan pakai seragam biru berompi, tong kayu berkartu senjata, potret rekrutan, atau jembatan di atas laut.
 - Kamera: FOV 50°, 14 m di atas, 12 m di belakang, melihat **7 m** di depan, ikut X pasukan 30%.

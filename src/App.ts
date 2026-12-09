@@ -93,6 +93,10 @@ export class App {
     this.feedback.update(this.game);
   }
 
+  weather(rain: number, thunder: boolean): void {
+    this.feedback.weather(rain, thunder);
+  }
+
   update(dt: number): void {
     const phase = this.game.phase.state;
     const inMenu = phase === 'Menu';

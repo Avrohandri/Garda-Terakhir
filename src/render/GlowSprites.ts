@@ -35,7 +35,7 @@ export class GlowSprites {
 
   constructor(readonly capacity: number) {
     const material = new THREE.ShaderMaterial({
-      uniforms: { map: { value: glowTexture() } },
+      uniforms: { map: { value: glowTexture() }, opacity: { value: 1 } },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -54,10 +54,11 @@ export class GlowSprites {
         }`,
       fragmentShader: /* glsl */ `
         uniform sampler2D map;
+        uniform float opacity;
         varying vec2 vUv;
         varying vec3 vColor;
         void main() {
-          float a = texture2D(map, vUv).a;
+          float a = texture2D(map, vUv).a * opacity;
           gl_FragColor = vec4(vColor * a, a);
         }`,
     });
@@ -68,6 +69,13 @@ export class GlowSprites {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 15;
     this.mesh.count = 0;
+  }
+
+  /** Fades the whole pool (e.g. lamp halos with the weather). */
+  setOpacity(value: number): void {
+    const u = (this.mesh.material as THREE.ShaderMaterial).uniforms.opacity;
+    if (u) u.value = value;
+    this.mesh.visible = value > 0.01;
   }
 
   begin(): void {

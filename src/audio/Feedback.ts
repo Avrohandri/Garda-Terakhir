@@ -67,6 +67,12 @@ export class Feedback {
     }
   }
 
+  /** Weather sounds from the (cosmetic) weather layer. */
+  weather(rain: number, thunder: boolean): void {
+    this.audio.setRain(rain);
+    if (thunder) this.audio.thunder();
+  }
+
   /** Jingles and the win buzz, called once when a run ends. */
   runEnded(won: boolean): void {
     this.audio.play(won ? 'win' : 'lose');

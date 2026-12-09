@@ -109,7 +109,7 @@ describe('M2 acceptance: shooting & Walkers', () => {
     expect(r.maxBullets).toBeGreaterThan(300);
   });
 
-  it('bullets curve toward targets slightly off the soldier line (homing)', () => {
+  it('hits a Walker off to the side by leading the shot (bullets fly straight)', () => {
     const game = setup(1);
     spawnEnemy(game, 'walker', 2.5, -14); // inside the ±25° cone, off to the side
     const r = run(game, 2);

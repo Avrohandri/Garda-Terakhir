@@ -38,7 +38,7 @@ export interface Tuning {
     /** Half-angle of the targeting cone in front of each soldier (PRD 3: ±25°). */
     targetConeDeg: number;
     bulletSpeed: number;
-    /** Max homing turn rate (25°/s: subtle, never a magnet). */
+    /** Max homing turn rate in °/s; 0 = bullets fly straight (the user's choice). */
     homingDegPerSec: number;
     bulletRadius: number;
     muzzleHeight: number;

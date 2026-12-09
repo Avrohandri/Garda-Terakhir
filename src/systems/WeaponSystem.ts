@@ -1,10 +1,14 @@
 import type { Game } from '../core/Game';
 import { TargetKind } from './TargetingSystem';
 import { soldiersPerVisible, visibleSoldierCount } from '../logic/formation';
+import { ENEMY_KINDS } from '../entities/Zombies';
 
 const DEG = Math.PI / 180;
-/** Bullets leave the muzzle this far in front of the soldier. */
-const MUZZLE_FORWARD = 0.6;
+/** Bullets leave the gun muzzle: this far in front of the soldier and to the right (rifle on the right shoulder). */
+const MUZZLE_FORWARD = 0.86;
+const MUZZLE_SIDE = 0.07;
+/** Random aim error per shot (± degrees), so a volley looks like people shooting, not lasers. */
+const AIM_JITTER_DEG = 1.5;
 /** Never fire more than this many shots per soldier in one tick (no bursts after stalls). */
 const MAX_SHOTS_PER_TICK = 2;
 
@@ -32,7 +36,7 @@ export function updateWeapons(game: Game, dt: number): void {
     if (t < -interval) t = 0; // soldier was idle (e.g. just joined): no catch-up burst
     let shots = 0;
     while (t <= 0 && shots < MAX_SHOTS_PER_TICK) {
-      fire(game, s.squadX + slot.x, slot.z - MUZZLE_FORWARD, damage, life);
+      fire(game, s.squadX + slot.x + MUZZLE_SIDE, slot.z - MUZZLE_FORWARD, damage, life);
       t += interval;
       shots++;
     }
@@ -54,8 +58,14 @@ function fire(game: Game, sx: number, sz: number, damage: number, life: number):
         ? game.barrels.list[t.index]?.gen
         : game.boss.gen;
 
-  // Aim at the target, or straight ahead when there is none (PRD 3).
-  const aim = found ? Math.atan2(t.aimX - sx, -(t.aimZ - sz)) : 0;
+  // Aim where the target will be when the bullet arrives (everything moves toward the squad),
+  // or straight ahead when there is none (PRD 3). Bullets then fly straight.
+  let aim = 0;
+  if (found) {
+    const lead = (Math.hypot(t.aimX - sx, t.aimZ - sz) / combat.bulletSpeed) * targetSpeed(game, t.kind, t.index);
+    aim = Math.atan2(t.aimX - sx, -(t.aimZ + lead - sz));
+  }
+  aim += (game.rng() * 2 - 1) * AIM_JITTER_DEG * DEG;
   s.shots++;
 
   const pellets = Math.max(1, weapon.pellets);
@@ -69,4 +79,13 @@ function fire(game: Game, sx: number, sz: number, damage: number, life: number):
       game.bullets.targetGen[b] = targetGen ?? 0;
     }
   }
+}
+
+/** How fast a target closes in along +Z (m/s), for leading the shot. */
+function targetSpeed(game: Game, kind: number, index: number): number {
+  if (kind === TargetKind.Zombie) {
+    const def = game.data.enemies.types[ENEMY_KINDS[game.zombies.kind[index] ?? 0] ?? 'walker'];
+    return game.scrollSpeed + def.speed;
+  }
+  return kind === TargetKind.Barrel ? game.scrollSpeed : 0;
 }

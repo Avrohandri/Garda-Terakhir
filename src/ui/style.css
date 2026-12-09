@@ -436,3 +436,12 @@ body {
 body:has(.screen:not([hidden])) .lil-gui.root {
   display: none;
 }
+
+/* Cinematic vignette: darkens the corners, keeps the eye on the road. Behind every UI element. */
+#ui-root::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 75% 65% at 50% 55%, transparent 55%, rgba(24, 12, 30, 0.5) 100%);
+  pointer-events: none;
+}

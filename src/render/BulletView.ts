@@ -14,7 +14,7 @@ export class BulletView {
   private readonly pos = new THREE.Vector3();
   private readonly quat = new THREE.Quaternion();
   private readonly up = new THREE.Vector3(0, 1, 0);
-  private readonly one = new THREE.Vector3(1, 1, 1);
+  private readonly trail = new THREE.Vector3(1, 1, 1);
 
   constructor(capacity: number) {
     const geo = new THREE.BoxGeometry(0.06, 0.06, TRACER_LENGTH);
@@ -34,6 +34,7 @@ export class BulletView {
   update(game: Game, alpha: number): void {
     const b = game.bullets;
     const y = game.tuning.combat.muzzleHeight;
+    const speed = game.tuning.combat.bulletSpeed;
     let drawn = 0;
     this.glow.begin();
     const live = game.phase.state === 'Playing' || game.phase.state === 'BossFight';
@@ -45,7 +46,9 @@ export class BulletView {
       const yaw = Math.atan2(-(b.dx[i] ?? 0), -(b.dz[i] ?? -1));
       this.quat.setFromAxisAngle(this.up, yaw);
       this.pos.set(x, y, z);
-      this.m.compose(this.pos, this.quat, this.one);
+      // A fresh bullet's streak only reaches back to the muzzle, never behind the shooter.
+      this.trail.z = Math.min(1, ((b.age[i] ?? 0) * speed + 0.15) / TRACER_LENGTH);
+      this.m.compose(this.pos, this.quat, this.trail);
       this.mesh.setMatrixAt(drawn++, this.m);
       this.glow.add(x, y, z, 0.42, 0xff9a3a, 0.7);
     }

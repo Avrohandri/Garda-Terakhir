@@ -15,6 +15,7 @@ import { Effects } from './Effects';
 import { Environment } from './environment';
 import { GateView } from './GateView';
 import { Highway } from './highway';
+import { Weather } from './Weather';
 import { PALETTE } from './palette';
 import { SquadView } from './SquadView';
 import { ZombieView } from './ZombieView';
@@ -47,6 +48,7 @@ export class GameView {
   readonly barrels: BarrelView;
 
   readonly effects = new Effects();
+  readonly weather: Weather;
   private readonly boss = new BossView();
   private readonly shake = createShake();
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -85,6 +87,8 @@ export class GameView {
 
     this.highway = new Highway(tuning.world.roadWidth);
     this.scene.add(this.highway.root);
+    this.weather = new Weather(this.environment, this.highway);
+    this.scene.add(this.weather.root);
 
     this.squad = new SquadView(tuning.squad.maxVisibleSoldiers);
     this.scene.add(this.squad.root);
@@ -136,6 +140,7 @@ export class GameView {
 
     this.updateCamera(squadX);
     this.effects.update(game, this.camera, state.paused ? 0 : realDt);
+    this.weather.update(game, realDt);
     // Every view has read this frame's simulation events.
     game.events.clear();
     this.renderer.render(this.scene, this.camera);

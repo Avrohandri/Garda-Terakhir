@@ -58,6 +58,7 @@ export class AudioManager {
   private track: MusicTrack = null;
   private trackStart = 0;
   private nextStep = 0;
+  private rainGain: GainNode | null = null;
 
   constructor() {
     const unlock = (): void => this.unlock();
@@ -103,6 +104,51 @@ export class AudioManager {
       this.playStep(t, this.nextStep % t.steps, this.trackStart + this.nextStep * step, step);
       this.nextStep++;
     }
+  }
+
+  /** Rain hiss loudness 0..1 (eased by the weather). */
+  setRain(amount: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxBus || !this.noise) return;
+    if (!this.rainGain) {
+      if (amount <= 0.01) return;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 900;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 7000;
+      this.rainGain = ctx.createGain();
+      this.rainGain.gain.value = 0;
+      src.connect(hp).connect(lp).connect(this.rainGain).connect(this.sfxBus);
+      src.start();
+    }
+    this.rainGain.gain.setTargetAtTime(amount * 0.28, ctx.currentTime, 0.3);
+  }
+
+  /** Rolling thunder: low filtered noise with a slow swell. */
+  thunder(): void {
+    const ctx = this.ready();
+    if (!ctx || !this.sfxBus || !this.noise) return;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(220, t);
+    lp.frequency.exponentialRampToValueAtTime(70, t + 2.5);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.9, t + 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.35, t + 0.8);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+    src.connect(lp).connect(gain).connect(this.sfxBus);
+    src.start(t);
+    src.stop(t + 2.9);
   }
 
   /** One gunshot, unless 8 are already sounding. */

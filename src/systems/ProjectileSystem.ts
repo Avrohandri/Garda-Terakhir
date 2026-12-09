@@ -9,7 +9,7 @@ import { TargetKind } from './TargetingSystem';
 const DEG = Math.PI / 180;
 
 /**
- * Moves bullets, applies light homing toward their target (max 25°/s, see tuning.json),
+ * Moves bullets (homing only if tuning.combat.homingDegPerSec > 0; it is 0: bullets fly straight),
  * and resolves hits with a swept segment test against zombies (via the grid)
  * and barrels. Gates are ignored: bullets fly straight through them.
  * Bound visitor + scratch fields: no allocation per bullet.
@@ -44,6 +44,7 @@ export class ProjectileSystem {
 
       const life = (bullets.life[i] ?? 0) - dt;
       bullets.life[i] = life;
+      bullets.age[i] = (bullets.age[i] ?? 0) + dt;
       if (life <= 0) {
         bullets.kill(i);
         continue;

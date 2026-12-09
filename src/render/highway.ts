@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { moduleFrontZ } from '../logic/treadmill';
 import { WATER_Y } from './environment';
 import { boxAt, merge, paint, strut } from './geometry';
+import { GlowSprites } from './GlowSprites';
 import { PALETTE } from './palette';
 
 /**
@@ -46,6 +47,9 @@ export class Highway {
   readonly root = new THREE.Group();
   private readonly spans: THREE.Mesh[] = [];
   private readonly asphalt: THREE.CanvasTexture;
+  /** Road surface material: darkened when the asphalt is wet. */
+  readonly roadMaterial: THREE.MeshLambertMaterial;
+  private readonly halos: GlowSprites[] = [];
 
   constructor(roadWidth: number) {
     this.root.name = 'highway';
@@ -61,15 +65,23 @@ export class Highway {
     this.asphalt.repeat.set(1, STATIC_LENGTH / ASPHALT_TILE);
     const road = new THREE.Mesh(
       boxAt(half * 2, 0.4, STATIC_LENGTH, 0, -0.2, STATIC_FRONT_Z - STATIC_LENGTH / 2),
-      new THREE.MeshLambertMaterial({ map: this.asphalt }),
+      (this.roadMaterial = new THREE.MeshLambertMaterial({ map: this.asphalt })),
     );
     road.name = 'asphalt';
     road.receiveShadow = true;
     this.root.add(road);
 
-    const spanGeo = createSpan(half);
+    const lamps: THREE.Vector3[] = [];
+    const spanGeo = createSpan(half, lamps);
     for (let i = 0; i < SPAN_COUNT; i++) {
       const span = new THREE.Mesh(spanGeo, material);
+      // Warm halos around the lamp heads (they ride along with their span).
+      const halo = new GlowSprites(lamps.length);
+      halo.begin();
+      for (const p of lamps) halo.add(p.x, p.y, p.z, 2.6, 0xffb866, 0.55);
+      halo.end();
+      span.add(halo.mesh);
+      this.halos.push(halo);
       span.castShadow = true;
       span.receiveShadow = true;
       this.spans.push(span);
@@ -79,6 +91,11 @@ export class Highway {
   }
 
   /** Positions the span modules for the current scroll distance (meters). */
+  /** Lamp glow strength (brighter in the rain gloom). */
+  setLampGlow(strength: number): void {
+    for (const h of this.halos) h.setOpacity(strength);
+  }
+
   update(distance: number): void {
     this.asphalt.offset.y = (distance / ASPHALT_TILE) % 1;
     for (let i = 0; i < this.spans.length; i++) {
@@ -102,7 +119,7 @@ function createDeck(half: number): THREE.BufferGeometry {
   return merge(parts);
 }
 
-function createSpan(half: number): THREE.BufferGeometry {
+function createSpan(half: number, lamps: THREE.Vector3[]): THREE.BufferGeometry {
   const L = SPAN_LENGTH;
   const wallX = half + PARAPET_WIDTH / 2;
   const parts: THREE.BufferGeometry[] = [];
@@ -125,6 +142,7 @@ function createSpan(half: number): THREE.BufferGeometry {
       add(strut(base, top, 0.08), PALETTE.lamp);
       add(boxAt(0.7, 0.14, 0.3, top.x - side * 0.25, 5.25, -z), PALETTE.lamp);
       add(boxAt(0.5, 0.08, 0.24, top.x - side * 0.3, 5.15, -z), PALETTE.lampGlow);
+      lamps.push(new THREE.Vector3(top.x - side * 0.3, 5.05, -z));
     }
   }
   for (let z = PILLAR_SPACING / 2; z < L; z += PILLAR_SPACING) {
