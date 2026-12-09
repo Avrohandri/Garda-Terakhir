@@ -43,7 +43,7 @@
     "gridCell": 2,
     "targetConeDeg": 25,
     "bulletSpeed": 40,
-    "homingDegPerSec": 90,
+    "homingDegPerSec": 25,
     "bulletRadius": 0.12,
     "muzzleHeight": 0.9
   },

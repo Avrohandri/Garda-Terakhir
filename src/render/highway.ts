@@ -27,6 +27,8 @@ const STATIC_FRONT_Z = 40;
 const STATIC_LENGTH = 520;
 const PARAPET_HEIGHT = 0.75;
 const PARAPET_WIDTH = 0.45;
+/** Meters of road covered by one asphalt texture tile. */
+const ASPHALT_TILE = 12;
 
 /** Half-drowned houses per span: [x, z, size, turn]. Both sides, clear of the deck. */
 const HOUSES = [
@@ -43,16 +45,33 @@ const PALMS = [
 export class Highway {
   readonly root = new THREE.Group();
   private readonly spans: THREE.Mesh[] = [];
+  private readonly asphalt: THREE.CanvasTexture;
 
   constructor(roadWidth: number) {
     this.root.name = 'highway';
     const half = roadWidth / 2;
     const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 
-    this.root.add(new THREE.Mesh(createDeck(half), material));
+    const deck = new THREE.Mesh(createDeck(half), material);
+    deck.receiveShadow = true;
+    this.root.add(deck);
+
+    // The asphalt is one static strip whose texture scrolls with the road.
+    this.asphalt = createAsphaltTexture();
+    this.asphalt.repeat.set(1, STATIC_LENGTH / ASPHALT_TILE);
+    const road = new THREE.Mesh(
+      boxAt(half * 2, 0.4, STATIC_LENGTH, 0, -0.2, STATIC_FRONT_Z - STATIC_LENGTH / 2),
+      new THREE.MeshLambertMaterial({ map: this.asphalt }),
+    );
+    road.name = 'asphalt';
+    road.receiveShadow = true;
+    this.root.add(road);
+
     const spanGeo = createSpan(half);
     for (let i = 0; i < SPAN_COUNT; i++) {
       const span = new THREE.Mesh(spanGeo, material);
+      span.castShadow = true;
+      span.receiveShadow = true;
       this.spans.push(span);
       this.root.add(span);
     }
@@ -61,6 +80,7 @@ export class Highway {
 
   /** Positions the span modules for the current scroll distance (meters). */
   update(distance: number): void {
+    this.asphalt.offset.y = (distance / ASPHALT_TILE) % 1;
     for (let i = 0; i < this.spans.length; i++) {
       const span = this.spans[i];
       if (span) span.position.z = moduleFrontZ(i, SPAN_COUNT, SPAN_LENGTH, distance, NEAR_Z);
@@ -73,7 +93,6 @@ function createDeck(half: number): THREE.BufferGeometry {
   const zc = STATIC_FRONT_Z - L / 2;
   const wallX = half + PARAPET_WIDTH / 2;
   const parts = [
-    paint(boxAt(half * 2, 0.4, L, 0, -0.2, zc), PALETTE.asphalt), // top face at y = 0
     paint(boxAt(half * 2 + 1.4, 0.9, L, 0, -0.85, zc), PALETTE.concreteDark),
   ];
   for (const side of [-1, 1]) {
@@ -161,4 +180,53 @@ function createPalm(height: number): THREE.BufferGeometry[] {
     parts.push(paint(leaf, PALETTE.palmLeaf));
   }
   return parts;
+}
+
+/** Worn asphalt: speckle noise, darker tyre tracks, a few cracks and patches (drawn once on a canvas). */
+function createAsphaltTexture(): THREE.CanvasTexture {
+  const W = 256;
+  const H = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const base = new THREE.Color(PALETTE.asphalt);
+    ctx.fillStyle = `#${base.getHexString()}`;
+    ctx.fillRect(0, 0, W, H);
+    let seed = 7;
+    const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 9000; i++) {
+      const l = rnd() < 0.5 ? 0 : 255;
+      ctx.fillStyle = `rgba(${l},${l},${l},${0.04 + rnd() * 0.06})`;
+      ctx.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1 + rnd() * 2);
+    }
+    // Tyre tracks in each half of the road.
+    ctx.fillStyle = 'rgba(40,36,38,0.06)';
+    for (const x of [0.17, 0.33, 0.67, 0.83]) ctx.fillRect(x * W - 9, 0, 18, H);
+    // Patches and cracks.
+    ctx.fillStyle = 'rgba(60,56,58,0.07)';
+    ctx.fillRect(W * 0.55, H * 0.2, 46, 70);
+    ctx.fillRect(W * 0.12, H * 0.68, 38, 52);
+    ctx.strokeStyle = 'rgba(45,40,40,0.18)';
+    ctx.lineWidth = 1.5;
+    for (let c = 0; c < 6; c++) {
+      let x = rnd() * W;
+      let y = rnd() * H;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      for (let k = 0; k < 6; k++) {
+        x += (rnd() - 0.5) * 22;
+        y += rnd() * 16;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
 }

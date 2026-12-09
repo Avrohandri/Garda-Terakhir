@@ -9,7 +9,7 @@ import { TargetKind } from './TargetingSystem';
 const DEG = Math.PI / 180;
 
 /**
- * Moves bullets, applies light homing toward their target (max 90°/s, PRD 3),
+ * Moves bullets, applies light homing toward their target (max 25°/s, see tuning.json),
  * and resolves hits with a swept segment test against zombies (via the grid)
  * and barrels. Gates are ignored: bullets fly straight through them.
  * Bound visitor + scratch fields: no allocation per bullet.

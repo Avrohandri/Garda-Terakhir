@@ -42,3 +42,41 @@ export function paint(geo: THREE.BufferGeometry, hex: number): THREE.BufferGeome
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return geo;
 }
+
+/** Rounded limb (capsule) of radius `r` from point `a` to point `b`. */
+export function limb(a: THREE.Vector3, b: THREE.Vector3, r: number, radialSegments = 6): THREE.BufferGeometry {
+  tmpDir.subVectors(b, a);
+  const len = tmpDir.length();
+  const g = new THREE.CapsuleGeometry(r, Math.max(0.001, len), 2, radialSegments);
+  tmpQuat.setFromUnitVectors(UP, tmpDir.normalize());
+  g.applyQuaternion(tmpQuat);
+  tmpMid.addVectors(a, b).multiplyScalar(0.5);
+  g.translate(tmpMid.x, tmpMid.y, tmpMid.z);
+  return g;
+}
+
+/** Ellipsoid with radii (rx, ry, rz) centered at (x, y, z). */
+export function blob(rx: number, ry: number, rz: number, x: number, y: number, z: number, segments = 9): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, segments, Math.max(5, Math.round(segments * 0.65)));
+  g.scale(rx, ry, rz);
+  g.translate(x, y, z);
+  return g;
+}
+
+/** Surface of revolution around Y from [radius, y] points (smooth tunics, hats, drums). */
+export function lathe(points: readonly (readonly [number, number])[], segments = 12): THREE.BufferGeometry {
+  // LatheGeometry faces outward only when the profile runs bottom → top.
+  const profile = points.map(([r, y]) => new THREE.Vector2(r, y));
+  const first = profile[0];
+  const last = profile[profile.length - 1];
+  if (first && last && first.y > last.y) profile.reverse();
+  return new THREE.LatheGeometry(profile, segments);
+}
+
+/** Strips the index so geometries made by different helpers can be merged together. */
+export function flat(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  if (g !== geo) geo.dispose();
+  g.deleteAttribute('uv');
+  return g;
+}

@@ -8,7 +8,7 @@ export const PALETTE = {
   horizon: 0xf6cf9f,
   water: 0x5d8fae,
   waterSpecular: 0xffd9a0,
-  asphalt: 0x8f8a88,
+  asphalt: 0x86848a,
   roadLine: 0xf3ead6,
   concrete: 0xcbb99f,
   concreteDark: 0x9c8b78,

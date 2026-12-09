@@ -60,6 +60,9 @@ export class Effects {
   private readonly alphaAttr: THREE.InstancedBufferAttribute;
   private readonly numberBudget = new RateLimiter(40, 6);
   private readonly scratchDigits = new Uint8Array(DIGITS);
+  /** Boss hits pile up on one spot, so they are summed and shown a few times per second. */
+  private bossDamage = 0;
+  private bossTimer = 0;
 
   private readonly m = new THREE.Matrix4();
   private readonly pos = new THREE.Vector3();
@@ -105,6 +108,13 @@ export class Effects {
   update(game: Game, camera: THREE.Camera, dt: number): void {
     this.clock += dt;
     this.consume(game);
+    this.bossTimer -= dt;
+    if (this.bossDamage > 0 && this.bossTimer <= 0) {
+      const b = game.boss;
+      this.spawnNumber(b.x + (Math.random() - 0.5) * 2.4, b.z + 0.5, this.bossDamage, 3.2);
+      this.bossDamage = 0;
+      this.bossTimer = 0.15;
+    }
     this.drawParticles(game, dt);
     this.right.setFromMatrixColumn(camera.matrixWorld, 0);
     this.drawNumbers(dt);
@@ -117,9 +127,12 @@ export class Effects {
       const z = e.z[k] ?? 0;
       const a = e.a[k] ?? 0;
       switch (e.type[k]) {
-        case GameEvent.BulletHit:
-          if (this.numberBudget.take(this.clock)) this.spawnNumber(x, z, a);
+        case GameEvent.BulletHit: {
+          const b = game.boss;
+          if (b.active && (x - b.x) ** 2 + (z - b.z) ** 2 < 9) this.bossDamage += a;
+          else if (this.numberBudget.take(this.clock)) this.spawnNumber(x, z, a);
           break;
+        }
         case GameEvent.ZombieKilled:
           this.burst(x, 0.9, z, 4, ZOMBIE_COLORS, 3, 0.12, 0.5);
           this.coin(x, z);
@@ -223,7 +236,7 @@ export class Effects {
     if (this.particles.instanceColor) this.particles.instanceColor.needsUpdate = true;
   }
 
-  private spawnNumber(x: number, z: number, damage: number): void {
+  private spawnNumber(x: number, z: number, damage: number, height = 1.6): void {
     if (damage < 0.5) return;
     const n = this.nextNumber;
     this.nextNumber = (n + 1) % NUMBERS;
@@ -231,7 +244,7 @@ export class Effects {
     for (let d = 0; d < len; d++) this.nDigits[n * DIGITS + d] = this.scratchDigits[d] ?? 0;
     this.nLen[n] = len;
     this.nx[n] = x + (Math.random() - 0.5) * 0.6;
-    this.ny[n] = 1.6 + Math.random() * 0.4;
+    this.ny[n] = height + Math.random() * 0.4;
     this.nz[n] = z;
     this.nAge[n] = 0;
     this.nBig[n] = damage >= 50 ? 1 : 0;

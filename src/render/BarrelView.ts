@@ -208,6 +208,7 @@ export class BarrelView {
       stack: new THREE.Mesh(this.geometries.stack, material),
       barricade: new THREE.Mesh(this.geometries.barricade, material),
     };
+    for (const mesh of Object.values(models)) mesh.castShadow = true;
     group.add(models.barrel, models.stack, models.barricade);
 
     const canvas = document.createElement('canvas');

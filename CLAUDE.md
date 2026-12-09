@@ -59,7 +59,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   input, `squadX` mengejar dengan lerp 12/detik, keduanya di-clamp agar seluruh formasi tetap di jalan.
 - Debug GUI (folder Squad): slider N 1–200 dan tombol +5 / −3 / ×2 / ÷2 untuk menguji.
 - Combat: tiap prajurit terlihat menembak sendiri (`fireRate`, timer di-stagger), target = zombie
-  terdekat dalam jangkauan & kerucut ±25°, peluru homing maks 90°/detik, hit pakai swept
+  terdekat dalam jangkauan & kerucut ±25°, peluru homing maks 25°/detik (keputusan user: jangan terlalu "magnet"), hit pakai swept
   segment-vs-circle lewat `SpatialGrid`. N > 60 → damage tiap peluru ×N/60. Zombie bergerak
   `scrollSpeed + speed`. Kontak = zombie mati & N −`contactDamage`; N = 0 → fase `Lose`.
 - Simulasi tidak memanggil render: ia mendorong event (`ZombieKilled`, `ZombieContact`,
@@ -105,6 +105,10 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
 - **Arah visual (identitas sendiri, jangan kembali ke tampilan iklan referensi):** jalan layang beton di atas kampung
   terendam saat sore, penjaga bercaping (tier toska → kuning → ungu), drum desa, gerobak karung, barikade karung
   pasir, boss Buto Rawa. Semua warna di `render/palette.ts`.
+- **Grafis:** bayangan matahari sungguhan (PCF soft, shadow map 2048, 1024 di HP; zombie tidak memberi bayangan di HP),
+  ACES tone mapping, langit shader + bukit & awan jauh, air beriak di vertex shader, aspal bertekstur canvas yang
+  teksturnya digeser mengikuti jalan. Karakter dibuat dari kapsul/elipsoid/lathe (`render/geometry.ts`) dengan kaki
+  instanced terpisah yang melangkah. Anggaran: penjaga ±900 segitiga, zombie ±650; cek `?debug` saat menambah detail.
 - Kamera: FOV 50°, 14 m di atas, 12 m di belakang, melihat **7 m** di depan, ikut X pasukan 30%.
   (PRD bagian 6 menulis 10 m, tetapi itu menaruh pasukan di ~17% dari bawah layar; bagian 3
   meminta ~25%. Nilai 7 m memenuhi bagian 3 dan dikunci oleh tes di `tests/logic/camera.test.ts`.)

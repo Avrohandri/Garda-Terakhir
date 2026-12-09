@@ -72,7 +72,7 @@ Loop dalam (segmen demi segmen) berlangsung 45–90 detik; loop luar (koin → u
 
 - Tiap prajurit menembak sesuai `fireRate` senjatanya, tanpa input.
 - Target = objek *shootable* terdekat (zombie, barrel, gerbang) di dalam jangkauan `range` dan kerucut ±25° di depan prajurit itu. Tidak ada target → tembak lurus ke depan.
-- Peluru sedikit *homing* (belok maks 90°/detik) seperti di video, jadi posisi pasukan tetap menentukan apa yang kena.
+- Peluru sedikit *homing* (belok maks 25°/detik; awalnya 90°/detik, diturunkan Des 2026 karena terasa terlalu "magnet"), jadi posisi pasukan tetap menentukan apa yang kena.
 
 **Aturan tabrakan**
 

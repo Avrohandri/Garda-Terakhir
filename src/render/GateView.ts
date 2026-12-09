@@ -151,6 +151,7 @@ export class GateView {
     postA.scale.set(POST_SIZE, POST_HEIGHT, POST_SIZE);
     postB.scale.set(POST_SIZE, POST_HEIGHT, POST_SIZE);
     const beam = new THREE.Mesh(this.boxGeo, frameMat);
+    postA.castShadow = postB.castShadow = beam.castShadow = true;
     group.add(postA, postB, beam);
 
     const canvas = document.createElement('canvas');

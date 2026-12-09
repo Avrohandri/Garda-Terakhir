@@ -70,16 +70,24 @@ export class GameView {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.info.autoReset = true;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.2;
+    // Real shadows give the low-poly shapes their depth. Smaller map on phones.
+    const phone = Math.min(window.screen.width, window.screen.height) < 600;
+    const shadowMapSize = phone ? 1024 : 2048;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.camera = new THREE.PerspectiveCamera(tuning.camera.fov, this.aspect, 0.5, 400);
 
-    this.environment = new Environment(this.scene);
+    this.environment = new Environment(this.scene, shadowMapSize);
     this.highway = new Highway(tuning.world.roadWidth);
     this.scene.add(this.highway.root);
 
     this.squad = new SquadView(tuning.squad.maxVisibleSoldiers);
     this.scene.add(this.squad.root);
     this.zombies = new ZombieView(tuning.combat.maxZombies);
+    this.zombies.setShadows(!phone);
     this.scene.add(this.zombies.root);
     this.bullets = new BulletView(tuning.combat.maxBullets);
     this.scene.add(this.bullets.mesh);
@@ -111,7 +119,7 @@ export class GameView {
     const squadX = state.prevSquadX + (state.squadX - state.prevSquadX) * alpha;
 
     this.highway.update(distance);
-    this.environment.update(distance);
+    this.environment.update(distance, performance.now() / 1000);
     this.squad.update(state, game.formation, squadX, game.scrollSpeed, realDt);
     this.zombies.update(game, alpha, realDt);
     this.bullets.update(game, alpha);
