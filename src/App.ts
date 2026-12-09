@@ -93,8 +93,8 @@ export class App {
     this.feedback.update(this.game);
   }
 
-  weather(rain: number, thunder: boolean): void {
-    this.feedback.weather(rain, thunder);
+  weather(thunder: boolean): void {
+    this.feedback.weather(thunder);
   }
 
   update(dt: number): void {

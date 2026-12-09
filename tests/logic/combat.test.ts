@@ -9,11 +9,11 @@ import {
   steerToward,
 } from '../../src/logic/combat';
 
-describe('weapons.json matches the PRD 4.2 table', () => {
+describe('weapons.json (PRD 4.2, early guns weakened: the user found the start too easy)', () => {
   const w = loadWeapons();
   it.each([
-    ['pistol', 20],
-    ['smg', 40],
+    ['pistol', 14],
+    ['smg', 30],
     ['rifle', 60],
     ['shotgun', 90],
     ['minigun', 108],
@@ -38,8 +38,8 @@ describe('computeDps', () => {
 
 describe('enemyHpForLevel (PRD 4.5)', () => {
   const e = loadEnemies();
-  it('walker HP 20 at level 1, +15% per level', () => {
-    expect(enemyHpForLevel(e.types.walker.hp, 1, e.hpScalePerLevel)).toBe(20);
+  it('pocong HP 20 at level 1, +15% per level', () => {
+    expect(enemyHpForLevel(e.types.pocong.hp, 1, e.hpScalePerLevel)).toBe(20);
     expect(enemyHpForLevel(20, 5, 0.15)).toBeCloseTo(32, 9);
   });
 });

@@ -3,12 +3,11 @@ import { positiveMod } from '../logic/treadmill';
 import { blob, flat, merge, paint } from './geometry';
 import { PALETTE } from './palette';
 
-/** The water pattern repeats every WATER_PERIOD meters in Z, so it can scroll seamlessly. */
-const WATER_PERIOD = 40;
-const WATER_CELL = 4; // must divide WATER_PERIOD so vertices land on vertices after wrapping
 const WATER_WIDTH = 360;
 const WATER_LENGTH = 440;
 export const WATER_Y = -7;
+/** The water's scroll offset wraps here (keeps shader floats precise in endless sandbox runs). */
+const WATER_SCROLL_WRAP = 4000;
 
 /**
  * Low golden-hour sun ahead-left of the camera: the squad and the horde are
@@ -20,7 +19,24 @@ const SKY_SUN_DIR = new THREE.Vector3(-0.42, 0.16, -0.89).normalize();
 /** Cool fill from behind the camera so faces turned toward us are not black. */
 const FILL_DIR = new THREE.Vector3(0.35, 0.6, 0.7).normalize();
 
-const DRY = {
+interface Mood {
+  sun: number;
+  hemi: number;
+  fill: number;
+  fogNear: number;
+  fogFar: number;
+  fog: THREE.Color;
+  top: THREE.Color;
+  sunGlow: THREE.Color;
+  sunColor: THREE.Color;
+  hemiSky: THREE.Color;
+  hemiGround: THREE.Color;
+  /** Water: brightness of the body and strength of the glitter path. */
+  waterLight: number;
+  glint: number;
+}
+
+const DRY: Mood = {
   sun: 3.1,
   hemi: 0.9,
   fill: 0.7,
@@ -29,8 +45,13 @@ const DRY = {
   fog: new THREE.Color(PALETTE.horizon),
   top: new THREE.Color(PALETTE.skyTop),
   sunGlow: new THREE.Color(0xfff0c8),
+  sunColor: new THREE.Color(0xffc27a),
+  hemiSky: new THREE.Color(0xffe2c4),
+  hemiGround: new THREE.Color(0x4f5470),
+  waterLight: 1,
+  glint: 6,
 };
-const WET = {
+const WET: Mood = {
   sun: 0.55,
   hemi: 1.05,
   fill: 0.35,
@@ -39,12 +60,77 @@ const WET = {
   fog: new THREE.Color(0x6f7684),
   top: new THREE.Color(0x3e4352),
   sunGlow: new THREE.Color(0x000000),
+  sunColor: new THREE.Color(0xc9d2e0),
+  hemiSky: new THREE.Color(0xd9dde6),
+  hemiGround: new THREE.Color(0x4f5470),
+  waterLight: 0.55,
+  glint: 0.4,
 };
+/** Boss-fight night: violet-black sky, a blood-red moon where the sun was, cold moonlight. */
+const NIGHT: Mood = {
+  sun: 1.1,
+  hemi: 0.75,
+  fill: 0.55,
+  fogNear: 40,
+  fogFar: 170,
+  fog: new THREE.Color(0x2a1d33),
+  top: new THREE.Color(0x07060e),
+  sunGlow: new THREE.Color(0xb3241a),
+  sunColor: new THREE.Color(0x8ea4ff),
+  hemiSky: new THREE.Color(0x7a6aa8),
+  hemiGround: new THREE.Color(0x1e1a2c),
+  waterLight: 0.35,
+  glint: 2.5,
+};
+/** Storm at night. */
+const WET_NIGHT: Mood = {
+  ...NIGHT,
+  sun: 0.4,
+  hemi: 0.85,
+  fill: 0.3,
+  fogNear: 24,
+  fogFar: 110,
+  fog: new THREE.Color(0x1f1d26),
+  top: new THREE.Color(0x0b0b10),
+  sunGlow: new THREE.Color(0x000000),
+  waterLight: 0.3,
+  glint: 0.3,
+};
+
 /** Shadows are only needed around the squad and the next ~40 m of road. */
 const SHADOW_TARGET = new THREE.Vector3(0, 0, -16);
 const WHITE = new THREE.Color(0xffffff);
-const WATER_SPECULAR = new THREE.Color(PALETTE.waterSpecular).multiplyScalar(0.55);
+const WATER_SUN = new THREE.Color(PALETTE.waterSpecular);
+const SCENERY_WET = new THREE.Color(0x8a8f9c);
+const SCENERY_NIGHT = new THREE.Color(0x2d2442);
 
+function cloneMood(m: Mood): Mood {
+  return { ...m, fog: m.fog.clone(), top: m.top.clone(), sunGlow: m.sunGlow.clone(), sunColor: m.sunColor.clone(), hemiSky: m.hemiSky.clone(), hemiGround: m.hemiGround.clone() };
+}
+
+function lerpMood(out: Mood, a: Mood, b: Mood, t: number): Mood {
+  const mix = (x: number, y: number): number => x + (y - x) * t;
+  out.sun = mix(a.sun, b.sun);
+  out.hemi = mix(a.hemi, b.hemi);
+  out.fill = mix(a.fill, b.fill);
+  out.fogNear = mix(a.fogNear, b.fogNear);
+  out.fogFar = mix(a.fogFar, b.fogFar);
+  out.waterLight = mix(a.waterLight, b.waterLight);
+  out.glint = mix(a.glint, b.glint);
+  out.fog.copy(a.fog).lerp(b.fog, t);
+  out.top.copy(a.top).lerp(b.top, t);
+  out.sunGlow.copy(a.sunGlow).lerp(b.sunGlow, t);
+  out.sunColor.copy(a.sunColor).lerp(b.sunColor, t);
+  out.hemiSky.copy(a.hemiSky).lerp(b.hemiSky, t);
+  out.hemiGround.copy(a.hemiGround).lerp(b.hemiGround, t);
+  return out;
+}
+/**
+ * The deck shadow on the water: the sun (direction SUN_DIR) casts the 7 m-high
+ * deck this far to the right, and the deck is about this wide.
+ */
+const DECK_SHADOW_X = (-SUN_DIR.x / SUN_DIR.y) * -WATER_Y;
+const DECK_SHADOW_HALF = 5.4;
 /**
  * Sky dome with sun glow, distant hills and clouds, animated flood water,
  * and the lights (one shadow-casting sun + sky/ground fill).
@@ -56,8 +142,14 @@ export class Environment {
   private readonly fill: THREE.DirectionalLight;
   private readonly fog: THREE.Fog;
   private readonly sky: THREE.ShaderMaterial;
-  private readonly waterTime = { value: 0 };
+  private readonly waterUniforms = createWaterUniforms();
+  /** Scratch moods (no allocation per frame). */
+  private readonly dryMix = cloneMood(DRY);
+  private readonly wetMix = cloneMood(WET);
+  private readonly mood = cloneMood(DRY);
   private readonly background: THREE.Color;
+  /** Tint of the unlit distant hills and clouds. */
+  private readonly sceneryColor: THREE.Color;
 
   constructor(scene: THREE.Scene, shadowMapSize: number) {
     this.background = new THREE.Color(PALETTE.horizon);
@@ -67,7 +159,9 @@ export class Environment {
     const sky = createSky();
     this.sky = sky.material as THREE.ShaderMaterial;
     scene.add(sky);
-    scene.add(createScenery());
+    const scenery = createScenery();
+    this.sceneryColor = (scenery.material as THREE.MeshBasicMaterial).color;
+    scene.add(scenery);
 
     this.hemi = new THREE.HemisphereLight(0xffe2c4, 0x4f5470, DRY.hemi);
     scene.add(this.hemi);
@@ -91,35 +185,49 @@ export class Environment {
     this.sun.shadow.radius = 3;
     scene.add(this.sun, this.sun.target);
 
-    this.water = createWater(this.waterTime);
+    this.water = createWater(this.waterUniforms);
     scene.add(this.water);
   }
 
   /**
-   * Weather mood: `wet` 0 = golden hour … 1 = full storm; `flash` 0..1 = lightning.
-   * Lerps lights, fog and sky; no allocation.
+   * Mood: `wet` 0 = dry … 1 = full storm; `flash` 0..1 = lightning;
+   * `night` 0 = golden hour … 1 = boss-fight night. Lerps lights, fog, sky
+   * and water; no allocation.
    */
-  setMood(wet: number, flash: number): void {
+  setMood(wet: number, flash: number, night = 0): void {
     const k = Math.min(1, Math.max(0, wet));
-    this.sun.intensity = DRY.sun + (WET.sun - DRY.sun) * k;
-    this.hemi.intensity = DRY.hemi + (WET.hemi - DRY.hemi) * k + flash * 4;
-    this.fill.intensity = DRY.fill + (WET.fill - DRY.fill) * k;
-    this.fog.near = DRY.fogNear + (WET.fogNear - DRY.fogNear) * k;
-    this.fog.far = DRY.fogFar + (WET.fogFar - DRY.fogFar) * k;
-    this.fog.color.copy(DRY.fog).lerp(WET.fog, k).lerp(WHITE, flash * 0.5);
+    const n = Math.min(1, Math.max(0, night));
+    lerpMood(this.dryMix, DRY, NIGHT, n);
+    lerpMood(this.wetMix, WET, WET_NIGHT, n);
+    const m = lerpMood(this.mood, this.dryMix, this.wetMix, k);
+    this.sun.intensity = m.sun;
+    this.sun.color.copy(m.sunColor);
+    this.hemi.intensity = m.hemi + flash * 4;
+    this.hemi.color.copy(m.hemiSky);
+    this.hemi.groundColor.copy(m.hemiGround);
+    this.fill.intensity = m.fill;
+    this.fog.near = m.fogNear;
+    this.fog.far = m.fogFar;
+    this.fog.color.copy(m.fog).lerp(WHITE, flash * 0.5);
     this.background.copy(this.fog.color);
     const u = this.sky.uniforms;
-    (u.top?.value as THREE.Color).copy(DRY.top).lerp(WET.top, k).lerp(WHITE, flash * 0.4);
+    (u.top?.value as THREE.Color).copy(m.top).lerp(WHITE, flash * 0.4);
     (u.horizon?.value as THREE.Color).copy(this.fog.color);
-    (u.sunColor?.value as THREE.Color).copy(DRY.sunGlow).lerp(WET.sunGlow, k);
-    // Rain dulls the sun glints on the water.
-    const water = this.water.material as THREE.MeshPhongMaterial;
-    water.specular.copy(WATER_SPECULAR).multiplyScalar(1 - 0.85 * k);
+    (u.sunColor?.value as THREE.Color).copy(m.sunGlow);
+    this.sceneryColor.copy(WHITE).lerp(SCENERY_WET, k * 0.6).lerp(SCENERY_NIGHT, n);
+    // The water mirrors the same sky; rain dulls the glints and pocks the surface.
+    const w = this.waterUniforms;
+    w.uSkyTop.value.copy(u.top?.value as THREE.Color);
+    w.uHorizon.value.copy(this.fog.color);
+    w.uSunColor.value.copy(WATER_SUN).lerp(m.sunGlow, n);
+    w.uGlint.value = m.glint;
+    w.uWet.value = k;
+    w.uLight.value = m.waterLight + flash * 0.8;
   }
 
   update(distance: number, time: number): void {
-    this.water.position.z = positiveMod(distance, WATER_PERIOD);
-    this.waterTime.value = time;
+    this.waterUniforms.uScroll.value = positiveMod(distance, WATER_SCROLL_WRAP);
+    this.waterUniforms.uTime.value = time;
   }
 }
 
@@ -188,40 +296,149 @@ function createScenery(): THREE.Mesh {
   return mesh;
 }
 
+function createWaterUniforms() {
+  return {
+    uTime: { value: 0 },
+    uScroll: { value: 0 },
+    uWet: { value: 0 },
+    uLight: { value: 1 },
+    uGlint: { value: DRY.glint },
+    uSkyTop: { value: new THREE.Color(PALETTE.skyTop) },
+    uHorizon: { value: new THREE.Color(PALETTE.horizon) },
+    uDeep: { value: new THREE.Color(PALETTE.waterDeep) },
+    uShallow: { value: new THREE.Color(PALETTE.water) },
+    uSunColor: { value: new THREE.Color(PALETTE.waterSpecular) },
+    uSunDir: { value: SKY_SUN_DIR },
+    uShadow: { value: new THREE.Vector2(DECK_SHADOW_X, DECK_SHADOW_HALF) },
+  };
+}
+
 /**
- * Faceted flood water. Waves move in the vertex shader; flat shading derives
- * normals per pixel, so the facets glint as they move. Wave Z frequencies are
- * multiples of 2π / WATER_PERIOD, so the scrolling surface stays seamless.
+ * Murky flood water, all in the fragment shader on a flat plane: wind waves
+ * and fine ripples give per-pixel normals; the surface mirrors the sky by a
+ * Fresnel term (dark and see-through below the camera, sky-coloured toward the
+ * horizon), the low sun leaves a glittering path, the deck casts a soft shadow,
+ * and rain adds expanding ring ripples. Waves live in world space and are
+ * offset by the scroll distance, so the mesh never moves and never seams.
  */
-function createWater(time: { value: number }): THREE.Mesh {
-  const geo = new THREE.PlaneGeometry(WATER_WIDTH, WATER_LENGTH, WATER_WIDTH / WATER_CELL, WATER_LENGTH / WATER_CELL);
+function createWater(uniforms: ReturnType<typeof createWaterUniforms>): THREE.Mesh {
+  const geo = new THREE.PlaneGeometry(WATER_WIDTH, WATER_LENGTH, 8, 8);
   geo.rotateX(-Math.PI / 2);
   // Front edge sits behind the camera; the far edge disappears into fog.
   geo.translate(0, 0, 60 - WATER_LENGTH / 2);
 
-  const mat = new THREE.MeshPhongMaterial({
-    color: PALETTE.water,
-    specular: WATER_SPECULAR,
-    shininess: 28,
-    flatShading: true,
+  const mat = new THREE.ShaderMaterial({
+    fog: true,
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
+    vertexShader: /* glsl */ `
+      #include <fog_pars_vertex>
+      varying vec3 vWorld;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vWorld = world.xyz;
+        vec4 mvPosition = viewMatrix * world;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */ `
+      #include <fog_pars_fragment>
+      uniform float uTime;
+      uniform float uScroll;
+      uniform float uWet;
+      uniform float uLight;
+      uniform float uGlint;
+      uniform vec3 uSkyTop;
+      uniform vec3 uHorizon;
+      uniform vec3 uDeep;
+      uniform vec3 uShallow;
+      uniform vec3 uSunColor;
+      uniform vec3 uSunDir;
+      uniform vec2 uShadow;
+      varying vec3 vWorld;
+
+      // One directional wave: adds its slope (dh/dx, dh/dz) and returns its height.
+      float wave(vec2 p, vec2 dir, float freq, float amp, float speed, inout vec2 slope) {
+        float ph = dot(p, dir) * freq + uTime * speed;
+        slope += dir * (amp * freq * cos(ph));
+        return amp * sin(ph);
+      }
+
+      float hash(vec2 c) {
+        return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453);
+      }
+
+      // Expanding raindrop rings on a jittered grid: adds their slope.
+      void rainRings(vec2 p, float scale, float rate, inout vec2 slope) {
+        vec2 q = p * scale;
+        vec2 cell = floor(q);
+        float seed = hash(cell);
+        vec2 center = cell + 0.25 + 0.5 * vec2(seed, hash(cell + 7.3));
+        vec2 d = q - center;
+        float r = length(d);
+        float age = fract(uTime * rate + seed);
+        float ring = r - age * 0.55;
+        float band = exp(-ring * ring * 900.0) * (1.0 - age);
+        slope += (d / max(r, 1e-3)) * band * 2.2 * cos(ring * 60.0);
+      }
+
+      void main() {
+        // Water-space position: the world scrolls toward +Z.
+        vec2 p = vec2(vWorld.x, vWorld.z - uScroll);
+        vec2 slope = vec2(0.0);
+        float h = 0.0;
+        h += wave(p, normalize(vec2(0.35, 1.0)), 0.21, 0.30, 1.1, slope);
+        h += wave(p, normalize(vec2(-0.6, 1.0)), 0.37, 0.16, 1.7, slope);
+        h += wave(p, normalize(vec2(1.0, 0.25)), 0.53, 0.09, 2.3, slope);
+        // Cross-chop so the reflection breaks into patches instead of stripes.
+        h += wave(p, normalize(vec2(1.0, -0.7)), 0.83, 0.06, 2.9, slope);
+        h += wave(p, normalize(vec2(-0.3, -1.0)), 1.21, 0.045, 3.4, slope);
+        h += wave(p, normalize(vec2(-1.0, 0.15)), 0.67, 0.05, 2.6, slope);
+        // Fine wind ripples (weaker in the distance to avoid shimmer).
+        vec3 toEye = cameraPosition - vWorld;
+        float dist = length(toEye);
+        float near = 1.0 - smoothstep(25.0, 90.0, dist);
+        vec2 fine = vec2(0.0);
+        wave(p, normalize(vec2(0.8, 1.0)), 1.9, 0.035, 4.1, fine);
+        wave(p, normalize(vec2(-1.0, 0.4)), 2.7, 0.025, 5.3, fine);
+        wave(p, normalize(vec2(0.1, -1.0)), 3.9, 0.015, 6.7, fine);
+        slope += fine * (0.4 + 0.6 * near);
+        if (uWet > 0.05) {
+          vec2 drops = vec2(0.0);
+          rainRings(p, 0.9, 1.3, drops);
+          rainRings(p + 17.0, 1.3, 1.7, drops);
+          slope += drops * uWet * near;
+        }
+        vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
+        vec3 v = toEye / dist;
+
+        // Fresnel (Schlick, water F0 = 0.02).
+        float cosV = clamp(dot(n, v), 0.0, 1.0);
+        float fresnel = 0.02 + 0.98 * pow(1.0 - cosV, 5.0);
+
+        // Reflected sky, with the warm glow around the sun.
+        vec3 r = reflect(-v, n);
+        r.y = abs(r.y);
+        vec3 sky = mix(uHorizon, uSkyTop, pow(clamp(r.y, 0.0, 1.0), 0.55));
+        float toSun = max(dot(r, uSunDir), 0.0);
+        sky += uSunColor * pow(toSun, 8.0) * 0.3 * uGlint / 6.0;
+
+        // Murky body: darker in the troughs, a little lighter on the crests.
+        vec3 body = mix(uDeep, uShallow, clamp(0.45 + h * 0.9, 0.0, 1.0)) * uLight;
+        // Soft shadow of the elevated road on the water.
+        float shade = 1.0 - smoothstep(uShadow.y - 2.5, uShadow.y + 2.5, abs(vWorld.x - uShadow.x));
+        body *= 1.0 - 0.45 * shade * (1.0 - uWet);
+
+        vec3 col = mix(body, sky, fresnel);
+        // Glitter path toward the low sun.
+        float glint = pow(toSun, 900.0) * uGlint + pow(toSun, 120.0) * uGlint * 0.08;
+        col += uSunColor * glint * (1.0 - shade * 0.9);
+
+        gl_FragColor = vec4(col, 1.0);
+        #include <fog_fragment>
+        #include <colorspace_fragment>
+      }`,
   });
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = time;
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;')
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        {
-          float k = 6.2831853 / ${WATER_PERIOD.toFixed(1)};
-          float x = position.x;
-          float z = position.z;
-          transformed.y += 0.22 * sin(2.0 * k * z + 0.37 * x + uTime * 1.3)
-                         + 0.14 * sin(4.0 * k * z - 0.61 * x + 1.3 + uTime * 2.1)
-                         + 0.10 * sin(k * z + 0.23 * x + 2.1 - uTime * 0.8);
-        }`,
-      );
-  };
+  Object.assign(mat.uniforms, uniforms);
   const water = new THREE.Mesh(geo, mat);
   water.name = 'water';
   water.position.y = WATER_Y;

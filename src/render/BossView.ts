@@ -1,61 +1,101 @@
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
-import { boxAt, merge, paint, strut } from './geometry';
-import { PALETTE } from './palette';
+import type { EnemyId } from '../data';
+import { createGhostBody, createGhostLeg, GHOST_LOOKS, ghostPose, type GhostLook } from './ghosts';
 
 const HIT_FLASH = 0.05;
 const ATTACK_TIME = 0.45;
 const DEATH_TIME = 1.1;
-export const BOSS_HEIGHT = 5;
+/** Every giant stands about this tall (m). */
+const GIANT_HEIGHT = 5.2;
 
-/** Buto Rawa: a mossy, horned swamp ogre built from primitives. */
+interface Giant {
+  look: GhostLook;
+  root: THREE.Group;
+  legs: THREE.Mesh[];
+  scale: number;
+}
+
+/**
+ * The boss: a giant version of one of the five ghosts (enemies.bosses), a new
+ * one every two levels. Same models as the horde, scaled up, moving slower,
+ * lunging forward on each blow.
+ */
 export class BossView {
   readonly root = new THREE.Group();
-  private readonly material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: 0x000000 });
-  private readonly arms: THREE.Mesh[] = [];
-  private readonly legs: THREE.Mesh[] = [];
+  private readonly solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, emissive: 0x000000 });
+  private readonly fire = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  private readonly giants = new Map<EnemyId, Giant>();
+  private current: Giant | null = null;
   private wasActive = false;
   private deathT = DEATH_TIME;
+  private readonly pose = { y: 0, pitch: 0, yaw: 0, roll: 0, squash: 1, stride: 0 };
 
-  constructor() {
+  constructor(ids: readonly EnemyId[]) {
     this.root.name = 'boss';
     this.root.visible = false;
-    this.root.add(new THREE.Mesh(createBody(), this.material));
-    for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(createArm(side > 0), this.material);
-      arm.position.set(side * 1.4, 3.2, 0);
-      const leg = new THREE.Mesh(merge([
-        paint(boxAt(0.75, 1.3, 0.8, 0, -0.6, 0), PALETTE.ogreSkin),
-        paint(boxAt(0.85, 0.3, 1.2, 0, -1.15, 0.2), PALETTE.ogreMoss),
-      ]), this.material);
-      leg.position.set(side * 0.6, 1.3, 0);
-      this.arms.push(arm);
-      this.legs.push(leg);
+    for (const id of ids) {
+      const look = GHOST_LOOKS[id];
+      const mat = look.glow ? this.fire : this.solid;
+      const scale = GIANT_HEIGHT / look.height;
+      const root = new THREE.Group();
+      root.add(new THREE.Mesh(createGhostBody(id), mat));
+      const legs: THREE.Mesh[] = [];
+      for (const side of [-1, 1]) {
+        const geo = createGhostLeg(id);
+        if (!geo) break;
+        const leg = new THREE.Mesh(geo, mat);
+        leg.position.set(side * look.hipX, look.hipY, 0);
+        legs.push(leg);
+      }
+      if (legs.length) root.add(...legs);
+      root.scale.setScalar(scale);
+      root.visible = false;
+      root.traverse((o) => (o.castShadow = true));
+      this.root.add(root);
+      this.giants.set(id, { look, root, legs, scale });
     }
-    this.root.add(...this.arms, ...this.legs);
-    this.root.traverse((o) => (o.castShadow = true));
+  }
+
+  /** Height of the current boss's head, for the HP bar. */
+  get height(): number {
+    return GIANT_HEIGHT;
   }
 
   update(game: Game, alpha: number, dt: number): void {
     const b = game.boss;
     const time = game.state.time;
     if (b.active) {
+      const id = game.data.enemies.bosses[b.kind]?.id ?? 'genderuwo';
+      const giant = this.giants.get(id) ?? null;
+      if (giant !== this.current) {
+        if (this.current) this.current.root.visible = false;
+        this.current = giant;
+        if (giant) giant.root.visible = true;
+      }
+      if (!giant) return;
       this.root.visible = true;
-      this.root.position.set(b.prevX + (b.x - b.prevX) * alpha, 0, b.prevZ + (b.z - b.prevZ) * alpha);
-      this.root.rotation.set(0, 0, Math.sin(time * 4) * 0.05);
-      this.root.scale.setScalar(1);
-      // Hits are nearly continuous, so the flash pulses instead of washing the boss out.
-      if (time - b.lastHit < HIT_FLASH && (time * 7) % 1 < 0.35) this.material.emissive.setScalar(0.12);
-      else this.material.emissive.setHex(b.enraged ? 0x5a1605 : 0);
-
-      const stride = Math.sin(time * 6) * 0.45;
+      const pose = this.pose;
+      ghostPose(giant.look.motion, time, 0.37, pose, 0.55);
+      // Each blow: rear back, then lunge at the squad.
       const blow = b.lastAttack < 0 ? 1 : Math.min(1, (time - b.lastAttack) / ATTACK_TIME);
-      const raise = -2.4 * (1 - blow); // both arms slam down after a blow
-      this.arms.forEach((arm, i) => (arm.rotation.x = raise + (i ? -stride : stride) * 0.6));
-      this.legs.forEach((leg, i) => (leg.rotation.x = i ? stride : -stride));
+      const lunge = Math.sin(Math.PI * blow) * (1 - blow * 0.4);
+      const g = giant.root;
+      g.position.set(0, pose.y * giant.scale * 0.6, lunge * 1.4);
+      g.rotation.set(pose.pitch * 0.6 + lunge * 0.35, 0, pose.roll * 0.6);
+      g.scale.set(giant.scale, giant.scale * pose.squash, giant.scale);
+      giant.legs.forEach((leg, i) => (leg.rotation.x = (i ? -1 : 1) * pose.stride));
+      this.root.position.set(b.prevX + (b.x - b.prevX) * alpha, 0, b.prevZ + (b.z - b.prevZ) * alpha);
+      this.root.rotation.set(0, 0, 0);
+      // Hits are nearly continuous, so the flash pulses instead of washing the boss out.
+      const flash = time - b.lastHit < HIT_FLASH && (time * 7) % 1 < 0.35;
+      if (flash) this.solid.emissive.setHex(0x3a140a); // dark red, so dark fur stays dark
+      else this.solid.emissive.setHex(b.enraged ? 0x5a1605 : 0);
+      this.fire.color.setScalar(flash ? 1.5 : 1);
     } else if (this.wasActive && game.phase.state === 'Win') {
       this.deathT = 0;
-      this.material.emissive.setHex(0);
+      this.solid.emissive.setHex(0);
+      this.fire.color.setScalar(1);
     } else if (this.deathT < DEATH_TIME && game.phase.state === 'Win') {
       this.deathT += dt;
       const k = Math.min(1, this.deathT / DEATH_TIME);
@@ -67,45 +107,4 @@ export class BossView {
     }
     this.wasActive = b.active;
   }
-}
-
-function ball(r: number, x: number, y: number, z: number, hex: number, sy = 1): THREE.BufferGeometry {
-  const g = new THREE.SphereGeometry(r, 16, 12);
-  g.scale(1, sy, 1);
-  g.translate(x, y, z);
-  return paint(g, hex);
-}
-
-function createBody(): THREE.BufferGeometry {
-  const parts = [
-    ball(1.4, 0, 2.5, 0, PALETTE.ogreSkin, 0.95),
-    ball(1.1, 0, 2.25, 0.5, PALETTE.ogreBelly, 0.9),
-    ball(0.8, 0, 4, 0.35, PALETTE.ogreSkin, 0.9),
-    paint(boxAt(1.1, 0.35, 0.5, 0, 3.65, 0.9), PALETTE.ogreBelly), // jaw
-    paint(boxAt(2.3, 0.5, 2.1, 0, 1.4, 0.1), PALETTE.ogreCloth),
-    paint(boxAt(0.8, 0.9, 0.2, 0, 1, 1.15), PALETTE.ogreCloth),
-    ball(0.75, 0, 3.6, -0.75, PALETTE.ogreMoss, 0.7),
-  ];
-  for (const side of [-1, 1]) {
-    parts.push(
-      ball(0.62, side * 1.2, 3.45, -0.05, PALETTE.ogreMoss, 0.65),
-      ball(0.17, side * 0.32, 4.15, 1.0, PALETTE.ogreEye),
-      paint(strut(new THREE.Vector3(side * 0.5, 4.4, 0.3), new THREE.Vector3(side * 1.15, 4.8, 0.3), 0.18), PALETTE.ogreHorn),
-      paint(strut(new THREE.Vector3(side * 1.12, 4.7, 0.3), new THREE.Vector3(side * 1.2, 5.4, 0.35), 0.12), PALETTE.ogreHorn),
-      paint(strut(new THREE.Vector3(side * 0.4, 3.75, 1.15), new THREE.Vector3(side * 0.45, 4.1, 1.25), 0.08), PALETTE.ogreHorn),
-    );
-  }
-  return merge(parts);
-}
-
-/** Arm hanging from its shoulder; the right hand drags a tree trunk. */
-function createArm(withClub: boolean): THREE.BufferGeometry {
-  const parts = [
-    paint(strut(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.15, -1.9, 0.35), 0.38, 8), PALETTE.ogreSkin),
-    ball(0.5, 0.15, -2, 0.4, PALETTE.ogreSkin),
-  ];
-  if (withClub) {
-    parts.push(paint(strut(new THREE.Vector3(0.2, -2, 0), new THREE.Vector3(0.5, -1.7, 2.3), 0.3, 7), PALETTE.wood));
-  }
-  return merge(parts);
 }

@@ -4,11 +4,11 @@
   "startSoldiers": 1,
   "segments": [
     {"z": 30, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 4}, "right": {"kind": "squad", "op": "add", "value": 2}},
-    {"z": 60, "type": "horde", "enemy": "walker", "count": 8, "lane": 0, "perRow": 4, "toughness": 1.19},
-    {"z": 95, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 5}, "right": {"kind": "squad", "op": "add", "value": -2}},
-    {"z": 130, "type": "horde", "enemy": "walker", "count": 10, "lane": -1, "perRow": 4, "toughness": 0.58},
-    {"z": 170, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 6}, "right": {"kind": "squad", "op": "add", "value": -4}},
-    {"z": 205, "type": "horde", "enemy": "walker", "count": 22, "lane": 0, "perRow": 4, "toughness": 0.59},
-    {"z": 300, "type": "bossArena", "hp": 1000, "enrage": false}
+    {"z": 60, "type": "horde", "enemy": "pocong", "count": 8, "lane": 0, "perRow": 4, "toughness": 0.32},
+    {"z": 95, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 5}, "right": {"kind": "squad", "op": "add", "value": 1}},
+    {"z": 130, "type": "horde", "enemy": "kuntilanak", "count": 10, "lane": -1, "perRow": 4, "toughness": 0.64},
+    {"z": 170, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 6}, "right": {"kind": "squad", "op": "add", "value": -2}},
+    {"z": 205, "type": "horde", "enemy": "pocong", "count": 22, "lane": 0, "perRow": 4, "toughness": 1.03},
+    {"z": 300, "type": "bossArena", "hp": 2100, "enrage": false}
   ]
 }

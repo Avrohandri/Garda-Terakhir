@@ -38,8 +38,10 @@ export interface Tuning {
     /** Half-angle of the targeting cone in front of each soldier (PRD 3: ±25°). */
     targetConeDeg: number;
     bulletSpeed: number;
-    /** Max homing turn rate in °/s; 0 = bullets fly straight (the user's choice). */
+    /** Max homing turn rate in °/s. The user wants shots mostly straight: 9 = 10% of the original 90. */
     homingDegPerSec: number;
+    /** 0..1: how far a soldier turns from straight ahead toward the target's lead point (0.1 = 10%). */
+    aimAssist: number;
     bulletRadius: number;
     muzzleHeight: number;
   };
@@ -105,7 +107,6 @@ export interface BarrelData {
 export interface BossDef {
   radius: number;
   speed: number;
-  hitDamage: number;
   hitInterval: number;
   coin: number;
   /** The boss charges from spawnZ to holdZ at entranceSpeed, then walks. */
@@ -117,10 +118,23 @@ export interface BossDef {
   enrageFactor: number;
 }
 
+/** One of the five giant ghosts; the boss changes every two levels (the user's choice). */
+export interface BossVariant {
+  id: EnemyId;
+  name: string;
+  /** Soldiers lost per blow. */
+  hitDamage: number;
+}
+
+/** Boss variant index for a level: levels 1–2 → 0, 3–4 → 1, … (wraps after level 10). */
+export function bossIndexForLevel(level: number, count: number): number {
+  return Math.floor((Math.max(1, level) - 1) / 2) % count;
+}
+
 export interface GameData {
   tuning: Tuning;
   weapons: Record<WeaponId, WeaponDef>;
-  enemies: { hpScalePerLevel: number; boss: BossDef; types: Record<EnemyId, EnemyDef> };
+  enemies: { hpScalePerLevel: number; boss: BossDef; bosses: BossVariant[]; types: Record<EnemyId, EnemyDef> };
   barrels: BarrelData;
   meta: MetaConfig;
 }
@@ -139,7 +153,7 @@ export function loadWeapons(): Record<WeaponId, WeaponDef> {
 }
 
 export function loadEnemies(): GameData['enemies'] {
-  return structuredClone(enemiesJson);
+  return structuredClone(enemiesJson) as GameData['enemies'];
 }
 
 export function loadBarrels(): BarrelData {

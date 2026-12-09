@@ -91,8 +91,8 @@ export function playLevel(level: LevelDef, opt: BotOptions = {}) {
   let arena: { time: number; squad: number; dps: number } | null = null;
   for (let i = 0; i < 60 * 240; i++) {
     game.tick(STEP);
+    opt.onTick?.(game); // sees this tick's events
     game.events.clear();
-    opt.onTick?.(game);
     const s = game.state;
     if (!arena && game.phase.state === 'BossFight') {
       arena = {

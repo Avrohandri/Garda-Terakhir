@@ -58,12 +58,13 @@ function fire(game: Game, sx: number, sz: number, damage: number, life: number):
         ? game.barrels.list[t.index]?.gen
         : game.boss.gen;
 
-  // Aim where the target will be when the bullet arrives (everything moves toward the squad),
-  // or straight ahead when there is none (PRD 3). Bullets then fly straight.
+  // Soldiers shoot almost straight ahead (the user's choice): the aim turns only `aimAssist`
+  // (10%) of the way toward where the target will be when the bullet arrives, and the bullet
+  // then curves very gently (homingDegPerSec). Positioning decides what gets hit.
   let aim = 0;
   if (found) {
     const lead = (Math.hypot(t.aimX - sx, t.aimZ - sz) / combat.bulletSpeed) * targetSpeed(game, t.kind, t.index);
-    aim = Math.atan2(t.aimX - sx, -(t.aimZ + lead - sz));
+    aim = Math.atan2(t.aimX - sx, -(t.aimZ + lead - sz)) * combat.aimAssist;
   }
   aim += (game.rng() * 2 - 1) * AIM_JITTER_DEG * DEG;
   s.shots++;
@@ -84,7 +85,7 @@ function fire(game: Game, sx: number, sz: number, damage: number, life: number):
 /** How fast a target closes in along +Z (m/s), for leading the shot. */
 function targetSpeed(game: Game, kind: number, index: number): number {
   if (kind === TargetKind.Zombie) {
-    const def = game.data.enemies.types[ENEMY_KINDS[game.zombies.kind[index] ?? 0] ?? 'walker'];
+    const def = game.data.enemies.types[ENEMY_KINDS[game.zombies.kind[index] ?? 0] ?? 'pocong'];
     return game.scrollSpeed + def.speed;
   }
   return kind === TargetKind.Barrel ? game.scrollSpeed : 0;

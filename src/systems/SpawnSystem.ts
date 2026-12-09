@@ -48,7 +48,7 @@ export function spawnHorde(
 
 /**
  * Endless random waves for testing (`?sandbox`): every `hordeInterval`
- * seconds a Walker cluster in a random lane, a gate pair (one helpful, one
+ * seconds a Pocong cluster in a random lane, a gate pair (one helpful, one
  * harmful) or barrels with rewards. Horde size grows with N so the sandbox
  * stays interesting when N is raised from the debug GUI.
  */
@@ -76,7 +76,7 @@ export function updateSandbox(game: Game, dt: number): void {
   const lane = lanes[Math.floor(game.rng() * lanes.length)] ?? 0;
   const base = cfg.minCount + Math.floor(game.rng() * (cfg.maxCount - cfg.minCount + 1));
   const count = base + Math.floor(game.state.squadCount * 0.6);
-  spawnHorde(game, 'walker', count, lane, cfg.spawnZ, count > 12 ? 6 : 4);
+  spawnHorde(game, 'pocong', count, lane, cfg.spawnZ, count > 12 ? 6 : 4);
 }
 
 function pick<T>(game: Game, items: readonly T[]): T {
@@ -146,7 +146,7 @@ function spawnSandboxBarrels(game: Game, z: number): void {
       hp,
       rewards: [randomReward(game), { type: 'soldiers', value: 4 + Math.floor(game.rng() * 4) }, randomReward(game)],
     });
-    spawnHorde(game, 'walker', 6 + Math.floor(game.state.squadCount * 0.4), left ? 2.4 : -2.4, z + 2, 4);
+    spawnHorde(game, 'pocong', 6 + Math.floor(game.state.squadCount * 0.4), left ? 2.4 : -2.4, z + 2, 4);
   } else {
     const lane = lanes[Math.floor(game.rng() * lanes.length)] ?? 0;
     spawnBarrel(game, lane, z, { kind: 'barricade', hp: Math.round(dps * 2.5), rewards: [] });

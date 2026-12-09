@@ -72,7 +72,7 @@ Loop dalam (segmen demi segmen) berlangsung 45–90 detik; loop luar (koin → u
 
 - Tiap prajurit menembak sesuai `fireRate` senjatanya, tanpa input.
 - Target = objek *shootable* terdekat (zombie, barrel, gerbang) di dalam jangkauan `range` dan kerucut ±25° di depan prajurit itu. Tidak ada target → tembak lurus ke depan.
-- (Des 2026, keputusan user) Peluru **tidak homing**: prajurit membidik ke titik temu dengan target lalu peluru terbang lurus dengan sebaran kecil, jadi posisi pasukan menentukan apa yang kena. (Awalnya homing 90°/detik, terasa terlalu "magnet".)
+- (Des 2026, keputusan user) Tembakan **hampir lurus (10% homing)**: bidikan hanya berbelok 10% ke arah target dan peluru berbelok maks 9°/detik (10% dari 90°/detik awal yang terasa terlalu "magnet"), dengan sebaran kecil, jadi posisi pasukan menentukan apa yang kena.
 
 **Aturan tabrakan**
 
@@ -153,6 +153,8 @@ HP semua musuh dikalikan `1 + 0,15 × (level − 1)`.
 | Buto Rawa | 999 | 0,8 | −5 per pukulan tiap 1,5 detik | Bar HP besar, muncul di akhir level |
 
 Zombie mati memunculkan koin kecil (1 koin, Brute 10, boss 100) dan efek jatuh/larut yang singkat.
+
+**Perubahan Des 2026 (keputusan user):** musuh diganti **hantu nusantara** supaya bervariasi: Walker → **Pocong**, Runner → **Kuntilanak**, Brute → **Genderuwo**, ditambah **Tuyul** (HP 7, kecepatan 5, bergerombol) dan **Banaspati** (HP 40, kecepatan 2,5, kontak −2). Boss Buto Rawa diganti **lima hantu raksasa yang berganti tiap 2 level**: Pocong (L1–2), Kuntilanak (L3–4), Tuyul (L5–6), Banaspati (L7–8), Genderuwo (L9–10); pukulan −2/−3/−4/−5/−6 prajurit, kecepatan boss 1,6 m/detik. Langit menjadi malam selama boss battle. Pistol 7 dan SMG 6 damage (awal game terasa terlalu mudah). Angka HP di tabel di bawah sudah tidak berlaku; lihat `src/data/levels/`.
 
 ### 4.6 Ekonomi & meta (MVP sederhana)
 

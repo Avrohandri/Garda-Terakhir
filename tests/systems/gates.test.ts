@@ -112,7 +112,7 @@ describe('Gates are NOT shootable (design change vs PRD 4.3)', () => {
   it('bullets fly through gates and kill the zombies behind them', () => {
     const game = setup(10);
     spawnGatePair(game, -10, { kind: 'squad', op: 'add', value: -5 }, { kind: 'squad', op: 'add', value: -5 });
-    spawnEnemy(game, 'walker', 0.3, -16);
+    spawnEnemy(game, 'pocong', 0.3, -16);
     run(game, 1.2);
     expect(game.state.kills).toBe(1);
   });

@@ -1,6 +1,8 @@
 /** The single boss of a level (PRD 4.5). */
 export interface Boss {
   active: boolean;
+  /** Index into `enemies.bosses` (which giant ghost). */
+  kind: number;
   gen: number;
   x: number;
   z: number;
@@ -19,6 +21,7 @@ export interface Boss {
 export function createBoss(): Boss {
   return {
     active: false,
+    kind: 0,
     gen: 0,
     x: 0,
     z: 0,

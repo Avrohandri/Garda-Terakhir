@@ -59,7 +59,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   input, `squadX` mengejar dengan lerp 12/detik, keduanya di-clamp agar seluruh formasi tetap di jalan.
 - Debug GUI (folder Squad): slider N 1–200 dan tombol +5 / −3 / ×2 / ÷2 untuk menguji.
 - Combat: tiap prajurit terlihat menembak sendiri (`fireRate`, timer di-stagger), target = zombie
-  terdekat dalam jangkauan & kerucut ±25°, peluru lurus tanpa homing (lihat catatan di bawah), hit pakai swept
+  terdekat dalam jangkauan & kerucut ±25°, tembakan hampir lurus (10% homing, lihat catatan di bawah), hit pakai swept
   segment-vs-circle lewat `SpatialGrid`. N > 60 → damage tiap peluru ×N/60. Zombie bergerak
   `scrollSpeed + speed`. Kontak = zombie mati & N −`contactDamage`; N = 0 → fase `Lose`.
 - Simulasi tidak memanggil render: ia mendorong event (`ZombieKilled`, `ZombieContact`,
@@ -79,11 +79,23 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
 - **Level** (`data/levels/level_XX.json`, skema zod di `level/schema.ts`): daftar segmen terurut `z`, diakhiri satu
   `bossArena`. `LevelRunner` memunculkan zombie lebih lambat dari objek diam supaya semua tiba di pasukan tepat di `z`.
   `toughness` = pengali HP per horde. Kecepatan jalan **selalu** lewat `game.scrollSpeed` (0 di luar fase `Playing`).
+- **Musuh = hantu nusantara** (keputusan user; id di `enemies.json`, model di `render/ghosts.ts`): `pocong` (melompat,
+  musuh dasar), `kuntilanak` (melayang cepat), `tuyul` (kecil, sangat cepat, HP rendah, datang bergerombol),
+  `banaspati` (tengkorak api melayang, kontak −2), `genderuwo` (raksasa berbulu, HP 200, kontak −3, kebal knockback).
+  Di kode simulasi namanya tetap "zombie" (pool `Zombies`, event `ZombieKilled`).
 - **Balancing level pakai bot** (`tests/helpers/bot.ts`, `playLevel(level, {wrongPairs, skipBarrels})`). Tes di
-  `tests/level/levels.test.ts` menjamin: permainan baik menang, level 1–3 memaafkan satu gerbang salah, selalu salah =
-  kalah, dan diam di tempat menang dari paling banyak satu posisi. Ubah angka level → jalankan tes ini.
-- **Boss** (`systems/BossSystem.ts`, angka di `enemies.json`): jalan berhenti, boss menyerbu lalu mendekat pelan,
-  −5 prajurit tiap 1,5 detik; level 10 *enrage* di HP < 30%. Mati → sisa zombie ikut mati, bintang & koin, fase `Win`.
+  `tests/level/levels.test.ts` menjamin: permainan baik menang **tetapi tidak mudah** (boss bertahan > 10 detik dan
+  sempat memukul), level 1–3: satu gerbang salah tetap sampai ke boss dengan ≥ 3 prajurit, selalu salah = kalah, dan
+  diam di tempat menang dari paling banyak satu posisi. Ubah angka level → jalankan tes ini.
+- **Rebalance Des 2026 (user: "damage awal terlalu besar, player OP dari awal")**: sebelumnya bot tidak pernah
+  kehilangan prajurit dan musuh mati di jarak maksimum (~22 m). Pistol 10 → 7, SMG 8 → 6 damage, HP barrel ×0,72,
+  gerbang merugikan di level 1–3 diperhalus. `toughness` tiap horde mengikuti DPS pasukan saat horde itu tiba,
+  dikalikan satu faktor per level yang dicari bot supaya musuh mati rata-rata ±15–20 m dan level tetap lolos tes.
+- **Boss** (`systems/BossSystem.ts`, angka di `enemies.json`): jalan berhenti, boss menyerbu lalu mendekat (1,6 m/detik)
+  dan memukul tiap 1,5 detik; level 10 *enrage* di HP < 30%. **Boss berganti tiap 2 level** (`enemies.bosses`,
+  `bossIndexForLevel`): Pocong Raksasa (L1–2, −2/pukulan), Kuntilanak Raksasa (L3–4, −3), Tuyul Raksasa (L5–6, −4),
+  Banaspati Raksasa (L7–8, −5), Genderuwo Raksasa (L9–10, −6) = model hantu yang sama diperbesar (`render/BossView.ts`).
+  Mati → sisa hantu ikut mati, bintang & koin, fase `Win`.
 - URL: tanpa parameter → menu utama. `?level=N` melewati menu langsung ke level N (untuk tes, tanpa cek unlock),
   `?sandbox` = spawn acak tanpa akhir (`tuning.sandbox`).
 - **Meta & save (M6):** `src/App.ts` memegang loop luar (menu → level → hasil → menu) dan semua layar HTML di `ui/`.
@@ -97,33 +109,41 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   angka/detik). Kilatan moncong senjata di `SquadView.updateFlashes` (dibaca dari `game.cooldowns`, tanpa event).
   Shake (berbasis trauma, `logic/feel.ts`) dan slow-motion 0,3 detik saat boss mati ada di `GameView`; shake
   dikecilkan bila `prefers-reduced-motion`. Kilat putih kena tembak 0,05 detik.
-- **Audio (M7):** semua suara disintesis Web Audio di `audio/AudioManager.ts` (tanpa file audio → tanpa urusan lisensi);
-  mulai setelah ketukan/tombol pertama. Maks 8 suara tembakan bersamaan (`VoiceLimiter`). Tembakan dibaca dari
+- **Audio (M7):** suara tembakan = **MP3 milik user** di `src/assets/sfx/{pistol,smg,rifle,shotgun,minigun}.mp3`
+  (lisensinya tanggung jawab user), dipotong & dinormalisasi saat dimuat (`SAMPLES` di `audio/AudioManager.ts`; synth
+  dipakai sampai file selesai dimuat). Suara lain tetap disintesis Web Audio. Mulai setelah ketukan/tombol pertama.
+  Hujan **tanpa suara rintik** (keputusan user); hanya guntur. Maks 8 suara tembakan bersamaan (`VoiceLimiter`). Tembakan dibaca dari
   `state.shots` (terlalu banyak untuk event queue). Musik = dua loop bernuansa gamelan (`audio/music.ts`).
   `audio/Feedback.ts` mengubah event jadi suara + getar, dan **harus jalan sebelum `GameView.render`** (yang
   menghapus event). Event `GatePassed.a` = +1 menguntungkan / −1 merugikan.
 - **Arah visual (identitas sendiri, jangan kembali ke tampilan iklan referensi):** jalan layang beton di atas kampung
   terendam saat sore, penjaga bercaping (tier toska → kuning → ungu), drum desa, gerobak karung, barikade karung
-  pasir, boss Buto Rawa. Semua warna di `render/palette.ts`.
+  pasir, hantu nusantara (pocong putih, kuntilanak berambut hitam, genderuwo gelap, tuyul, banaspati api).
+  Semua warna di `render/palette.ts`.
 - **Grafis:** bayangan matahari sungguhan (PCF soft, shadow map 2048, 1024 di HP; zombie tidak memberi bayangan di HP),
-  ACES tone mapping, langit shader + bukit & awan jauh, air beriak di vertex shader, aspal bertekstur canvas yang
+  ACES tone mapping, langit shader + bukit & awan jauh, air banjir realistis (`createWater` di `render/environment.ts`:
+  shader fragmen di bidang datar — gelombang & riak di world space, Fresnel ke pantulan langit, jalur kilau matahari,
+  bayangan jalan layang, cincin rintik saat hujan), aspal bertekstur canvas yang
   teksturnya digeser mengikuti jalan. Karakter dibuat dari kapsul/elipsoid/lathe (`render/geometry.ts`) dengan kaki
   instanced terpisah yang melangkah. Proporsi realistis (±1,8 m), penjaga dalam pose membidik. Anggaran: penjaga
-  ±1000 segitiga, zombie ±650; cek `?debug` saat menambah detail.
+  ±1000 segitiga, hantu ±700; cek `?debug` saat menambah detail.
 - Material karakter/props/boss = `MeshStandardMaterial` + environment map yang dipasang **per material**
   (`GameView.applyEnvironmentLight`); jangan pakai `scene.environment` karena jalan Lambert ikut pucat.
   Cahaya berpendar (kilatan, kepala tracer, percikan, kilat benturan, bola api) lewat `render/GlowSprites.ts`
   (billboard aditif, tanpa post-processing supaya ringan di HP). Angka damage pada target yang sama digabung.
 - **Sinematik & cuaca:** matahari sore rendah di **depan-kiri** (pasukan dan zombie tersorot dari belakang, bayangan
   panjang ke arah kamera) + cahaya isi biru dari belakang kamera, vignette CSS di `#ui-root::before`.
-  `render/Weather.ts` (murni kosmetik, tidak menyentuh simulasi): debu melayang, dan tiap run 20% peluang hujan
-  (tidak pernah dua run berturut-turut; mulai detik 12–35, lama 28–45 detik). Hujan **bertahap** (keputusan user:
-  jangan instan): mendung ±14 detik, gerimis mulai di 35% lalu deras, reda ±18 detik (rintik berhenti dulu, cahaya
-  sore kembali terakhir), aspal mengering perlahan. Efek: cahaya gelap, kabut rapat, lampu menyala, percikan, petir
+  `render/Weather.ts` (murni kosmetik, tidak menyentuh simulasi): debu melayang; **langit jadi malam saat boss battle**
+  (keputusan user: mulai di 95% progres, ±3,5 detik; langit ungu-hitam, bulan merah darah di posisi matahari, cahaya bulan
+  dingin, lampu jalan menyala, kembali sore ±5 detik setelah boss); dan hujan sebagai **event acak 15% per run** (kapan
+  saja, mulai detik 10–45, lama 25–40 detik, tidak pernah dua run berturut-turut). Hujan **bertahap** (jangan instan):
+  mendung ±10 detik, gerimis mulai di 30% lalu deras, reda ±18 detik (rintik berhenti dulu, cahaya kembali terakhir),
+  aspal mengering perlahan. `Environment.setMood(wet, flash, night)` mencampur sore/malam × kering/hujan. Efek: cahaya gelap, kabut rapat, lampu menyala, percikan, petir
   hanya saat deras, suara hujan & guntur. `Environment.setMood(wet, flash)` mengatur semua lerp-nya.
   Debug GUI: World → rain (random/on/off).
-- Peluru **tidak homing** (`homingDegPerSec` 0, keputusan user): prajurit membidik ke posisi target saat peluru tiba
-  (lead) dengan sebaran ±1,5°, lalu peluru terbang lurus dari ujung laras. Ekor tracer dipotong sejauh jarak tempuh
+- Tembakan **hampir lurus, 10% homing** (keputusan user): bidikan hanya berbelok `aimAssist` 0,1 dari lurus ke depan
+  menuju titik temu dengan target (lead), sebaran ±1,5°, lalu peluru berbelok sangat pelan (`homingDegPerSec` 9 = 10%
+  dari 90 awal). Posisi pasukan menentukan apa yang kena. Peluru keluar dari ujung laras. Ekor tracer dipotong sejauh jarak tempuh
   (`Bullets.age`) supaya tidak menjorok ke belakang penembak.
 - Referensi visual dari user (screenshot iklan Last Z) hanya dipakai untuk **tingkat kualitas**, bukan untuk ditiru:
   jangan pakai seragam biru berompi, tong kayu berkartu senjata, potret rekrutan, atau jembatan di atas laut.

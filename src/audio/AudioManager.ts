@@ -1,3 +1,8 @@
+import minigunUrl from '../assets/sfx/minigun.mp3?url';
+import pistolUrl from '../assets/sfx/pistol.mp3?url';
+import rifleUrl from '../assets/sfx/rifle.mp3?url';
+import shotgunUrl from '../assets/sfx/shotgun.mp3?url';
+import smgUrl from '../assets/sfx/smg.mp3?url';
 import type { WeaponId } from '../data';
 import { RateLimiter, VoiceLimiter } from '../logic/feel';
 import { LEVEL_TRACK, MENU_TRACK, degreeFrequency, type Track } from './music';
@@ -13,6 +18,27 @@ interface ShotSound {
   body: number;
 }
 
+/**
+ * Recorded gunshots supplied by the project owner (src/assets/sfx). Each file is
+ * cut to its blast: `offset` skips leading silence, `length` drops the long
+ * tail (with a short fade), so rapid fire stays punchy.
+ */
+interface ShotSample {
+  url: string;
+  offset: number;
+  length: number;
+  gain: number;
+}
+
+const SAMPLES: Record<WeaponId, ShotSample> = {
+  pistol: { url: pistolUrl, offset: 0.15, length: 0.42, gain: 0.55 },
+  smg: { url: smgUrl, offset: 0, length: 0.2, gain: 0.45 },
+  rifle: { url: rifleUrl, offset: 0.02, length: 0.38, gain: 0.5 },
+  shotgun: { url: shotgunUrl, offset: 0.02, length: 0.6, gain: 0.6 },
+  minigun: { url: minigunUrl, offset: 0, length: 0.2, gain: 0.4 },
+};
+
+/** Synth fallback while the samples load (or if they fail to decode). */
 const SHOTS: Record<WeaponId, ShotSound> = {
   pistol: { band: 1800, length: 0.08, gain: 0.35, body: 220 },
   smg: { band: 2600, length: 0.05, gain: 0.25, body: 300 },
@@ -58,7 +84,7 @@ export class AudioManager {
   private track: MusicTrack = null;
   private trackStart = 0;
   private nextStep = 0;
-  private rainGain: GainNode | null = null;
+  private readonly samples: Partial<Record<WeaponId, { buffer: AudioBuffer; norm: number }>> = {};
 
   constructor() {
     const unlock = (): void => this.unlock();
@@ -106,29 +132,6 @@ export class AudioManager {
     }
   }
 
-  /** Rain hiss loudness 0..1 (eased by the weather). */
-  setRain(amount: number): void {
-    const ctx = this.ctx;
-    if (!ctx || !this.sfxBus || !this.noise) return;
-    if (!this.rainGain) {
-      if (amount <= 0.01) return;
-      const src = ctx.createBufferSource();
-      src.buffer = this.noise;
-      src.loop = true;
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = 900;
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 7000;
-      this.rainGain = ctx.createGain();
-      this.rainGain.gain.value = 0;
-      src.connect(hp).connect(lp).connect(this.rainGain).connect(this.sfxBus);
-      src.start();
-    }
-    this.rainGain.gain.setTargetAtTime(amount * 0.28, ctx.currentTime, 0.3);
-  }
-
   /** Rolling thunder: low filtered noise with a slow swell. */
   thunder(): void {
     const ctx = this.ready();
@@ -155,6 +158,11 @@ export class AudioManager {
   shot(weapon: WeaponId): void {
     const ctx = this.ready();
     if (!ctx) return;
+    const sample = this.samples[weapon];
+    if (sample) {
+      this.playSample(ctx, weapon, sample.buffer, sample.norm);
+      return;
+    }
     const s = SHOTS[weapon];
     if (!this.shotVoices.tryStart(ctx.currentTime, s.length)) return;
     const t = ctx.currentTime;
@@ -215,6 +223,46 @@ export class AudioManager {
 
   // --- internals -----------------------------------------------------------
 
+  private playSample(ctx: AudioContext, weapon: WeaponId, buffer: AudioBuffer, norm: number): void {
+    const cfg = SAMPLES[weapon];
+    const rate = 0.94 + Math.random() * 0.12; // a little variety between shots
+    const length = Math.min(cfg.length, buffer.duration - cfg.offset) / rate;
+    if (length <= 0 || !this.shotVoices.tryStart(ctx.currentTime, length) || !this.sfxBus) return;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.value = rate;
+    const gain = ctx.createGain();
+    const peak = cfg.gain * norm;
+    gain.gain.setValueAtTime(peak, t);
+    gain.gain.setValueAtTime(peak, t + Math.max(0, length - 0.05));
+    gain.gain.linearRampToValueAtTime(0.0001, t + length);
+    src.connect(gain).connect(this.sfxBus);
+    src.start(t, cfg.offset);
+    src.stop(t + length + 0.01);
+  }
+
+  /** Fetches and decodes the gunshot files; until then the synth shots play. */
+  private loadSamples(ctx: AudioContext): void {
+    for (const weapon of Object.keys(SAMPLES) as WeaponId[]) {
+      fetch(SAMPLES[weapon].url)
+        .then((r) => r.arrayBuffer())
+        .then((data) => ctx.decodeAudioData(data))
+        .then((buffer) => {
+          // Normalize: the files were recorded at very different levels.
+          let max = 0;
+          for (let c = 0; c < buffer.numberOfChannels; c++) {
+            const d = buffer.getChannelData(c);
+            for (let i = 0; i < d.length; i++) max = Math.max(max, Math.abs(d[i] ?? 0));
+          }
+          this.samples[weapon] = { buffer, norm: max > 0 ? 1 / max : 1 };
+        })
+        .catch(() => {
+          /* keep the synth fallback */
+        });
+    }
+  }
+
   private unlock(): void {
     if (this.ctx) {
       if (this.ctx.state === 'suspended' && !document.hidden) void this.ctx.resume();
@@ -234,6 +282,7 @@ export class AudioManager {
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     this.noise = noise;
     this.ctx = ctx;
+    this.loadSamples(ctx);
     this.applyVolumes();
     const track = this.track;
     this.track = null;

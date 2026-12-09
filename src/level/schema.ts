@@ -15,7 +15,7 @@ const reward = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('power'), op: z.enum(['dmg', 'rate']), value: z.number().positive() }),
 ]);
 
-const enemy = z.enum(['walker', 'runner', 'brute']);
+const enemy = z.enum(['pocong', 'kuntilanak', 'genderuwo', 'tuyul', 'banaspati']);
 const hp = z.number().positive();
 const at = { z: z.number().nonnegative() };
 

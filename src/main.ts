@@ -57,7 +57,7 @@ function frame(now: number): void {
   for (let i = 0; i < ticks; i++) game.tick(loop.step);
   app.feel();
   view.render(game, loop.alpha, realDt);
-  app.weather(view.weather.rain, view.weather.consumeThunder());
+  app.weather(view.weather.consumeThunder());
   app.update(realDt);
   debug?.frame(realDt);
 

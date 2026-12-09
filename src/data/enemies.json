@@ -1,13 +1,22 @@
 {
   "hpScalePerLevel": 0.15,
   "boss": {
-    "radius": 1.5, "speed": 0.8, "hitDamage": 5, "hitInterval": 1.5, "coin": 100,
+    "radius": 1.5, "speed": 1.6, "hitInterval": 1.5, "coin": 100,
     "spawnZ": -50, "holdZ": -15, "entranceSpeed": 14,
     "enrageBelow": 0.3, "enrageFactor": 2
   },
+  "bosses": [
+    { "id": "pocong",     "name": "Pocong Raksasa",     "hitDamage": 2 },
+    { "id": "kuntilanak", "name": "Kuntilanak Raksasa", "hitDamage": 3 },
+    { "id": "tuyul",      "name": "Tuyul Raksasa",      "hitDamage": 4 },
+    { "id": "banaspati",  "name": "Banaspati Raksasa",  "hitDamage": 5 },
+    { "id": "genderuwo",  "name": "Genderuwo Raksasa",  "hitDamage": 6 }
+  ],
   "types": {
-    "walker": { "hp": 20,  "speed": 1.5, "contactDamage": 1, "coin": 1,   "radius": 0.35, "seekSpeed": 0.6, "knockbackImmune": false },
-    "runner": { "hp": 12,  "speed": 4,   "contactDamage": 1, "coin": 1,   "radius": 0.32, "seekSpeed": 1.2, "knockbackImmune": false },
-    "brute":  { "hp": 200, "speed": 1,   "contactDamage": 3, "coin": 10,  "radius": 0.65, "seekSpeed": 0.3, "knockbackImmune": true }
+    "pocong":     { "hp": 20,  "speed": 1.5, "contactDamage": 1, "coin": 1,  "radius": 0.35, "seekSpeed": 0.6, "knockbackImmune": false },
+    "kuntilanak": { "hp": 12,  "speed": 4,   "contactDamage": 1, "coin": 1,  "radius": 0.32, "seekSpeed": 1.2, "knockbackImmune": false },
+    "genderuwo":  { "hp": 200, "speed": 1,   "contactDamage": 3, "coin": 10, "radius": 0.65, "seekSpeed": 0.3, "knockbackImmune": true },
+    "tuyul":      { "hp": 7,   "speed": 5,   "contactDamage": 1, "coin": 1,  "radius": 0.26, "seekSpeed": 1.6, "knockbackImmune": false },
+    "banaspati":  { "hp": 40,  "speed": 2.5, "contactDamage": 2, "coin": 3,  "radius": 0.42, "seekSpeed": 0.9, "knockbackImmune": false }
   }
 }

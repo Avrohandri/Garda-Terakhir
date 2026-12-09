@@ -9,7 +9,8 @@ import { visibleSoldierCount } from '../logic/formation';
 import { BossBar } from '../ui/BossBar';
 import { SquadLabel } from '../ui/SquadLabel';
 import { BarrelView } from './BarrelView';
-import { BOSS_HEIGHT, BossView } from './BossView';
+import { BossView } from './BossView';
+import { ENEMY_KINDS } from '../entities/Zombies';
 import { BulletView } from './BulletView';
 import { Effects } from './Effects';
 import { Environment } from './environment';
@@ -49,7 +50,7 @@ export class GameView {
 
   readonly effects = new Effects();
   readonly weather: Weather;
-  private readonly boss = new BossView();
+  private readonly boss = new BossView(ENEMY_KINDS);
   private readonly shake = createShake();
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private slowmo = 0;
@@ -153,8 +154,8 @@ export class GameView {
     this.project(squadX, LABEL_HEIGHT, frontZ);
     this.label.update(this.labelPoint.x, this.labelPoint.y, state.squadCount, realDt);
     const boss = game.boss;
-    this.project(boss.x, BOSS_HEIGHT + 0.6, boss.z);
-    this.bossBar.update(boss, this.labelPoint.x, this.labelPoint.y);
+    this.project(boss.x, this.boss.height + 0.6, boss.z);
+    this.bossBar.update(boss, game.data.enemies.bosses[boss.kind]?.name ?? '', this.labelPoint.x, this.labelPoint.y);
   }
 
   /** World point → CSS pixels, left in `labelPoint`. */

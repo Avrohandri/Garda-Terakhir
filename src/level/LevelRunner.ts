@@ -59,7 +59,7 @@ export class LevelRunner {
         spawnSingleGate(game, z, x, s.gate);
         break;
       case 'horde':
-        spawnHorde(game, s.enemy, s.count, x, z, s.perRow, s.enemy === 'brute' ? 1.6 : 0.95, 0.25, s.toughness);
+        spawnHorde(game, s.enemy, s.count, x, z, s.perRow, s.enemy === 'genderuwo' ? 1.6 : 0.95, 0.25, s.toughness);
         break;
       case 'barrel':
         spawnBarrel(game, x, z, { kind: 'barrel', hp: s.hp, rewards: [s.reward] });

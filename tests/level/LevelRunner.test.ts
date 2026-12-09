@@ -8,7 +8,7 @@ const level = levelSchema.parse({
   scrollSpeed: 6,
   startSoldiers: 20,
   segments: [
-    { z: 120, type: 'horde', enemy: 'runner', count: 1, lane: 1, perRow: 1, toughness: 1000 },
+    { z: 120, type: 'horde', enemy: 'kuntilanak', count: 1, lane: 1, perRow: 1, toughness: 1000 },
     { z: 150, type: 'obstacle', lane: -1, hp: 1e6 },
     { z: 200, type: 'bossArena', hp: 1000, enrage: false },
   ],

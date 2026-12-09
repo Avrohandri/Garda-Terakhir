@@ -270,7 +270,7 @@ function createDetailGeometry(): THREE.BufferGeometry {
 function createLegGeometry(): THREE.BufferGeometry {
   return merge(
     [
-      paint(limb(v(0, -0.02, 0), v(0, -0.42, 0.02), 0.08), PALETTE.zombiePants),
+      paint(limb(v(0, -0.02, 0), v(0, -0.42, 0.02), 0.08), PALETTE.trousers),
       paint(limb(v(0, -0.44, 0.02), v(0, -0.76, 0), 0.065), PALETTE.wood),
       paint(blob(0.065, 0.04, 0.12, 0, -0.83, -0.04, 6), PALETTE.wood),
     ].map(flat),

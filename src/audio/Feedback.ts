@@ -67,9 +67,8 @@ export class Feedback {
     }
   }
 
-  /** Weather sounds from the (cosmetic) weather layer. */
-  weather(rain: number, thunder: boolean): void {
-    this.audio.setRain(rain);
+  /** Thunder from the (cosmetic) weather layer. The rain itself is silent (the user's choice). */
+  weather(thunder: boolean): void {
     if (thunder) this.audio.thunder();
   }
 

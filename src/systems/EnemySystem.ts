@@ -20,7 +20,7 @@ export function updateEnemies(game: Game, dt: number): void {
 
   for (let i = 0; i < zombies.highWater; i++) {
     if (zombies.alive[i] !== 1) continue;
-    const def = game.data.enemies.types[ENEMY_KINDS[zombies.kind[i] ?? 0] ?? 'walker'];
+    const def = game.data.enemies.types[ENEMY_KINDS[zombies.kind[i] ?? 0] ?? 'pocong'];
     const x = zombies.x[i] ?? 0;
     const z = zombies.z[i] ?? 0;
     zombies.prevX[i] = x;
@@ -78,7 +78,7 @@ export function resolveSquadContacts(game: Game): void {
     }
     if (!touching) continue;
 
-    const def = game.data.enemies.types[ENEMY_KINDS[zombies.kind[i] ?? 0] ?? 'walker'];
+    const def = game.data.enemies.types[ENEMY_KINDS[zombies.kind[i] ?? 0] ?? 'pocong'];
     const lost = Math.min(s.squadCount, def.contactDamage);
     s.squadCount -= lost;
     game.events.push(GameEvent.ZombieContact, zx, zz, lost);

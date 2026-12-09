@@ -1,4 +1,5 @@
 import { GameEvent } from '../core/EventQueue';
+import { bossIndexForLevel } from '../data';
 import type { Game } from '../core/Game';
 import { approach } from '../logic/movement';
 import { levelStars, starBonus } from '../logic/economy';
@@ -8,6 +9,7 @@ import { SOLDIER_RADIUS, visibleSoldierCount } from '../logic/formation';
 export function spawnBoss(game: Game, hp: number, canEnrage: boolean): void {
   const b = game.boss;
   b.active = true;
+  b.kind = bossIndexForLevel(game.state.level, game.data.enemies.bosses.length);
   b.gen++;
   b.x = b.prevX = 0;
   b.z = b.prevZ = game.data.enemies.boss.spawnZ;
@@ -67,7 +69,7 @@ export function updateBoss(game: Game, dt: number): void {
   if (b.attackTimer > 0) return;
   b.attackTimer += cfg.hitInterval;
   b.lastAttack = s.time;
-  const lost = Math.min(s.squadCount, cfg.hitDamage);
+  const lost = Math.min(s.squadCount, game.data.enemies.bosses[b.kind]?.hitDamage ?? 5);
   s.squadCount -= lost;
   game.events.push(GameEvent.BossAttack, b.x, b.z, lost);
 }

@@ -85,8 +85,8 @@ export class DebugOverlay {
     combat.add(game.state, 'dmgMult', 0, 5, 0.1).name('dmg ×').listen();
     combat.add(game.state, 'rateMult', 0.2, 5, 0.1).name('rate ×').listen();
     const actions = {
-      spawn50: () => spawnHorde(game, 'walker', 50, 0, -42, 5, 1.0),
-      spawn12: () => spawnHorde(game, 'walker', 12, game.tuning.world.lanes[0] ?? -3, -42, 4),
+      spawn50: () => spawnHorde(game, 'pocong', 50, 0, -42, 5, 1.0),
+      spawn12: () => spawnHorde(game, 'pocong', 12, game.tuning.world.lanes[0] ?? -3, -42, 4),
       restart: () => game.restart(),
       gatePair: () =>
         spawnGatePair(
@@ -119,8 +119,8 @@ export class DebugOverlay {
       gateSingle: () =>
         spawnSingleGate(game, -45, game.tuning.world.lanes[2] ?? 3, { kind: 'squad', op: 'add', value: -10 }),
     };
-    combat.add(actions, 'spawn50').name('spawn 50 Walkers (block)');
-    combat.add(actions, 'spawn12').name('spawn 12 Walkers (left)');
+    combat.add(actions, 'spawn50').name('spawn 50 Pocong (block)');
+    combat.add(actions, 'spawn12').name('spawn 12 Pocong (left)');
     combat.add(game.tuning.sandbox, 'enabled').name('random hordes');
     combat.add(game.tuning.sandbox, 'hordeInterval', 1, 15, 0.5).name('horde every (s)');
     combat.add(actions, 'restart').name('restart run');

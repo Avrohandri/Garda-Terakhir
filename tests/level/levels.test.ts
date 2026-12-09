@@ -34,13 +34,18 @@ describe('level data', () => {
 });
 
 describe('every level is winnable (PRD 5)', () => {
-  it.each(levels.map((l) => [l.id, l] as const))('level %i: a good run wins; levels 1–3 forgive any single wrong gate', (_id, level) => {
+  it.each(levels.map((l) => [l.id, l] as const))('level %i: a good run wins but is no walkover; in levels 1–3 a single wrong gate still reaches the boss', (_id, level) => {
     const good = playLevel(level);
     expect(good.won).toBe(true);
     expect(good.time).toBeLessThan(110);
+    // The user found the game too easy: the boss lasts long enough to land blows.
+    expect(good.bossTime).toBeGreaterThan(10);
+    expect(good.squad).toBeLessThan(good.arena?.squad ?? 0);
     if (level.id > 3) return;
     const pairs = level.segments.filter((s) => s.type === 'gatePair').length;
-    for (let i = 0; i < pairs; i++) expect(playLevel(level, { wrongPairs: [i] }), `wrong pair ${i}`).toMatchObject({ won: true });
+    for (let i = 0; i < pairs; i++) {
+      expect(playLevel(level, { wrongPairs: [i] }).arena?.squad ?? 0, `wrong pair ${i}`).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it.each(levels.map((l) => [l.id, l] as const))('level %i: always picking the worse gate loses', (_id, level) => {

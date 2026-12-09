@@ -145,7 +145,7 @@ describe('M4: targeting barrels vs zombies', () => {
   it('soldiers shoot the nearest target, barrel or zombie', () => {
     const game = setup(10);
     spawnBarrel(game, 0, -10, { kind: 'barrel', hp: 30, rewards: [{ type: 'soldiers', value: 3 }] });
-    spawnEnemy(game, 'walker', 0, -20);
+    spawnEnemy(game, 'pocong', 0, -20);
     run(game, 2.5);
     expect(game.state.barrelsDestroyed).toBe(1);
     expect(game.state.kills).toBe(1);

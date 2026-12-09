@@ -17,21 +17,28 @@ const FALL_SPEED = 24;
 const WIND = -3;
 
 /**
- * Chance that a run gets a shower, and its timing (seconds of run time). A run
- * right after a rainy one stays dry, so showers stay a rare event.
+ * A shower is a rare random event (the user's choice): 15% of the runs, never
+ * two runs in a row, starting and lasting a random time (seconds of run time).
  */
-const RAIN_CHANCE = 0.2;
-const RAIN_START = [12, 35] as const;
-const RAIN_LENGTH = [28, 45] as const;
+const RAIN_CHANCE = 0.15;
+const RAIN_START = [10, 45] as const;
+const RAIN_LENGTH = [25, 40] as const;
+/**
+ * The sky turns to night for the boss fight (the user's choice): darkness
+ * starts on the last stretch of road and fades back after the fight.
+ */
+const NIGHT_FROM_PROGRESS = 0.95;
+const NIGHT_FALL_SECONDS = 3.5;
+const NIGHT_LIFT_SECONDS = 5;
 /**
  * A shower is one progress value p: clouds gather (light dims, fog closes in)
- * over ~14 s, the first drops start at p = 0.35 and build to a downpour at
+ * over ~10 s, the first drops start at p = 0.3 and build to a downpour at
  * p = 1; clearing runs backward over ~18 s, so the drops stop first and the
  * golden light returns last.
  */
-const BUILD_SECONDS = 14;
+const BUILD_SECONDS = 10;
 const CLEAR_SECONDS = 18;
-const DRIZZLE_FROM = 0.35;
+const DRIZZLE_FROM = 0.3;
 /** Wet asphalt dries slowly after the rain stops (per second). */
 const DRY_RATE = 0.04;
 
@@ -45,13 +52,13 @@ const WET_ASPHALT = new THREE.Color(0x707884);
 
 /**
  * Purely cosmetic weather (never touches the simulation): golden-hour dust
- * motes, and a random rain shower per level with darker light, closer fog,
- * wet asphalt, splashes and lightning. `rain` and thunder are read by the
- * audio layer.
+ * motes, a rare random rain shower (darker light, closer fog, wet asphalt,
+ * splashes, lightning), and night falling over the boss fight. Thunder is read
+ * by the audio layer; the rain itself is silent.
  */
 export class Weather {
   readonly root = new THREE.Group();
-  /** Rain intensity 0..1 (drops and rain sound). */
+  /** Rain intensity 0..1 (drops). */
   rain = 0;
   /** Shower progress 0..1 (see BUILD_SECONDS). */
   private progress = 0;
@@ -66,7 +73,9 @@ export class Weather {
   private thunderPending = false;
   private forced: boolean | null = null;
 
-  // Current level's shower plan.
+  /** Boss-fight night 0..1. */
+  private night = 0;
+  // Current run's shower plan.
   private lastRunTime = Infinity;
   private planStart = Infinity;
   private planEnd = Infinity;
@@ -135,8 +144,11 @@ export class Weather {
   update(game: Game, dt: number): void {
     this.clock += dt;
     this.plan(game);
+    const phase = game.phase.state;
     const run = game.state.time;
     const raining = this.forced ?? (run >= this.planStart && run < this.planEnd);
+    const nightfall = phase === 'BossFight' || (phase === 'Playing' && game.progress >= NIGHT_FROM_PROGRESS);
+    this.night = Math.min(1, Math.max(0, this.night + dt / (nightfall ? NIGHT_FALL_SECONDS : -NIGHT_LIFT_SECONDS)));
     const step = dt / (raining ? BUILD_SECONDS : CLEAR_SECONDS);
     this.progress = Math.min(1, Math.max(0, this.progress + (raining ? step : -step)));
     this.gloom = smoothstep(0, 1, this.progress);
@@ -144,9 +156,10 @@ export class Weather {
     this.wetness = Math.max(this.rain, this.wetness - DRY_RATE * dt);
 
     this.updateLightning(dt);
-    this.environment.setMood(this.gloom, this.flash);
+    const night = smoothstep(0, 1, this.night);
+    this.environment.setMood(this.gloom, this.flash, night);
     this.highway.roadMaterial.color.copy(DRY_ASPHALT).lerp(WET_ASPHALT, this.wetness * 0.8);
-    this.highway.setLampGlow(0.45 + this.gloom * 0.55);
+    this.highway.setLampGlow(0.45 + Math.max(this.gloom, night) * 0.55);
 
     const scroll = game.state.paused ? 0 : game.scrollSpeed * dt;
     this.updateDrops(dt, scroll);
@@ -161,13 +174,9 @@ export class Weather {
     this.lastRunTime = t;
     if (!restarted) return;
     const inLevel = game.runner !== null && game.phase.state !== 'Menu';
-    if (!inLevel || this.lastRunRainy || Math.random() > RAIN_CHANCE) {
-      this.lastRunRainy = false;
-      this.planStart = this.planEnd = Infinity;
-      return;
-    }
-    this.lastRunRainy = true;
-    this.planStart = RAIN_START[0] + Math.random() * (RAIN_START[1] - RAIN_START[0]);
+    const rainy = inLevel && !this.lastRunRainy && Math.random() < RAIN_CHANCE;
+    this.lastRunRainy = rainy;
+    this.planStart = rainy ? RAIN_START[0] + Math.random() * (RAIN_START[1] - RAIN_START[0]) : Infinity;
     this.planEnd = this.planStart + RAIN_LENGTH[0] + Math.random() * (RAIN_LENGTH[1] - RAIN_LENGTH[0]);
   }
 
@@ -234,7 +243,7 @@ export class Weather {
 
   /** Dust motes drifting in the low sunlight; they fade out when it rains. */
   private updateMotes(dt: number, scroll: number): void {
-    const strength = 1 - this.rain;
+    const strength = (1 - this.rain) * (1 - this.night);
     this.motes.begin();
     if (strength > 0.02) {
       for (let i = 0; i < MOTES; i++) {

@@ -4,20 +4,20 @@
   "startSoldiers": 1,
   "segments": [
     {"z": 25, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 5}, "right": {"kind": "squad", "op": "add", "value": 3}},
-    {"z": 50, "type": "horde", "enemy": "walker", "count": 10, "lane": 0, "perRow": 4, "toughness": 0.55},
-    {"z": 80, "type": "barrel", "lane": -1, "hp": 120, "reward": {"type": "weapon", "id": "smg"}},
-    {"z": 80, "type": "barrel", "lane": 1, "hp": 150, "reward": {"type": "soldiers", "value": 5}},
+    {"z": 50, "type": "horde", "enemy": "pocong", "count": 10, "lane": 0, "perRow": 4, "toughness": 0.46},
+    {"z": 80, "type": "barrel", "lane": -1, "hp": 90, "reward": {"type": "weapon", "id": "smg"}},
+    {"z": 80, "type": "barrel", "lane": 1, "hp": 110, "reward": {"type": "soldiers", "value": 5}},
     {"z": 110, "type": "gatePair", "left": {"kind": "squad", "op": "mul", "value": 2}, "right": {"kind": "squad", "op": "add", "value": 4}},
-    {"z": 140, "type": "horde", "enemy": "brute", "count": 2, "lane": 0, "perRow": 2, "toughness": 2.38},
+    {"z": 140, "type": "horde", "enemy": "genderuwo", "count": 2, "lane": 0, "perRow": 2, "toughness": 3.64},
     {"z": 170, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": -8}, "right": {"kind": "squad", "op": "add", "value": 6}},
-    {"z": 200, "type": "horde", "enemy": "walker", "count": 35, "lane": -1, "perRow": 4, "toughness": 1.83},
-    {"z": 235, "type": "barrel", "lane": 1, "hp": 500, "reward": {"type": "weapon", "id": "rifle"}},
+    {"z": 200, "type": "horde", "enemy": "tuyul", "count": 35, "lane": -1, "perRow": 4, "toughness": 4.64},
+    {"z": 235, "type": "barrel", "lane": 1, "hp": 360, "reward": {"type": "weapon", "id": "rifle"}},
     {"z": 260, "type": "gatePair", "left": {"kind": "squad", "op": "add", "value": 10}, "right": {"kind": "squad", "op": "div", "value": 2}},
-    {"z": 290, "type": "horde", "enemy": "brute", "count": 3, "lane": 0, "perRow": 3, "toughness": 2.73},
-    {"z": 320, "type": "horde", "enemy": "walker", "count": 40, "lane": 0, "perRow": 6, "toughness": 2.36},
-    {"z": 350, "type": "barrel", "lane": 0, "hp": 600, "reward": {"type": "soldiers", "value": 8}},
+    {"z": 290, "type": "horde", "enemy": "genderuwo", "count": 3, "lane": 0, "perRow": 3, "toughness": 12.59},
+    {"z": 320, "type": "horde", "enemy": "pocong", "count": 40, "lane": 0, "perRow": 6, "toughness": 10.6},
+    {"z": 350, "type": "barrel", "lane": 0, "hp": 430, "reward": {"type": "soldiers", "value": 8}},
     {"z": 375, "type": "gatePair", "left": {"kind": "squad", "op": "mul", "value": 2}, "right": {"kind": "squad", "op": "add", "value": 12}},
-    {"z": 400, "type": "horde", "enemy": "walker", "count": 40, "lane": 1, "perRow": 4, "toughness": 7.38},
-    {"z": 450, "type": "bossArena", "hp": 35100, "enrage": false}
+    {"z": 400, "type": "horde", "enemy": "kuntilanak", "count": 40, "lane": 1, "perRow": 4, "toughness": 26.5},
+    {"z": 450, "type": "bossArena", "hp": 43900, "enrage": false}
   ]
 }

@@ -9,7 +9,7 @@ import { TargetKind } from './TargetingSystem';
 const DEG = Math.PI / 180;
 
 /**
- * Moves bullets (homing only if tuning.combat.homingDegPerSec > 0; it is 0: bullets fly straight),
+ * Moves bullets (gentle homing at tuning.combat.homingDegPerSec, 9°/s: shots stay almost straight),
  * and resolves hits with a swept segment test against zombies (via the grid)
  * and barrels. Gates are ignored: bullets fly straight through them.
  * Bound visitor + scratch fields: no allocation per bullet.
@@ -181,7 +181,7 @@ export class ProjectileSystem {
   private damageZombie(j: number, damage: number, knockback: number): void {
     const game = this.game;
     const zombies = game.zombies;
-    const kind = ENEMY_KINDS[zombies.kind[j] ?? 0] ?? 'walker';
+    const kind = ENEMY_KINDS[zombies.kind[j] ?? 0] ?? 'pocong';
     const def = game.data.enemies.types[kind];
     const hp = (zombies.hp[j] ?? 0) - damage;
     zombies.hp[j] = hp;

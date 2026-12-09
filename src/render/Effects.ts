@@ -5,6 +5,8 @@ import type { BarrelKind } from '../data';
 import { RateLimiter, writeDigits } from '../logic/feel';
 import { GlowSprites } from './GlowSprites';
 import { PALETTE } from './palette';
+import { GHOST_COLORS } from './ghosts';
+import { ENEMY_KINDS } from '../entities/Zombies';
 
 const PARTICLES = 600;
 /** Glowing sparks and short impact flashes (unlit, additive). */
@@ -21,8 +23,6 @@ const BARREL_COLORS: Record<BarrelKind, readonly number[]> = {
   stack: [PALETTE.wood, PALETTE.woodLight, PALETTE.sack],
   barricade: [PALETTE.sandbag, PALETTE.sackDark, PALETTE.bamboo],
 };
-const ZOMBIE_COLORS = [PALETTE.zombieSkin, PALETTE.zombieShirt, PALETTE.zombiePants];
-const OGRE_COLORS = [PALETTE.ogreSkin, PALETTE.ogreMoss, PALETTE.ogreBelly, 0xffd23a];
 const DUST = [0xcbb99f, 0xa89780, 0xe0d2bb];
 
 /**
@@ -158,7 +158,7 @@ export class Effects {
           break;
         }
         case GameEvent.ZombieKilled:
-          this.burst(x, 0.9, z, 4, ZOMBIE_COLORS, 3, 0.12, 0.5);
+          this.burst(x, 0.9, z, 4, GHOST_COLORS[ENEMY_KINDS[a] ?? 'pocong'], 3, 0.12, 0.5);
           this.coin(x, z);
           break;
         case GameEvent.ZombieContact:
@@ -191,7 +191,7 @@ export class Effects {
           this.burst(x, 0.2, z + 1.8, 18, DUST, 5, 0.25, 0.7);
           break;
         case GameEvent.BossKilled:
-          this.burst(x, 2.5, z, 70, OGRE_COLORS, 9, 0.3, 1.4);
+          this.burst(x, 2.5, z, 70, GHOST_COLORS[game.data.enemies.bosses[game.boss.kind]?.id ?? 'genderuwo'], 9, 0.3, 1.4);
           for (let i = 0; i < 40; i++) this.sparkBurst(x, 2.5, z, 11, 0xffd27a);
           break;
       }
