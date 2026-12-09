@@ -16,10 +16,29 @@ const RAIN_FAR = -50;
 const FALL_SPEED = 24;
 const WIND = -3;
 
-/** Chance that a level gets a shower, and its timing (seconds of run time). */
-const RAIN_CHANCE = 0.4;
-const RAIN_START = [6, 30] as const;
-const RAIN_LENGTH = [22, 45] as const;
+/**
+ * Chance that a run gets a shower, and its timing (seconds of run time). A run
+ * right after a rainy one stays dry, so showers stay a rare event.
+ */
+const RAIN_CHANCE = 0.2;
+const RAIN_START = [12, 35] as const;
+const RAIN_LENGTH = [28, 45] as const;
+/**
+ * A shower is one progress value p: clouds gather (light dims, fog closes in)
+ * over ~14 s, the first drops start at p = 0.35 and build to a downpour at
+ * p = 1; clearing runs backward over ~18 s, so the drops stop first and the
+ * golden light returns last.
+ */
+const BUILD_SECONDS = 14;
+const CLEAR_SECONDS = 18;
+const DRIZZLE_FROM = 0.35;
+/** Wet asphalt dries slowly after the rain stops (per second). */
+const DRY_RATE = 0.04;
+
+const smoothstep = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
 const DRY_ASPHALT = new THREE.Color(0xffffff);
 const WET_ASPHALT = new THREE.Color(0x707884);
@@ -32,9 +51,15 @@ const WET_ASPHALT = new THREE.Color(0x707884);
  */
 export class Weather {
   readonly root = new THREE.Group();
-  /** 0..1, eased. */
+  /** Rain intensity 0..1 (drops and rain sound). */
   rain = 0;
-  private target = 0;
+  /** Shower progress 0..1 (see BUILD_SECONDS). */
+  private progress = 0;
+  /** Sky darkness 0..1 (leads the drops). */
+  private gloom = 0;
+  /** Asphalt wetness 0..1 (lags behind: dries slowly). */
+  private wetness = 0;
+  private lastRunRainy = false;
   private flash = 0;
   private nextBolt = 0;
   private thunderAt = -1;
@@ -112,15 +137,16 @@ export class Weather {
     this.plan(game);
     const run = game.state.time;
     const raining = this.forced ?? (run >= this.planStart && run < this.planEnd);
-    this.target = raining ? 1 : 0;
-    // Showers roll in over ~4 s and clear over ~6 s.
-    const rate = this.target > this.rain ? 0.25 : 0.17;
-    this.rain += Math.sign(this.target - this.rain) * Math.min(Math.abs(this.target - this.rain), rate * dt);
+    const step = dt / (raining ? BUILD_SECONDS : CLEAR_SECONDS);
+    this.progress = Math.min(1, Math.max(0, this.progress + (raining ? step : -step)));
+    this.gloom = smoothstep(0, 1, this.progress);
+    this.rain = smoothstep(DRIZZLE_FROM, 1, this.progress);
+    this.wetness = Math.max(this.rain, this.wetness - DRY_RATE * dt);
 
     this.updateLightning(dt);
-    this.environment.setMood(this.rain, this.flash);
-    this.highway.roadMaterial.color.copy(DRY_ASPHALT).lerp(WET_ASPHALT, this.rain * 0.8);
-    this.highway.setLampGlow(0.45 + this.rain * 0.55);
+    this.environment.setMood(this.gloom, this.flash);
+    this.highway.roadMaterial.color.copy(DRY_ASPHALT).lerp(WET_ASPHALT, this.wetness * 0.8);
+    this.highway.setLampGlow(0.45 + this.gloom * 0.55);
 
     const scroll = game.state.paused ? 0 : game.scrollSpeed * dt;
     this.updateDrops(dt, scroll);
@@ -135,23 +161,26 @@ export class Weather {
     this.lastRunTime = t;
     if (!restarted) return;
     const inLevel = game.runner !== null && game.phase.state !== 'Menu';
-    if (!inLevel || Math.random() > RAIN_CHANCE) {
+    if (!inLevel || this.lastRunRainy || Math.random() > RAIN_CHANCE) {
+      this.lastRunRainy = false;
       this.planStart = this.planEnd = Infinity;
       return;
     }
+    this.lastRunRainy = true;
     this.planStart = RAIN_START[0] + Math.random() * (RAIN_START[1] - RAIN_START[0]);
     this.planEnd = this.planStart + RAIN_LENGTH[0] + Math.random() * (RAIN_LENGTH[1] - RAIN_LENGTH[0]);
   }
 
   private updateLightning(dt: number): void {
     this.flash = Math.max(0, this.flash - dt * 6);
-    if (this.rain < 0.7) {
-      this.nextBolt = this.clock + 3;
+    // Lightning only in the heart of the downpour, and not right away.
+    if (this.rain < 0.85) {
+      this.nextBolt = this.clock + 4 + Math.random() * 4;
       return;
     }
     if (this.clock < this.nextBolt) return;
-    this.flash = 1;
-    this.nextBolt = this.clock + 6 + Math.random() * 9;
+    this.flash = 0.8 + Math.random() * 0.2;
+    this.nextBolt = this.clock + 10 + Math.random() * 12;
     this.thunderAt = this.clock + 0.3 + Math.random() * 1.2;
     this.thunderPending = true;
   }
@@ -159,7 +188,7 @@ export class Weather {
   private updateDrops(dt: number, scroll: number): void {
     const visible = this.rain > 0.02;
     this.drops.visible = visible;
-    this.dropMaterial.opacity = 0.55 * this.rain;
+    this.dropMaterial.opacity = 0.2 + 0.4 * this.rain; // a light drizzle stays visible
     if (!visible) return;
     // Thin out the drawn drops while the shower builds or clears.
     const count = Math.floor(DROPS * this.rain);

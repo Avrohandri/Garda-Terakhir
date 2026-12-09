@@ -116,9 +116,11 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   (billboard aditif, tanpa post-processing supaya ringan di HP). Angka damage pada target yang sama digabung.
 - **Sinematik & cuaca:** matahari sore rendah di **depan-kiri** (pasukan dan zombie tersorot dari belakang, bayangan
   panjang ke arah kamera) + cahaya isi biru dari belakang kamera, vignette CSS di `#ui-root::before`.
-  `render/Weather.ts` (murni kosmetik, tidak menyentuh simulasi): debu melayang, dan tiap level 40% peluang hujan
-  (mulai 6–30 detik, 22–45 detik) yang menggelapkan cahaya, merapatkan kabut, membasahi aspal, menyalakan lampu,
-  plus percikan, petir, suara hujan & guntur. `Environment.setMood(wet, flash)` mengatur semua lerp-nya.
+  `render/Weather.ts` (murni kosmetik, tidak menyentuh simulasi): debu melayang, dan tiap run 20% peluang hujan
+  (tidak pernah dua run berturut-turut; mulai detik 12–35, lama 28–45 detik). Hujan **bertahap** (keputusan user:
+  jangan instan): mendung ±14 detik, gerimis mulai di 35% lalu deras, reda ±18 detik (rintik berhenti dulu, cahaya
+  sore kembali terakhir), aspal mengering perlahan. Efek: cahaya gelap, kabut rapat, lampu menyala, percikan, petir
+  hanya saat deras, suara hujan & guntur. `Environment.setMood(wet, flash)` mengatur semua lerp-nya.
   Debug GUI: World → rain (random/on/off).
 - Peluru **tidak homing** (`homingDegPerSec` 0, keputusan user): prajurit membidik ke posisi target saat peluru tiba
   (lead) dengan sebaran ±1,5°, lalu peluru terbang lurus dari ujung laras. Ekor tracer dipotong sejauh jarak tempuh
