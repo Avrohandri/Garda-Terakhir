@@ -22,6 +22,7 @@ mengerjakan milestone. Semua angka di PRD adalah titik awal tuning.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run check` | typecheck + lint + test — **wajib lolos sebelum milestone dianggap selesai** |
 | `npm run build` | Build produksi ke `dist/` |
+| `npx vercel deploy --prod --yes` | Deploy web ke https://garda-terakhir.vercel.app (proyek Vercel `garda-terakhir`, akun avrohandri; konfigurasi `vercel.json`) |
 | `npm run android:sync` | Build + salin ke proyek Android (`android/`, Capacitor) |
 | `npm run android:apk` | Sync + `gradlew assembleDebug` → `android/app/build/outputs/apk/debug/app-debug.apk` (butuh JDK 21 + Android SDK) |
 | `npm run android:open` | Buka proyek Android di Android Studio |

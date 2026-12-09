@@ -7,3 +7,4 @@ coverage
 # Capacitor native projects (M8)
 android/app/build
 ios/App/build
+.vercel
