@@ -74,7 +74,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   (rintangan, 0 hadiah). Hadiah `{type: 'weapon', id} | {type: 'soldiers', value} | {type: 'power',
   op: 'dmg'|'rate', value}` (`logic/rewards.ts`). Senjata tidak pernah turun tier: hadiah senjata
   yang tidak lebih kuat → +10% damage. Barrel utuh yang menabrak pasukan → pecah tanpa hadiah, N −2.
-  Skin pasukan ikut tier senjata (toska → kuning → ungu). Target = zombie, barrel, atau boss terdekat.
+  Warna baju sorjan pasukan ikut tier senjata (toska → kuning → ungu). Target = zombie, barrel, atau boss terdekat.
 - Event simulasi dibaca semua view lalu dihapus sekali oleh `GameView.render` (`game.events.clear()`).
 - **Level** (`data/levels/level_XX.json`, skema zod di `level/schema.ts`): daftar segmen terurut `z`, diakhiri satu
   `bossArena`. `LevelRunner` memunculkan zombie lebih lambat dari objek diam supaya semua tiba di pasukan tepat di `z`.
@@ -117,7 +117,10 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   `audio/Feedback.ts` mengubah event jadi suara + getar, dan **harus jalan sebelum `GameView.render`** (yang
   menghapus event). Event `GatePassed.a` = +1 menguntungkan / −1 merugikan.
 - **Arah visual (identitas sendiri, jangan kembali ke tampilan iklan referensi):** jalan layang beton di atas kampung
-  terendam saat sore, penjaga bercaping (tier toska → kuning → ungu), drum desa, gerobak karung, barikade karung
+  terendam saat sore, **penjaga kampung Jawa** (keputusan user: corak Indonesia) — blangkon batik dengan mondolan,
+  baju sorjan lurik berwarna tier (toska → kuning → ungu), stagen + timang, kain samping batik parang, celana komprang
+  hitam, selop, keris terselip di punggung. Corak lurik & batik digambar prosedural di shader (`render/batik.ts`,
+  atribut `motif` per vertex, tanpa tekstur/UV). drum desa, gerobak karung, barikade karung
   pasir, hantu nusantara (pocong putih, kuntilanak berambut hitam, genderuwo gelap, tuyul, banaspati api).
   Semua warna di `render/palette.ts`.
 - **Grafis:** bayangan matahari sungguhan (PCF soft, shadow map 2048, 1024 di HP; zombie tidak memberi bayangan di HP),
@@ -126,7 +129,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   bayangan jalan layang, cincin rintik saat hujan), aspal bertekstur canvas yang
   teksturnya digeser mengikuti jalan. Karakter dibuat dari kapsul/elipsoid/lathe (`render/geometry.ts`) dengan kaki
   instanced terpisah yang melangkah. Proporsi realistis (±1,8 m), penjaga dalam pose membidik. Anggaran: penjaga
-  ±1000 segitiga, hantu ±700; cek `?debug` saat menambah detail.
+  ±1200 segitiga, hantu ±700; cek `?debug` saat menambah detail.
 - Material karakter/props/boss = `MeshStandardMaterial` + environment map yang dipasang **per material**
   (`GameView.applyEnvironmentLight`); jangan pakai `scene.environment` karena jalan Lambert ikut pucat.
   Cahaya berpendar (kilatan, kepala tracer, percikan, kilat benturan, bola api) lewat `render/GlowSprites.ts`
@@ -196,7 +199,7 @@ tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
 
 ## Git & GitHub
 
-- Remote: `origin` = https://github.com/Avrohandri/garda-terakhir (private), branch `main`.
+- Remote: `origin` = https://github.com/Avrohandri/Garda-Terakhir (private), branch `main`.
 - Commit + push setiap milestone selesai agar progres tercatat.
 - **Jangan tambahkan baris `Co-Authored-By` (atau atribusi Claude lain) di pesan commit.** Hanya
   pemilik repo yang boleh tampil sebagai kontributor.

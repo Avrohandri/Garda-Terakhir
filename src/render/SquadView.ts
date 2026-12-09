@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { WorldState } from '../core/Game';
 import { visibleSoldierCount, type FormationSlot } from '../logic/formation';
 import { blob, boxAt, flat, lathe, limb, merge, paint } from './geometry';
+import { MOTIF_NONE, MOTIF_PARANG, motif, withBatik, withLurik } from './batik';
 import { GlowSprites } from './GlowSprites';
 import { PALETTE } from './palette';
 
@@ -24,14 +25,14 @@ const enum Phase {
 const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
 
 /**
- * Village guards: tunic + conical hat tinted by weapon tier, painted details
- * (face, arms, gun, bedroll), and swinging legs. Four InstancedMeshes (+ muzzle
+ * Javanese village guards: lurik sorjan tinted by weapon tier, batik blangkon
+ * and hip cloth, keris, rifle, and swinging legs in komprang trousers. Four InstancedMeshes (+ muzzle
  * flashes) whatever the squad size. New soldiers pop in; lost ones tip over
  * and are left behind. Purely visual: reads WorldState, never writes it.
  */
 export class SquadView {
   readonly root = new THREE.Group();
-  /** Tunic and hat color = weapon tier (PRD 4.1). */
+  /** Sorjan color = weapon tier (PRD 4.1). */
   readonly uniformMaterial: THREE.MeshStandardMaterial;
   private readonly glow: GlowSprites;
 
@@ -58,8 +59,8 @@ export class SquadView {
 
   constructor(private readonly maxVisible: number) {
     this.root.name = 'squad';
-    this.uniformMaterial = new THREE.MeshStandardMaterial({ color: PALETTE.tierTeal, roughness: 0.72 });
-    const painted = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.05 });
+    this.uniformMaterial = withLurik(new THREE.MeshStandardMaterial({ color: PALETTE.tierTeal, roughness: 0.8 }));
+    const painted = withBatik(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.05 }), PALETTE.batikCream);
     this.glow = new GlowSprites(maxVisible);
     this.root.add(this.glow.mesh);
 
@@ -221,58 +222,75 @@ export class SquadView {
   }
 }
 
-/** Realistic proportions (~1.8 m): tunic and conical caping are tinted by the tier color. */
+/**
+ * Baju sorjan (the Javanese shirt with a slanted front), tinted by the tier
+ * color and striped like lurik by the material: body and both sleeves of the
+ * aiming arms. Realistic proportions (~1.8 m).
+ */
 function createUniformGeometry(): THREE.BufferGeometry {
-  const tunic = lathe(
-    [[0, 0.78], [0.25, 0.78], [0.23, 0.9], [0.2, 1.05], [0.22, 1.25], [0.24, 1.36], [0.2, 1.43], [0.08, 1.46], [0, 1.46]],
+  const body = lathe(
+    [[0, 0.86], [0.24, 0.86], [0.22, 0.98], [0.2, 1.08], [0.22, 1.25], [0.24, 1.36], [0.2, 1.43], [0.08, 1.46], [0, 1.46]],
     10,
   );
-  const hat = lathe([[0, 1.66], [0.31, 1.66], [0.3, 1.68], [0.17, 1.77], [0.05, 1.86], [0, 1.88]], 12);
-  return merge([flat(tunic), flat(hat)]);
+  // Sleeves to the wrist: right hand on the grip, left hand forward under the barrel.
+  const sleeves = [
+    limb(v(0.2, 1.38, 0.02), v(0.13, 1.27, -0.2), 0.058),
+    limb(v(-0.2, 1.38, 0.02), v(-0.06, 1.27, -0.3), 0.058),
+    limb(v(-0.06, 1.27, -0.3), v(0.02, 1.27, -0.44), 0.05),
+  ];
+  return merge([body, ...sleeves].map(flat));
 }
 
+/** Painted part without a cloth motif. */
+const plain = (g: THREE.BufferGeometry, hex: number): THREE.BufferGeometry => motif(paint(g, hex), MOTIF_NONE);
+/** Painted part in batik parang (soga brown base, cream motif from the material). */
+const batik = (g: THREE.BufferGeometry): THREE.BufferGeometry => motif(paint(g, PALETTE.batikSoga), MOTIF_PARANG);
+
 /**
- * Head, aiming arms, rifle, woven vest straps, pouches, bedroll and hat rim,
- * colored per vertex so they share one draw call. Pose: rifle shouldered,
- * both hands on it, pointing down the road (−Z).
+ * Head in a batik blangkon, sorjan collar and slanted front, stagen sash with
+ * a gold timang buckle, kain samping (batik hip cloth), a keris tucked in at
+ * the back, hands and rifle, colored per vertex so they share one draw call.
+ * Pose: rifle shouldered, both hands on it, pointing down the road (−Z).
  */
 function createDetailGeometry(): THREE.BufferGeometry {
   const parts = [
-    paint(blob(0.11, 0.125, 0.115, 0, 1.56, -0.02), PALETTE.skin),
-    paint(boxAt(0.08, 0.08, 0.09, 0, 1.47, 0), PALETTE.skin), // neck
-    // Arms: right hand on the grip, left hand forward under the barrel.
-    paint(limb(v(0.2, 1.38, 0.02), v(0.13, 1.27, -0.2), 0.055), PALETTE.straw),
-    paint(limb(v(-0.2, 1.38, 0.02), v(-0.06, 1.27, -0.3), 0.055), PALETTE.straw),
-    paint(limb(v(-0.06, 1.27, -0.3), v(0.04, 1.27, -0.5), 0.045), PALETTE.skin),
-    paint(blob(0.045, 0.045, 0.05, 0.11, 1.26, -0.24, 6), PALETTE.skin),
-    paint(blob(0.045, 0.045, 0.05, 0.05, 1.26, -0.52, 6), PALETTE.skin),
+    plain(blob(0.11, 0.125, 0.115, 0, 1.56, -0.02, 8), PALETTE.skin),
+    plain(boxAt(0.08, 0.08, 0.09, 0, 1.47, 0), PALETTE.skin), // neck
+    // Blangkon: a close-fitting batik cap with the mondolan knob at the back.
+    batik(lathe([[0.122, 1.56], [0.126, 1.6], [0.118, 1.64], [0.08, 1.67], [0, 1.68]], 9)),
+    batik(blob(0.075, 0.07, 0.06, 0, 1.56, 0.12, 6)), // mondolan
+    // Sorjan: standing collar and the slanted front edge with small buttons.
+    plain(lathe([[0.07, 1.43], [0.075, 1.48], [0.065, 1.5]], 8), PALETTE.sash),
+    plain(boxAt(0.035, 0.42, 0.02, 0.06, 1.2, -0.215), PALETTE.sash),
+    // Kain samping: batik wrapped over the hips, a pleated fold (wiru) down the front.
+    batik(lathe([[0.3, 0.6], [0.27, 0.72], [0.245, 0.86], [0.235, 0.94]], 10)),
+    batik(boxAt(0.1, 0.32, 0.02, -0.05, 0.76, -0.27)),
+    // Stagen sash and timang buckle.
+    plain(lathe([[0.24, 0.92], [0.247, 0.97], [0.235, 1.01]], 10), PALETTE.sash),
+    plain(boxAt(0.09, 0.06, 0.03, 0, 0.965, -0.245), PALETTE.timang),
+    // Keris tucked into the sash at the back, hilt up to the right.
+    plain(blob(0.1, 0.028, 0.03, 0.07, 1.02, 0.255, 6), PALETTE.kerisWood), // warangka: boat-shaped sheath top
+    plain(limb(v(0.06, 1.0, 0.255), v(0.12, 0.66, 0.29), 0.02, 4), PALETTE.kerisWood), // gandar
+    plain(boxAt(0.035, 0.018, 0.035, 0.05, 1.055, 0.25), PALETTE.timang), // mendak ring
+    plain(limb(v(0.05, 1.06, 0.25), v(0.035, 1.13, 0.235), 0.02, 4), PALETTE.sash), // hulu, leaning forward
+    // Hands.
+    plain(blob(0.045, 0.045, 0.05, 0.11, 1.26, -0.24, 5), PALETTE.skin),
+    plain(blob(0.045, 0.045, 0.05, 0.04, 1.26, -0.5, 5), PALETTE.skin),
     // Rifle: stock at the shoulder, body, barrel.
-    paint(boxAt(0.06, 0.1, 0.24, 0.1, 1.3, -0.04), PALETTE.wood),
-    paint(boxAt(0.07, 0.09, 0.42, 0.08, 1.31, -0.36), PALETTE.gunMetal),
-    paint(boxAt(0.03, 0.03, 0.28, 0.07, 1.31, -0.71), PALETTE.gunMetal),
-    paint(boxAt(0.04, 0.1, 0.06, 0.08, 1.22, -0.3), PALETTE.gunMetal), // magazine
-    // Woven vest straps and belt pouches.
-    paint(boxAt(0.06, 0.5, 0.02, -0.1, 1.2, -0.22), PALETTE.wood),
-    paint(boxAt(0.06, 0.5, 0.02, 0.1, 1.2, -0.22), PALETTE.wood),
-    paint(lathe([[0, 0.92], [0.235, 0.92], [0.235, 0.98], [0, 0.98]], 10), PALETTE.wood),
-    paint(boxAt(0.1, 0.09, 0.07, -0.14, 0.94, -0.21), PALETTE.woodLight),
-    paint(boxAt(0.1, 0.09, 0.07, 0.14, 0.94, -0.21), PALETTE.woodLight),
-    paint(lathe([[0, 1.655], [0.32, 1.655], [0.32, 1.67], [0, 1.67]], 12), PALETTE.straw), // hat rim
+    plain(boxAt(0.06, 0.1, 0.24, 0.1, 1.3, -0.04), PALETTE.wood),
+    plain(boxAt(0.07, 0.09, 0.42, 0.08, 1.31, -0.36), PALETTE.gunMetal),
+    plain(boxAt(0.03, 0.03, 0.28, 0.07, 1.31, -0.71), PALETTE.gunMetal),
+    plain(boxAt(0.04, 0.1, 0.06, 0.08, 1.22, -0.3), PALETTE.gunMetal), // magazine
   ];
-  const bedroll = new THREE.CylinderGeometry(0.08, 0.08, 0.42, 7);
-  bedroll.rotateZ(Math.PI / 2);
-  bedroll.translate(0, 1.33, 0.22);
-  parts.push(paint(bedroll, PALETTE.straw));
   return merge(parts.map(flat));
 }
 
-/** One leg hanging from the hip at the origin: trousers, shin wrap and a sandal. */
+/** One leg hanging from the hip at the origin: loose black komprang trousers and a selop sandal. */
 function createLegGeometry(): THREE.BufferGeometry {
   return merge(
     [
-      paint(limb(v(0, -0.02, 0), v(0, -0.42, 0.02), 0.08), PALETTE.trousers),
-      paint(limb(v(0, -0.44, 0.02), v(0, -0.76, 0), 0.065), PALETTE.wood),
-      paint(blob(0.065, 0.04, 0.12, 0, -0.83, -0.04, 6), PALETTE.wood),
+      plain(limb(v(0, -0.02, 0), v(0, -0.74, 0.01), 0.08, 6), PALETTE.trousers),
+      plain(blob(0.065, 0.03, 0.12, 0, -0.82, -0.04, 5), PALETTE.sandal),
     ].map(flat),
   );
 }

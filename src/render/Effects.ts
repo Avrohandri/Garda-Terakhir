@@ -162,7 +162,7 @@ export class Effects {
           this.coin(x, z);
           break;
         case GameEvent.ZombieContact:
-          this.burst(x, 0.8, z, 6, [PALETTE.tierTeal, PALETTE.straw], 3.5, 0.1, 0.45);
+          this.burst(x, 0.8, z, 6, [PALETTE.tierTeal, PALETTE.batikSoga, PALETTE.batikCream], 3.5, 0.1, 0.45);
           break;
         case GameEvent.GatePassed: {
           const colors = a < 0 ? [PALETTE.gateRed, PALETTE.gateRedDark, 0xffffff] : [PALETTE.gateBlue, PALETTE.gateBlueDark, 0xffffff];
