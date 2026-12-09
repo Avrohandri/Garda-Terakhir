@@ -1,7 +1,7 @@
 import { GameEvent } from '../core/EventQueue';
 import type { Game } from '../core/Game';
 import type { Gate } from '../entities/Gates';
-import { applyPowerGate, applySquadGate, type GateSpec } from '../logic/gateMath';
+import { applyPowerGate, applySquadGate, isHarmful, type GateSpec } from '../logic/gateMath';
 
 /** Spawns a left/right gate pair spanning the whole road. Returns [left, right] slots. */
 export function spawnGatePair(game: Game, z: number, left: GateSpec, right: GateSpec): [number, number] {
@@ -63,7 +63,6 @@ function isInside(g: Gate, x: number): boolean {
 
 function passGate(game: Game, i: number, g: Gate): void {
   const s = game.state;
-  const before = s.squadCount;
   if (g.kind === 'squad') {
     s.squadCount = applySquadGate(s.squadCount, g.op, g.value, game.tuning.squad.maxSoldiers);
   } else {
@@ -71,7 +70,7 @@ function passGate(game: Game, i: number, g: Gate): void {
   }
   g.active = false;
   g.exit = 1;
-  game.events.push(GameEvent.GatePassed, (g.x0 + g.x1) / 2, 0, s.squadCount - before);
+  game.events.push(GameEvent.GatePassed, (g.x0 + g.x1) / 2, 0, isHarmful(g) ? -1 : 1);
   s.gatesPassed++;
 
   const p = g.partner >= 0 ? game.gates.list[g.partner] : undefined;

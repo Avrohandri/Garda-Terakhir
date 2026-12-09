@@ -1,0 +1,85 @@
+import { GameEvent } from '../core/EventQueue';
+import type { Game } from '../core/Game';
+import type { SaveData } from '../save/SaveData';
+import type { AudioManager } from './AudioManager';
+
+/** At most this many gunshot attempts per frame (the voice limiter caps what is heard). */
+const SHOTS_PER_FRAME = 3;
+
+/**
+ * Turns simulation events into sound and device vibration (PRD 6). Must run
+ * after the ticks and before `GameView.render`, which clears the events.
+ */
+export class Feedback {
+  private lastShots = 0;
+  private bossWasActive = false;
+  private lastVibrate = 0;
+
+  constructor(
+    private readonly audio: AudioManager,
+    private readonly settings: SaveData['settings'],
+  ) {}
+
+  update(game: Game): void {
+    const s = game.state;
+    const phase = game.phase.state;
+    this.audio.setEnabled(this.settings.sound, this.settings.music);
+    this.audio.setTrack(phase === 'Menu' ? 'menu' : phase === 'Playing' || phase === 'BossFight' ? 'level' : null);
+    this.audio.update();
+
+    // Gunshots come from the shot counter: there are far too many for the event queue.
+    const fired = s.shots - this.lastShots;
+    this.lastShots = s.shots;
+    if (fired > 0 && !s.paused) for (let i = 0; i < Math.min(fired, SHOTS_PER_FRAME); i++) this.audio.shot(s.weaponId);
+
+    if (game.boss.active && !this.bossWasActive) this.audio.play('bossRoar');
+    this.bossWasActive = game.boss.active;
+
+    const e = game.events;
+    for (let k = 0; k < e.length; k++) {
+      switch (e.type[k]) {
+        case GameEvent.BulletHit:
+          this.audio.play('hit');
+          break;
+        case GameEvent.ZombieKilled:
+          this.audio.play('zombieDie');
+          break;
+        case GameEvent.ZombieContact:
+        case GameEvent.BarrelCrashed:
+          this.audio.play('hurt');
+          this.vibrate(30);
+          break;
+        case GameEvent.GatePassed:
+          this.audio.play((e.a[k] ?? 0) < 0 ? 'gateBad' : 'gateGood');
+          if ((e.a[k] ?? 0) < 0) this.vibrate(40);
+          break;
+        case GameEvent.BarrelDestroyed:
+          this.audio.play('barrelBreak');
+          break;
+        case GameEvent.RewardGiven:
+          this.audio.play('reward');
+          break;
+        case GameEvent.BossAttack:
+          this.audio.play('bossHit');
+          this.vibrate(70);
+          break;
+      }
+    }
+  }
+
+  /** Jingles and the win buzz, called once when a run ends. */
+  runEnded(won: boolean): void {
+    this.audio.play(won ? 'win' : 'lose');
+    if (won) this.vibrate([80, 60, 160], true);
+  }
+
+  private vibrate(pattern: number | number[], force = false): void {
+    if (!this.settings.vibration || typeof navigator.vibrate !== 'function') return;
+    // Browsers refuse (and log an error) until the player has tapped the page.
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    const now = performance.now();
+    if (!force && now - this.lastVibrate < 150) return;
+    this.lastVibrate = now;
+    navigator.vibrate(pattern);
+  }
+}

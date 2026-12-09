@@ -92,8 +92,16 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   atau kalah**; keluar lewat menu jeda = koin run itu hangus. Upgrade (`logic/upgrades.ts`, angka di `data/meta.json`):
   biaya `round(50 × 1,35^lvl)`, maks lvl 20, diterapkan lewat `game.bonus` saat run dimulai. Level dikalibrasi tanpa
   upgrade, jadi upgrade murni mempermudah.
-- Jeda: tombol di HUD, Esc/P, dan otomatis saat tab/app disembunyikan. Pengaturan suara/musik/getar sudah disimpan;
-  pemakaiannya menyusul di M7.
+- Jeda: tombol di HUD, Esc/P, dan otomatis saat tab/app disembunyikan.
+- **Game feel (M7):** `render/Effects.ts` = partikel + koin + angka damage (2 draw call, pool tetap, dibatasi 40
+  angka/detik). Kilatan moncong senjata di `SquadView.updateFlashes` (dibaca dari `game.cooldowns`, tanpa event).
+  Shake (berbasis trauma, `logic/feel.ts`) dan slow-motion 0,3 detik saat boss mati ada di `GameView`; shake
+  dikecilkan bila `prefers-reduced-motion`. Kilat putih kena tembak 0,05 detik.
+- **Audio (M7):** semua suara disintesis Web Audio di `audio/AudioManager.ts` (tanpa file audio → tanpa urusan lisensi);
+  mulai setelah ketukan/tombol pertama. Maks 8 suara tembakan bersamaan (`VoiceLimiter`). Tembakan dibaca dari
+  `state.shots` (terlalu banyak untuk event queue). Musik = dua loop bernuansa gamelan (`audio/music.ts`).
+  `audio/Feedback.ts` mengubah event jadi suara + getar, dan **harus jalan sebelum `GameView.render`** (yang
+  menghapus event). Event `GatePassed.a` = +1 menguntungkan / −1 merugikan.
 - **Arah visual (identitas sendiri, jangan kembali ke tampilan iklan referensi):** jalan layang beton di atas kampung
   terendam saat sore, penjaga bercaping (tier toska → kuning → ungu), drum desa, gerobak karung, barikade karung
   pasir, boss Buto Rawa. Semua warna di `render/palette.ts`.
@@ -116,7 +124,7 @@ src/
   level/         LevelRunner, skema & pemuat level
   render/        scene, environment, highway, BossView, instancing, asset loader
   ui/            Hud, BossBar, MainMenu, Upgrade/Settings/Pause/ResultScreen, debug overlay (HTML/CSS overlay di atas canvas)
-  audio/         AudioManager
+  audio/         AudioManager (synth + musik), Feedback (event → suara & getar)
   data/          tuning.json, weapons.json, enemies.json, levels/
   save/          SaveData (skema + aturan), SaveManager (localStorage)
 tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
@@ -141,8 +149,8 @@ tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
 | M4 | Barrel & senjata: 5 senjata, 3 jenis barrel, Reward Stack, skin per tier | ✅ selesai |
 | M5 | Level & boss: LevelRunner + JSON level 1–10, boss arena, menang/kalah | ✅ selesai |
 | M6 | UI, meta, save | ✅ selesai |
-| M7 | Game feel & audio | ⏳ berikutnya |
-| M8 | Performa & build mobile | — |
+| M7 | Game feel & audio | ✅ selesai |
+| M8 | Performa & build mobile | ⏳ berikutnya |
 
 ## Git & GitHub
 

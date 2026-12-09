@@ -3,7 +3,7 @@ import type { Game } from '../core/Game';
 import { boxAt, merge, paint, strut } from './geometry';
 import { PALETTE } from './palette';
 
-const HIT_FLASH = 0.06;
+const HIT_FLASH = 0.05;
 const ATTACK_TIME = 0.45;
 const DEATH_TIME = 1.1;
 export const BOSS_HEIGHT = 5;

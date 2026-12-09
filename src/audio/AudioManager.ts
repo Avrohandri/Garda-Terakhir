@@ -1,0 +1,292 @@
+import type { WeaponId } from '../data';
+import { RateLimiter, VoiceLimiter } from '../logic/feel';
+import { LEVEL_TRACK, MENU_TRACK, degreeFrequency, type Track } from './music';
+
+/** PRD 6: at most 8 gunshots at once. */
+export const MAX_SHOT_VOICES = 8;
+
+interface ShotSound {
+  /** Noise band center (Hz), length (s), loudness, and an optional low "body" tone. */
+  band: number;
+  length: number;
+  gain: number;
+  body: number;
+}
+
+const SHOTS: Record<WeaponId, ShotSound> = {
+  pistol: { band: 1800, length: 0.08, gain: 0.35, body: 220 },
+  smg: { band: 2600, length: 0.05, gain: 0.25, body: 300 },
+  rifle: { band: 1400, length: 0.1, gain: 0.35, body: 150 },
+  shotgun: { band: 700, length: 0.2, gain: 0.55, body: 90 },
+  minigun: { band: 3200, length: 0.04, gain: 0.2, body: 0 },
+};
+
+export type Sfx =
+  | 'hit'
+  | 'zombieDie'
+  | 'gateGood'
+  | 'gateBad'
+  | 'barrelBreak'
+  | 'reward'
+  | 'hurt'
+  | 'bossRoar'
+  | 'bossHit'
+  | 'win'
+  | 'lose'
+  | 'click';
+
+export type MusicTrack = 'menu' | 'level' | null;
+
+/**
+ * All sound is synthesized with Web Audio (no audio files, so nothing to
+ * license). The context starts on the first tap/key press, as browsers require.
+ */
+export class AudioManager {
+  private ctx: AudioContext | null = null;
+  private sfxBus: GainNode | null = null;
+  private musicBus: GainNode | null = null;
+  private noise: AudioBuffer | null = null;
+  private readonly shotVoices = new VoiceLimiter(MAX_SHOT_VOICES);
+  private readonly limits: Partial<Record<Sfx, RateLimiter>> = {
+    hit: new RateLimiter(18, 4),
+    zombieDie: new RateLimiter(12, 4),
+    hurt: new RateLimiter(6, 2),
+    reward: new RateLimiter(6, 3),
+  };
+  private sound = true;
+  private music = true;
+  private track: MusicTrack = null;
+  private trackStart = 0;
+  private nextStep = 0;
+
+  constructor() {
+    const unlock = (): void => this.unlock();
+    window.addEventListener('pointerdown', unlock, { capture: true });
+    window.addEventListener('keydown', unlock, { capture: true });
+    document.addEventListener('visibilitychange', () => {
+      if (!this.ctx) return;
+      if (document.hidden) void this.ctx.suspend();
+      else void this.ctx.resume();
+    });
+  }
+
+  get started(): boolean {
+    return this.ctx !== null;
+  }
+
+  setEnabled(sound: boolean, music: boolean): void {
+    if (sound === this.sound && music === this.music) return;
+    this.sound = sound;
+    this.music = music;
+    this.applyVolumes();
+  }
+
+  setTrack(track: MusicTrack): void {
+    if (track === this.track) return;
+    this.track = track;
+    if (!this.ctx) return;
+    this.trackStart = this.ctx.currentTime + 0.1;
+    this.nextStep = 0;
+  }
+
+  /** Schedules the music a little ahead; call every frame. */
+  update(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.track || !this.music) return;
+    const t = this.track === 'menu' ? MENU_TRACK : LEVEL_TRACK;
+    const step = 60 / t.bpm / 4;
+    // After a stall (tab hidden), skip ahead instead of playing a pile of notes.
+    if (this.trackStart + this.nextStep * step < ctx.currentTime - 0.2) {
+      this.nextStep = Math.ceil((ctx.currentTime - this.trackStart) / step);
+    }
+    while (this.trackStart + this.nextStep * step < ctx.currentTime + 0.25) {
+      this.playStep(t, this.nextStep % t.steps, this.trackStart + this.nextStep * step, step);
+      this.nextStep++;
+    }
+  }
+
+  /** One gunshot, unless 8 are already sounding. */
+  shot(weapon: WeaponId): void {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const s = SHOTS[weapon];
+    if (!this.shotVoices.tryStart(ctx.currentTime, s.length)) return;
+    const t = ctx.currentTime;
+    const detune = 0.9 + Math.random() * 0.2;
+    this.noiseBurst(t, s.length, s.band * detune, 1.2, s.gain);
+    if (s.body) this.tone('square', s.body * detune, s.body * 0.5, t, s.length, s.gain * 0.35);
+  }
+
+  play(name: Sfx): void {
+    const ctx = this.ready();
+    if (!ctx) return;
+    const limit = this.limits[name];
+    if (limit && !limit.take(ctx.currentTime)) return;
+    const t = ctx.currentTime;
+    switch (name) {
+      case 'hit':
+        this.noiseBurst(t, 0.03, 900, 2, 0.12);
+        break;
+      case 'zombieDie':
+        this.tone('sine', 180, 55, t, 0.16, 0.35);
+        this.noiseBurst(t, 0.08, 400, 1, 0.15);
+        break;
+      case 'gateGood':
+        [0, 2, 4, 5].forEach((d, i) => this.tone('triangle', degreeFrequency(392, d), 0, t + i * 0.06, 0.18, 0.3));
+        break;
+      case 'gateBad':
+        [3, 1, -1].forEach((d, i) => this.tone('sawtooth', degreeFrequency(220, d), 0, t + i * 0.08, 0.2, 0.18));
+        break;
+      case 'barrelBreak':
+        this.noiseBurst(t, 0.35, 500, 0.7, 0.5);
+        this.tone('sine', 120, 40, t, 0.25, 0.5);
+        break;
+      case 'reward':
+        this.bell(degreeFrequency(784, 0), t, 0.5, 0.25);
+        this.bell(degreeFrequency(784, 2), t + 0.07, 0.5, 0.2);
+        break;
+      case 'hurt':
+        this.tone('square', 140, 90, t, 0.12, 0.2);
+        break;
+      case 'bossRoar':
+        this.roar(t);
+        break;
+      case 'bossHit':
+        this.tone('sine', 90, 30, t, 0.4, 0.8);
+        this.noiseBurst(t, 0.3, 250, 0.8, 0.5);
+        break;
+      case 'win':
+        [0, 2, 4, 5, 7].forEach((d, i) => this.bell(degreeFrequency(523, d), t + i * 0.12, 0.7, 0.3));
+        break;
+      case 'lose':
+        [4, 3, 1, 0].forEach((d, i) => this.tone('triangle', degreeFrequency(262, d), 0, t + i * 0.18, 0.35, 0.3));
+        break;
+      case 'click':
+        this.tone('triangle', 880, 0, t, 0.05, 0.15);
+        break;
+    }
+  }
+
+  // --- internals -----------------------------------------------------------
+
+  private unlock(): void {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended' && !document.hidden) void this.ctx.resume();
+      return;
+    }
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    const ctx = new Ctor();
+    const comp = ctx.createDynamicsCompressor();
+    comp.connect(ctx.destination);
+    this.sfxBus = ctx.createGain();
+    this.musicBus = ctx.createGain();
+    this.sfxBus.connect(comp);
+    this.musicBus.connect(comp);
+    const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    this.noise = noise;
+    this.ctx = ctx;
+    this.applyVolumes();
+    const track = this.track;
+    this.track = null;
+    this.setTrack(track);
+  }
+
+  private ready(): AudioContext | null {
+    return this.sound && this.ctx?.state === 'running' ? this.ctx : null;
+  }
+
+  private applyVolumes(): void {
+    if (!this.ctx || !this.sfxBus || !this.musicBus) return;
+    const t = this.ctx.currentTime;
+    this.sfxBus.gain.setTargetAtTime(this.sound ? 0.7 : 0, t, 0.05);
+    this.musicBus.gain.setTargetAtTime(this.music ? 0.32 : 0, t, 0.2);
+  }
+
+  private envelope(gain: GainNode, t: number, length: number, peak: number): void {
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak, t + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  }
+
+  private tone(type: OscillatorType, from: number, to: number, t: number, length: number, peak: number, bus = this.sfxBus): void {
+    const ctx = this.ctx;
+    if (!ctx || !bus) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, t);
+    if (to > 0) osc.frequency.exponentialRampToValueAtTime(to, t + length);
+    this.envelope(gain, t, length, peak);
+    osc.connect(gain).connect(bus);
+    osc.start(t);
+    osc.stop(t + length + 0.02);
+  }
+
+  private noiseBurst(t: number, length: number, band: number, q: number, peak: number, bus = this.sfxBus): void {
+    const ctx = this.ctx;
+    if (!ctx || !bus || !this.noise) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = band;
+    filter.Q.value = q;
+    const gain = ctx.createGain();
+    this.envelope(gain, t, length, peak);
+    src.connect(filter).connect(gain).connect(bus);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + length + 0.02);
+  }
+
+  /** Metallic two-partial strike (saron/bonang-like). */
+  private bell(freq: number, t: number, length: number, peak: number, bus = this.sfxBus): void {
+    this.tone('sine', freq, 0, t, length, peak, bus);
+    this.tone('sine', freq * 2.76, 0, t, length * 0.4, peak * 0.3, bus);
+  }
+
+  private roar(t: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxBus) return;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(70, t);
+    osc.frequency.linearRampToValueAtTime(110, t + 0.4);
+    osc.frequency.linearRampToValueAtTime(55, t + 1.3);
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 18;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 12;
+    lfo.connect(lfoGain).connect(osc.frequency);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 600;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.6, t + 0.15);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+    osc.connect(filter).connect(gain).connect(this.sfxBus);
+    osc.start(t);
+    lfo.start(t);
+    osc.stop(t + 1.45);
+    lfo.stop(t + 1.45);
+    this.noiseBurst(t, 1.2, 300, 0.6, 0.3);
+  }
+
+  private playStep(track: Track, i: number, t: number, step: number): void {
+    const bus = this.musicBus;
+    const m = track.melody[i] ?? -1;
+    if (m >= 0) this.bell(degreeFrequency(track.root * 2, m), t, step * 3, 0.16, bus);
+    const b = track.bass[i] ?? -1;
+    if (b >= 0) this.tone('triangle', degreeFrequency(track.root / 2, b), 0, t, step * 6, 0.3, bus);
+    const d = track.drum[i] ?? 0;
+    if (d === 1) this.tone('sine', 110, 50, t, 0.18, 0.5, bus);
+    else if (d === 2) this.noiseBurst(t, 0.06, 2400, 1.5, 0.12, bus);
+    if (track.gong.includes(i)) {
+      this.tone('sine', track.root / 4, 0, t, step * 14, 0.4, bus);
+      this.tone('sine', (track.root / 4) * 1.5, 0, t, step * 8, 0.12, bus);
+    }
+  }
+}

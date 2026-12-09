@@ -1,3 +1,5 @@
+import { AudioManager } from './audio/AudioManager';
+import { Feedback } from './audio/Feedback';
 import type { Game } from './core/Game';
 import type { LevelDef } from './level/schema';
 import { runBonus, type UpgradeId } from './logic/upgrades';
@@ -24,6 +26,7 @@ export class App {
   private readonly settings: SettingsScreen;
   private readonly pause: PauseScreen;
   private readonly result: ResultScreen;
+  private readonly feedback: Feedback;
 
   constructor(
     private readonly game: Game,
@@ -32,6 +35,7 @@ export class App {
     private readonly save: SaveManager,
   ) {
     const data = save.data;
+    this.feedback = new Feedback(new AudioManager(), data.settings);
     this.applyUpgrades();
     // Dragging on a button or panel must not steer the squad underneath.
     uiRoot.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -57,7 +61,9 @@ export class App {
     });
 
     game.phase.onChange((to) => {
-      if (to === 'Win' || to === 'Lose') this.bankRun(to === 'Win');
+      if (to !== 'Win' && to !== 'Lose') return;
+      this.bankRun(to === 'Win');
+      this.feedback.runEnded(to === 'Win');
     });
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Escape' || e.code === 'KeyP') this.setPaused(!game.state.paused);
@@ -80,6 +86,11 @@ export class App {
     this.menu.reset();
     this.game.toMenu();
     this.update(0); // fill the menu now, not on the next frame
+  }
+
+  /** Reads this frame's simulation events: call after the ticks, before rendering. */
+  feel(): void {
+    this.feedback.update(this.game);
   }
 
   update(dt: number): void {

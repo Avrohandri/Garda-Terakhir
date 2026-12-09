@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Tuning } from '../data';
+import { GameEvent } from '../core/EventQueue';
 import { computeCameraPose, createCameraPose, fitVerticalFov } from '../logic/camera';
+import { addTrauma, createShake, shakeOffset, stepShake } from '../logic/feel';
 import { visibleSoldierCount } from '../logic/formation';
 import { BossBar } from '../ui/BossBar';
 import { SquadLabel } from '../ui/SquadLabel';
 import { BarrelView } from './BarrelView';
 import { BOSS_HEIGHT, BossView } from './BossView';
 import { BulletView } from './BulletView';
+import { Effects } from './Effects';
 import { Environment } from './environment';
 import { GateView } from './GateView';
 import { Highway } from './highway';
@@ -17,6 +20,19 @@ import { ZombieView } from './ZombieView';
 
 /** Height above the road where the N label is anchored (over the front row), meters. */
 const LABEL_HEIGHT = 1.9;
+/** Largest camera offset at full trauma, meters. */
+const SHAKE_METERS = 0.55;
+/** Screen shake per event (PRD 6: gates, barrels, boss blows). */
+const TRAUMA: Partial<Record<number, number>> = {
+  [GameEvent.GatePassed]: 0.28,
+  [GameEvent.BarrelDestroyed]: 0.32,
+  [GameEvent.BarrelCrashed]: 0.4,
+  [GameEvent.BossAttack]: 0.65,
+  [GameEvent.BossKilled]: 0.9,
+};
+/** PRD 6: 0.3 s of slow motion when the boss dies. */
+const SLOWMO_TIME = 0.3;
+const SLOWMO_SCALE = 0.25;
 
 /** Draws the world state with three.js. Never mutates game state. */
 export class GameView {
@@ -29,7 +45,11 @@ export class GameView {
   readonly gates: GateView;
   readonly barrels: BarrelView;
 
+  readonly effects = new Effects();
   private readonly boss = new BossView();
+  private readonly shake = createShake();
+  private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private slowmo = 0;
   private readonly bossBar: BossBar;
   private readonly highway: Highway;
   private readonly environment: Environment;
@@ -68,6 +88,7 @@ export class GameView {
     this.barrels = new BarrelView(barrelCapacity);
     this.scene.add(this.barrels.root);
     this.scene.add(this.boss.root);
+    this.scene.add(this.effects.root);
     this.label = new SquadLabel(uiRoot);
     this.bossBar = new BossBar(uiRoot);
 
@@ -79,8 +100,13 @@ export class GameView {
    * Renders the state interpolated `alpha` of the way from the previous tick to
    * the current one. `realDt` drives purely cosmetic animations.
    */
-  render(game: Game, alpha: number, realDt: number): void {
+  render(game: Game, alpha: number, frameDt: number): void {
     const state = game.state;
+    this.readFeelEvents(game);
+    // Slow motion only stretches cosmetic time; the simulation has already stopped (Win).
+    const realDt = this.slowmo > 0 ? frameDt * SLOWMO_SCALE : frameDt;
+    this.slowmo = Math.max(0, this.slowmo - frameDt);
+    stepShake(this.shake, frameDt);
     const distance = state.prevDistance + (state.distance - state.prevDistance) * alpha;
     const squadX = state.prevSquadX + (state.squadX - state.prevSquadX) * alpha;
 
@@ -90,13 +116,17 @@ export class GameView {
     this.zombies.update(game, alpha, realDt);
     this.bullets.update(game, alpha);
     this.boss.update(game, alpha, realDt);
+    const live = game.phase.state === 'Playing' || game.phase.state === 'BossFight';
+    const weapon = game.data.weapons[state.weaponId];
+    this.squad.updateFlashes(state, game.formation, game.cooldowns, 1 / (weapon.fireRate * state.rateMult), squadX, live && !state.paused);
     this.gates.update(game, alpha, realDt);
     this.barrels.update(game, alpha, squadX, realDt);
     this.applySkin(game);
-    // Every view has read this frame's simulation events.
-    game.events.clear();
 
     this.updateCamera(squadX);
+    this.effects.update(game, this.camera, state.paused ? 0 : realDt);
+    // Every view has read this frame's simulation events.
+    game.events.clear();
     this.renderer.render(this.scene, this.camera);
 
     // Project the label anchor after the camera moved this frame.
@@ -118,6 +148,17 @@ export class GameView {
     p.y = ((1 - p.y) / 2) * this.height;
   }
 
+  private readFeelEvents(game: Game): void {
+    const e = game.events;
+    const calm = this.reducedMotion.matches ? 0.3 : 1;
+    for (let k = 0; k < e.length; k++) {
+      const type = e.type[k] ?? 0;
+      const trauma = TRAUMA[type];
+      if (trauma) addTrauma(this.shake, trauma * calm);
+      if (type === GameEvent.BossKilled) this.slowmo = SLOWMO_TIME;
+    }
+  }
+
   private skin = '';
 
   /** Squad uniform follows the weapon tier (teal → amber → violet). */
@@ -132,8 +173,10 @@ export class GameView {
   private updateCamera(squadX: number): void {
     const cfg = this.tuning.camera;
     const p = computeCameraPose(this.pose, squadX, 0, cfg);
-    this.camera.position.set(p.px, p.py, p.pz);
-    this.camera.lookAt(p.tx, p.ty, p.tz);
+    const sx = shakeOffset(this.shake, SHAKE_METERS, 0);
+    const sy = shakeOffset(this.shake, SHAKE_METERS * 0.6, 1);
+    this.camera.position.set(p.px + sx, p.py + sy, p.pz);
+    this.camera.lookAt(p.tx + sx, p.ty + sy, p.tz);
 
     // Re-fit every frame so debug-GUI FOV tweaks apply immediately (cheap; only
     // rebuilds the projection when the value actually changes).

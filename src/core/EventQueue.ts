@@ -10,7 +10,7 @@ export const GameEvent = {
   ZombieContact: 2,
   /** A bullet hit something. a = damage dealt. */
   BulletHit: 3,
-  /** Squad passed a gate. x = gate center, a = change in N. */
+  /** Squad passed a gate. x = gate center, a = +1 helpful / −1 harmful (red). */
   GatePassed: 4,
   /** A reward was paid out. x/z = barrel, a = barrel slot × 4 + reward index. */
   RewardGiven: 5,

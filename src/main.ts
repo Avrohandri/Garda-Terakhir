@@ -55,6 +55,7 @@ function frame(now: number): void {
 
   const ticks = loop.advance(realDt);
   for (let i = 0; i < ticks; i++) game.tick(loop.step);
+  app.feel();
   view.render(game, loop.alpha, realDt);
   app.update(realDt);
   debug?.frame(realDt);

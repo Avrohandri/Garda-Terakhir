@@ -8,7 +8,7 @@ import { PALETTE } from './palette';
 const KIND_SCALE = [1, 0.92, 1.8];
 const KIND_TINT = [new THREE.Color(1, 1, 1), new THREE.Color(1.25, 0.95, 0.75), new THREE.Color(0.75, 0.95, 0.8)];
 const WHITE = new THREE.Color(1, 1, 1);
-const FLASH_TIME = 0.06;
+const FLASH_TIME = 0.05; // PRD 6: 0.05 s white flash
 const CORPSE_CAPACITY = 160;
 const CORPSE_TIME = 0.75;
 

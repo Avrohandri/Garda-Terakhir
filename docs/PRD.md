@@ -260,6 +260,7 @@ Tampilan harus terbaca dalam sepersekian detik: angka besar, warna merah/biru te
 - SFX: tembakan per senjata, zombie kena/mati, gerbang positif/negatif, barrel pecah, hadiah, raungan boss, jingle menang/kalah.
 - Maksimal 8 suara tembakan bersamaan agar tidak memekakkan.
 - 1 musik loop untuk level, 1 untuk menu.
+- (M7) Semua suara dan musik disintesis lewat Web Audio di dalam kode (nuansa gamelan, tangga nada mirip slendro), jadi tidak ada file audio berlisensi.
 
 **Aksesibilitas:** gerbang selalu memakai simbol (+, −, ×, ÷), tidak hanya warna, untuk pemain buta warna.
 

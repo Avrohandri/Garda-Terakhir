@@ -29,6 +29,7 @@ export class SquadView {
   private readonly uniform: THREE.InstancedMesh;
   private readonly details: THREE.InstancedMesh;
   private readonly shadows: THREE.InstancedMesh;
+  private readonly flashes: THREE.InstancedMesh;
 
   private readonly phase: Uint8Array;
   private readonly timer: Float32Array;
@@ -53,6 +54,15 @@ export class SquadView {
     this.shadows = this.createInstanced(
       shadowGeo,
       new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }),
+    );
+
+    // Muzzle flash: a bright cone pointing forward (PRD 6), additive, one draw call.
+    const flashGeo = new THREE.ConeGeometry(0.17, 0.62, 6, 1);
+    flashGeo.rotateX(-Math.PI / 2);
+    flashGeo.translate(0, 0, -0.31);
+    this.flashes = this.createInstanced(
+      flashGeo,
+      new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
     );
 
     this.phase = new Uint8Array(maxVisible);
@@ -126,6 +136,29 @@ export class SquadView {
       mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
     }
+  }
+
+  /**
+   * Shows a flash on soldiers that fired within the last ~50 ms: right after a
+   * shot their cooldown is close to the full `interval` (read-only).
+   */
+  updateFlashes(state: WorldState, formation: readonly FormationSlot[], cooldowns: Float32Array, interval: number, squadX: number, live: boolean): void {
+    const visible = live ? visibleSoldierCount(state.squadCount, this.maxVisible) : 0;
+    const window = Math.min(0.05, interval * 0.45);
+    let drawn = 0;
+    for (let i = 0; i < visible; i++) {
+      const slot = formation[i];
+      if (!slot || (cooldowns[i] ?? 0) < interval - window) continue;
+      const s = 0.8 + ((i * 7 + Math.floor(state.time * 60)) % 5) * 0.12;
+      this.pos.set(squadX + slot.x + 0.17, 0.95, slot.z - 0.66);
+      this.euler.set(0, 0, state.time * 50 + i);
+      this.quat.setFromEuler(this.euler);
+      this.scale.set(s, s, s);
+      this.m.compose(this.pos, this.quat, this.scale);
+      this.flashes.setMatrixAt(drawn++, this.m);
+    }
+    this.flashes.count = drawn;
+    this.flashes.instanceMatrix.needsUpdate = true;
   }
 
   private writeHidden(i: number): void {

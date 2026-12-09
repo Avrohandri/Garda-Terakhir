@@ -9,7 +9,7 @@ import { drawReward } from './rewardIcons';
 
 const LABEL_W = 256;
 const LABEL_H = 320;
-const HIT_FLASH = 0.06;
+const HIT_FLASH = 0.05;
 const EXIT_TIME = 0.3;
 const FLYER_COUNT = 8;
 const FLY_TIME = 0.55;
