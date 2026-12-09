@@ -1,28 +1,31 @@
 import type { Game } from '../core/Game';
+import { button, el, formatCoins, setText } from './dom';
 
-/** Level number, progress to the boss and coins (PRD 6: minimal HUD). */
+/** Pause, level number, progress to the boss and coins (PRD 6: minimal HUD). */
 export class Hud {
-  private readonly level = document.createElement('b');
-  private readonly fill = document.createElement('i');
-  private readonly coins = document.createElement('span');
+  readonly root = el('div', 'hud');
+  private readonly level = el('b');
+  private readonly fill = el('i');
+  private readonly coins = el('span', 'coin-chip');
 
-  constructor(uiRoot: HTMLElement, private readonly game: Game) {
-    const el = document.createElement('div');
-    el.className = 'hud';
-    const track = document.createElement('div');
+  constructor(
+    uiRoot: HTMLElement,
+    private readonly game: Game,
+    pause: () => void,
+  ) {
+    const pauseButton = button('', pause, 'btn-pause');
+    pauseButton.setAttribute('aria-label', 'Jeda');
+    const track = el('div', 'progress');
     track.append(this.fill);
-    el.append(this.level, track, this.coins);
-    uiRoot.append(el);
+    this.root.append(pauseButton, this.level, track, this.coins);
+    uiRoot.append(this.root);
   }
 
   update(): void {
-    const { level, coins } = this.game.state;
-    setText(this.level, `Level ${level}`);
-    setText(this.coins, String(coins));
+    const { phase, state } = this.game;
+    this.root.hidden = phase.state === 'Menu';
+    setText(this.level, `Level ${state.level}`);
+    setText(this.coins, formatCoins(state.coins));
     this.fill.style.transform = `scaleX(${this.game.progress.toFixed(3)})`;
   }
-}
-
-function setText(el: HTMLElement, text: string): void {
-  if (el.textContent !== text) el.textContent = text;
 }

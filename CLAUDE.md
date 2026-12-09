@@ -84,7 +84,16 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   kalah, dan diam di tempat menang dari paling banyak satu posisi. Ubah angka level → jalankan tes ini.
 - **Boss** (`systems/BossSystem.ts`, angka di `enemies.json`): jalan berhenti, boss menyerbu lalu mendekat pelan,
   −5 prajurit tiap 1,5 detik; level 10 *enrage* di HP < 30%. Mati → sisa zombie ikut mati, bintang & koin, fase `Win`.
-- URL: `?level=N` langsung ke level N, `?sandbox` = spawn acak tanpa akhir (`tuning.sandbox`).
+- URL: tanpa parameter → menu utama. `?level=N` melewati menu langsung ke level N (untuk tes, tanpa cek unlock),
+  `?sandbox` = spawn acak tanpa akhir (`tuning.sandbox`).
+- **Meta & save (M6):** `src/App.ts` memegang loop luar (menu → level → hasil → menu) dan semua layar HTML di `ui/`.
+  Save = `save/SaveData.ts` (skema zod, fungsi murni: `applyRunResult`, `buyUpgrade`) + `save/SaveManager.ts`
+  (localStorage key `garda-terakhir.save`; storage rusak/penuh tetap aman). Koin disimpan saat run berakhir, **menang
+  atau kalah**; keluar lewat menu jeda = koin run itu hangus. Upgrade (`logic/upgrades.ts`, angka di `data/meta.json`):
+  biaya `round(50 × 1,35^lvl)`, maks lvl 20, diterapkan lewat `game.bonus` saat run dimulai. Level dikalibrasi tanpa
+  upgrade, jadi upgrade murni mempermudah.
+- Jeda: tombol di HUD, Esc/P, dan otomatis saat tab/app disembunyikan. Pengaturan suara/musik/getar sudah disimpan;
+  pemakaiannya menyusul di M7.
 - **Arah visual (identitas sendiri, jangan kembali ke tampilan iklan referensi):** jalan layang beton di atas kampung
   terendam saat sore, penjaga bercaping (tier toska → kuning → ungu), drum desa, gerobak karung, barikade karung
   pasir, boss Buto Rawa. Semua warna di `render/palette.ts`.
@@ -99,16 +108,17 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
 ```
 src/
   main.ts        bootstrap + game loop
+  App.ts         loop luar: menu, layar, save
   core/          Game (urutan tick), StateMachine, FixedTimestep, SpatialGrid, EventQueue
   systems/       Input, Squad, Spawn (+ sandbox), Targeting, Weapon, Projectile, Enemy, Gate, Barrel
   entities/      pool struct-of-arrays: Zombies, Bullets; Gates & Barrels (objek pra-alokasi)
   logic/         fungsi murni & dites (gateMath, damage, formation, economy, camera, treadmill)
   level/         LevelRunner, skema & pemuat level
   render/        scene, environment, highway, BossView, instancing, asset loader
-  ui/            Hud, BossBar, ResultScreen, menu (M6), debug overlay (HTML/CSS overlay di atas canvas)
+  ui/            Hud, BossBar, MainMenu, Upgrade/Settings/Pause/ResultScreen, debug overlay (HTML/CSS overlay di atas canvas)
   audio/         AudioManager
   data/          tuning.json, weapons.json, enemies.json, levels/
-  save/          SaveManager (localStorage)
+  save/          SaveData (skema + aturan), SaveManager (localStorage)
 tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
 ```
 
@@ -130,8 +140,8 @@ tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
 | M3 | Gerbang: pair/single, + − × ÷ | ✅ selesai |
 | M4 | Barrel & senjata: 5 senjata, 3 jenis barrel, Reward Stack, skin per tier | ✅ selesai |
 | M5 | Level & boss: LevelRunner + JSON level 1–10, boss arena, menang/kalah | ✅ selesai |
-| M6 | UI, meta, save | ⏳ berikutnya |
-| M7 | Game feel & audio | — |
+| M6 | UI, meta, save | ✅ selesai |
+| M7 | Game feel & audio | ⏳ berikutnya |
 | M8 | Performa & build mobile | — |
 
 ## Git & GitHub

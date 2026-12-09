@@ -8,6 +8,7 @@ import { LevelRunner } from '../level/LevelRunner';
 import type { LevelDef } from '../level/schema';
 import { createRng } from '../logic/combat';
 import { hexFormation, type FormationSlot } from '../logic/formation';
+import { NO_BONUS, type RunBonus } from '../logic/upgrades';
 import { updateBarrels } from '../systems/BarrelSystem';
 import { updateBoss } from '../systems/BossSystem';
 import { resolveSquadContacts, updateEnemies } from '../systems/EnemySystem';
@@ -79,6 +80,8 @@ export class Game {
   rng: () => number;
   sandboxTimer = 1.5;
   input: InputSource | null = null;
+  /** Permanent upgrades, applied whenever a run (re)starts. */
+  bonus: RunBonus = { ...NO_BONUS };
 
   private readonly projectiles: ProjectileSystem;
 
@@ -138,6 +141,19 @@ export class Game {
     if (this.phase.state !== 'Playing') this.phase.transition('Playing');
   }
 
+  /** Leaves the run (pause → quit, or result → menu): an empty road behind the menu. */
+  toMenu(): void {
+    if (this.phase.state !== 'Menu') this.phase.transition('Menu');
+    Object.assign(this.state, this.initialState());
+    this.zombies.reset();
+    this.bullets.reset();
+    this.gates.reset();
+    this.barrels.reset();
+    this.boss.active = false;
+    this.runner?.reset();
+    this.events.clear();
+  }
+
   /**
    * Advances the simulation by one fixed step, in the PRD system order:
    * Input → Squad → LevelRunner → Targeting → Weapon → Projectile → Enemy →
@@ -171,7 +187,8 @@ export class Game {
   }
 
   private initialState(): WorldState {
-    const start = this.runner?.level.startSoldiers ?? this.data.tuning.squad.startSoldiers;
+    const max = this.data.tuning.squad.maxSoldiers;
+    const start = Math.min(max, (this.runner?.level.startSoldiers ?? this.data.tuning.squad.startSoldiers) + this.bonus.soldiers);
     return {
       distance: 0,
       prevDistance: 0,
@@ -181,8 +198,8 @@ export class Game {
       squadCount: start,
       peakSquad: start,
       weaponId: 'pistol',
-      dmgMult: 1,
-      rateMult: 1,
+      dmgMult: this.bonus.dmgMult,
+      rateMult: this.bonus.rateMult,
       level: this.runner?.level.id ?? 1,
       stars: 0,
       kills: 0,

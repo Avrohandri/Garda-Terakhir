@@ -1,8 +1,10 @@
 import barrelsJson from './barrels.json';
 import enemiesJson from './enemies.json';
+import metaJson from './meta.json';
 import tuningJson from './tuning.json';
 import weaponsJson from './weapons.json';
 import type { CameraConfig } from '../logic/camera';
+import type { MetaConfig } from '../logic/upgrades';
 
 export interface Tuning {
   simulation: { tickRate: number; maxSubSteps: number };
@@ -120,6 +122,7 @@ export interface GameData {
   weapons: Record<WeaponId, WeaponDef>;
   enemies: { hpScalePerLevel: number; boss: BossDef; types: Record<EnemyId, EnemyDef> };
   barrels: BarrelData;
+  meta: MetaConfig;
 }
 
 /**
@@ -144,5 +147,11 @@ export function loadBarrels(): BarrelData {
 }
 
 export function loadGameData(): GameData {
-  return { tuning: loadTuning(), weapons: loadWeapons(), enemies: loadEnemies(), barrels: loadBarrels() };
+  return {
+    tuning: loadTuning(),
+    weapons: loadWeapons(),
+    enemies: loadEnemies(),
+    barrels: loadBarrels(),
+    meta: structuredClone(metaJson),
+  };
 }

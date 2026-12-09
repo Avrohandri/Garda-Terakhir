@@ -1,12 +1,12 @@
 import './ui/style.css';
+import { App } from './App';
 import { FixedTimestep } from './core/FixedTimestep';
 import { Game } from './core/Game';
 import { loadGameData } from './data';
 import { loadLevels } from './level';
+import { SaveManager } from './save/SaveManager';
 import { GameView } from './render/GameView';
 import { InputSystem } from './systems/InputSystem';
-import { Hud } from './ui/Hud';
-import { ResultScreen } from './ui/ResultScreen';
 
 const container = document.getElementById('game');
 const canvas = document.getElementById('game-canvas');
@@ -27,20 +27,17 @@ const loop = new FixedTimestep(1 / tuning.simulation.tickRate, tuning.simulation
 
 const params = new URLSearchParams(location.search);
 const levels = loadLevels();
-const playLevel = (id: number): void => {
-  const level = levels.find((l) => l.id === id) ?? levels[0];
-  if (level) game.startLevel(level);
-};
-// No menu yet (M6), so a run starts immediately. `?level=N` jumps to a level,
-// `?sandbox` plays endless random spawns instead.
+const app = new App(game, uiRoot, levels, new SaveManager());
+const playLevel = (id: number): void => app.play(id);
+// `?level=N` skips the menu (testing), `?sandbox` plays endless random spawns.
 if (params.has('sandbox')) {
   tuning.sandbox.enabled = true;
   game.restart();
+} else if (params.has('level')) {
+  playLevel(Number(params.get('level')));
 } else {
-  playLevel(Number(params.get('level') ?? 1));
+  app.toMenu();
 }
-const hud = new Hud(uiRoot, game);
-const result = new ResultScreen(uiRoot, game, levels.length, () => playLevel(game.state.level + 1));
 
 const debugEnabled = params.has('debug') || (import.meta.env.DEV && !params.has('nodebug'));
 let debug: { frame(realDt: number): void } | null = null;
@@ -59,8 +56,7 @@ function frame(now: number): void {
   const ticks = loop.advance(realDt);
   for (let i = 0; i < ticks; i++) game.tick(loop.step);
   view.render(game, loop.alpha, realDt);
-  hud.update();
-  result.update(realDt);
+  app.update(realDt);
   debug?.frame(realDt);
 
   requestAnimationFrame(frame);

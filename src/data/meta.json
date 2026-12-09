@@ -1,0 +1,10 @@
+{
+  "upgradeBaseCost": 50,
+  "upgradeCostGrowth": 1.35,
+  "maxUpgradeLevel": 20,
+  "upgrades": {
+    "soldiers": { "name": "Penjaga awal", "step": 1 },
+    "damage":   { "name": "Damage dasar", "step": 5 },
+    "fireRate": { "name": "Kecepatan tembak", "step": 5 }
+  }
+}
