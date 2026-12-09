@@ -2,15 +2,18 @@ import * as THREE from 'three';
 import type { WorldState } from '../core/Game';
 import { visibleSoldierCount, type FormationSlot } from '../logic/formation';
 import { blob, boxAt, flat, lathe, limb, merge, paint } from './geometry';
+import { GlowSprites } from './GlowSprites';
 import { PALETTE } from './palette';
 
 const POP_TIME = 0.28;
 const DIE_TIME = 0.45;
 const BOB_HEIGHT = 0.06;
 const STRIDE_SPEED = 11;
-const STRIDE_ANGLE = 0.65;
-const HIP_Y = 0.5;
+const STRIDE_ANGLE = 0.55;
+const HIP_Y = 0.86;
 const HIP_X = 0.1;
+/** Gun muzzle in body space (the flash and tracers start here). */
+export const MUZZLE = { x: 0.07, y: 1.3, z: -0.86 };
 
 const enum Phase {
   Dead = 0,
@@ -29,7 +32,8 @@ const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(
 export class SquadView {
   readonly root = new THREE.Group();
   /** Tunic and hat color = weapon tier (PRD 4.1). */
-  readonly uniformMaterial: THREE.MeshLambertMaterial;
+  readonly uniformMaterial: THREE.MeshStandardMaterial;
+  private readonly glow: GlowSprites;
 
   private readonly uniform: THREE.InstancedMesh;
   private readonly details: THREE.InstancedMesh;
@@ -54,8 +58,10 @@ export class SquadView {
 
   constructor(private readonly maxVisible: number) {
     this.root.name = 'squad';
-    this.uniformMaterial = new THREE.MeshLambertMaterial({ color: PALETTE.tierTeal });
-    const painted = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.uniformMaterial = new THREE.MeshStandardMaterial({ color: PALETTE.tierTeal, roughness: 0.72 });
+    const painted = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.05 });
+    this.glow = new GlowSprites(maxVisible);
+    this.root.add(this.glow.mesh);
 
     this.uniform = this.createInstanced(createUniformGeometry(), this.uniformMaterial, maxVisible, true);
     this.details = this.createInstanced(createDetailGeometry(), painted, maxVisible, true);
@@ -169,17 +175,20 @@ export class SquadView {
     const visible = live ? visibleSoldierCount(state.squadCount, this.maxVisible) : 0;
     const window = Math.min(0.05, interval * 0.45);
     let drawn = 0;
+    this.glow.begin();
     for (let i = 0; i < visible; i++) {
       const slot = formation[i];
       if (!slot || (cooldowns[i] ?? 0) < interval - window) continue;
       const s = 0.8 + ((i * 7 + Math.floor(state.time * 60)) % 5) * 0.12;
-      this.pos.set(squadX + slot.x + 0.17, 0.95, slot.z - 0.72);
+      this.pos.set(squadX + slot.x + MUZZLE.x, MUZZLE.y, slot.z + MUZZLE.z);
       this.euler.set(0, 0, state.time * 50 + i);
       this.quat.setFromEuler(this.euler);
       this.scale.set(s, s, s);
       this.m.compose(this.pos, this.quat, this.scale);
       this.flashes.setMatrixAt(drawn++, this.m);
+      this.glow.add(this.pos.x, this.pos.y, this.pos.z - 0.2, 1.1 * s, 0xffb347, 0.9);
     }
+    this.glow.end();
     this.flashes.count = drawn;
     this.flashes.instanceMatrix.needsUpdate = true;
   }
@@ -212,40 +221,58 @@ export class SquadView {
   }
 }
 
-/** Tunic flaring at the hem + wide conical caping: everything tinted by the tier color. */
+/** Realistic proportions (~1.8 m): tunic and conical caping are tinted by the tier color. */
 function createUniformGeometry(): THREE.BufferGeometry {
-  const tunic = lathe([[0, 0.92], [0.17, 0.92], [0.22, 0.85], [0.24, 0.7], [0.23, 0.6], [0.27, 0.46], [0.29, 0.4], [0, 0.4]], 10);
-  const hat = lathe([[0, 1.5], [0.06, 1.47], [0.2, 1.36], [0.38, 1.25], [0.4, 1.23], [0, 1.23]], 12);
+  const tunic = lathe(
+    [[0, 0.78], [0.25, 0.78], [0.23, 0.9], [0.2, 1.05], [0.22, 1.25], [0.24, 1.36], [0.2, 1.43], [0.08, 1.46], [0, 1.46]],
+    10,
+  );
+  const hat = lathe([[0, 1.66], [0.31, 1.66], [0.3, 1.68], [0.17, 1.77], [0.05, 1.86], [0, 1.88]], 12);
   return merge([flat(tunic), flat(hat)]);
 }
 
-/** Head, arms, gun, belt, bedroll and hat rim, colored per vertex so they share one draw call. */
+/**
+ * Head, aiming arms, rifle, woven vest straps, pouches, bedroll and hat rim,
+ * colored per vertex so they share one draw call. Pose: rifle shouldered,
+ * both hands on it, pointing down the road (−Z).
+ */
 function createDetailGeometry(): THREE.BufferGeometry {
   const parts = [
-    paint(blob(0.15, 0.16, 0.15, 0, 1.08, -0.01), PALETTE.skin),
-    paint(boxAt(0.08, 0.1, 0.12, 0, 0.98, 0), PALETTE.skin), // neck
-    paint(limb(v(-0.2, 0.86, 0), v(-0.02, 0.76, -0.32), 0.06), PALETTE.straw), // sleeves
-    paint(limb(v(0.2, 0.86, 0), v(0.17, 0.78, -0.18), 0.06), PALETTE.straw),
-    paint(blob(0.05, 0.05, 0.05, 0.0, 0.76, -0.34, 6), PALETTE.skin), // hands
-    paint(blob(0.05, 0.05, 0.05, 0.17, 0.78, -0.2, 6), PALETTE.skin),
-    paint(boxAt(0.07, 0.09, 0.66, 0.1, 0.8, -0.3), PALETTE.gunMetal),
-    paint(boxAt(0.06, 0.12, 0.2, 0.1, 0.75, -0.02), PALETTE.wood), // stock
-    paint(lathe([[0, 0.56], [0.245, 0.56], [0.245, 0.62], [0, 0.62]], 10), PALETTE.wood), // belt
-    paint(lathe([[0, 1.215], [0.41, 1.215], [0.41, 1.235], [0, 1.235]], 12), PALETTE.straw), // hat rim
+    paint(blob(0.11, 0.125, 0.115, 0, 1.56, -0.02), PALETTE.skin),
+    paint(boxAt(0.08, 0.08, 0.09, 0, 1.47, 0), PALETTE.skin), // neck
+    // Arms: right hand on the grip, left hand forward under the barrel.
+    paint(limb(v(0.2, 1.38, 0.02), v(0.13, 1.27, -0.2), 0.055), PALETTE.straw),
+    paint(limb(v(-0.2, 1.38, 0.02), v(-0.06, 1.27, -0.3), 0.055), PALETTE.straw),
+    paint(limb(v(-0.06, 1.27, -0.3), v(0.04, 1.27, -0.5), 0.045), PALETTE.skin),
+    paint(blob(0.045, 0.045, 0.05, 0.11, 1.26, -0.24, 6), PALETTE.skin),
+    paint(blob(0.045, 0.045, 0.05, 0.05, 1.26, -0.52, 6), PALETTE.skin),
+    // Rifle: stock at the shoulder, body, barrel.
+    paint(boxAt(0.06, 0.1, 0.24, 0.1, 1.3, -0.04), PALETTE.wood),
+    paint(boxAt(0.07, 0.09, 0.42, 0.08, 1.31, -0.36), PALETTE.gunMetal),
+    paint(boxAt(0.03, 0.03, 0.28, 0.07, 1.31, -0.71), PALETTE.gunMetal),
+    paint(boxAt(0.04, 0.1, 0.06, 0.08, 1.22, -0.3), PALETTE.gunMetal), // magazine
+    // Woven vest straps and belt pouches.
+    paint(boxAt(0.06, 0.5, 0.02, -0.1, 1.2, -0.22), PALETTE.wood),
+    paint(boxAt(0.06, 0.5, 0.02, 0.1, 1.2, -0.22), PALETTE.wood),
+    paint(lathe([[0, 0.92], [0.235, 0.92], [0.235, 0.98], [0, 0.98]], 10), PALETTE.wood),
+    paint(boxAt(0.1, 0.09, 0.07, -0.14, 0.94, -0.21), PALETTE.woodLight),
+    paint(boxAt(0.1, 0.09, 0.07, 0.14, 0.94, -0.21), PALETTE.woodLight),
+    paint(lathe([[0, 1.655], [0.32, 1.655], [0.32, 1.67], [0, 1.67]], 12), PALETTE.straw), // hat rim
   ];
-  const bedroll = new THREE.CylinderGeometry(0.09, 0.09, 0.44, 7);
+  const bedroll = new THREE.CylinderGeometry(0.08, 0.08, 0.42, 7);
   bedroll.rotateZ(Math.PI / 2);
-  bedroll.translate(0, 0.84, 0.24);
+  bedroll.translate(0, 1.33, 0.22);
   parts.push(paint(bedroll, PALETTE.straw));
   return merge(parts.map(flat));
 }
 
-/** One leg hanging from the hip at the origin: trousers and a sandal. */
+/** One leg hanging from the hip at the origin: trousers, shin wrap and a sandal. */
 function createLegGeometry(): THREE.BufferGeometry {
   return merge(
     [
-      paint(limb(v(0, -0.02, 0), v(0, -0.38, 0.02), 0.075), PALETTE.zombiePants),
-      paint(blob(0.07, 0.04, 0.12, 0, -0.47, -0.04, 6), PALETTE.wood),
+      paint(limb(v(0, -0.02, 0), v(0, -0.42, 0.02), 0.08), PALETTE.zombiePants),
+      paint(limb(v(0, -0.44, 0.02), v(0, -0.76, 0), 0.065), PALETTE.wood),
+      paint(blob(0.065, 0.04, 0.12, 0, -0.83, -0.04, 6), PALETTE.wood),
     ].map(flat),
   );
 }

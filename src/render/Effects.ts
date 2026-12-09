@@ -3,9 +3,12 @@ import { GameEvent } from '../core/EventQueue';
 import type { Game } from '../core/Game';
 import type { BarrelKind } from '../data';
 import { RateLimiter, writeDigits } from '../logic/feel';
+import { GlowSprites } from './GlowSprites';
 import { PALETTE } from './palette';
 
 const PARTICLES = 600;
+/** Glowing sparks and short impact flashes (unlit, additive). */
+const SPARKS = 400;
 const GRAVITY = -16;
 const NUMBERS = 48;
 const DIGITS = 4;
@@ -46,6 +49,23 @@ export class Effects {
   private nextParticle = 0;
   private readonly particles: THREE.InstancedMesh;
 
+  // Sparks: glowing points with gravity; size 0 marks a still flash.
+  private readonly sx = new Float32Array(SPARKS);
+  private readonly sy = new Float32Array(SPARKS);
+  private readonly sz = new Float32Array(SPARKS);
+  private readonly svx = new Float32Array(SPARKS);
+  private readonly svy = new Float32Array(SPARKS);
+  private readonly svz = new Float32Array(SPARKS);
+  private readonly sLife = new Float32Array(SPARKS);
+  private readonly sMax = new Float32Array(SPARKS).fill(1);
+  private readonly sSize = new Float32Array(SPARKS);
+  private readonly sColor = new Uint32Array(SPARKS);
+  private readonly sGravity = new Float32Array(SPARKS);
+  private nextSpark = 0;
+  private readonly glow = new GlowSprites(SPARKS);
+  private readonly impactBudget = new RateLimiter(90, 10);
+  private readonly chipBudget = new RateLimiter(30, 6);
+
   // Damage numbers: each uses up to DIGITS digit quads.
   private readonly nx = new Float32Array(NUMBERS);
   private readonly ny = new Float32Array(NUMBERS);
@@ -54,6 +74,7 @@ export class Effects {
   private readonly nLen = new Uint8Array(NUMBERS);
   private readonly nDigits = new Uint8Array(NUMBERS * DIGITS);
   private readonly nBig = new Uint8Array(NUMBERS);
+  private readonly nValue = new Float32Array(NUMBERS);
   private nextNumber = 0;
   private readonly numbers: THREE.InstancedMesh;
   private readonly digitAttr: THREE.InstancedBufferAttribute;
@@ -77,7 +98,7 @@ export class Effects {
     this.root.name = 'effects';
     this.particles = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 1, 1),
-      new THREE.MeshLambertMaterial({ color: 0xffffff }),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }),
       PARTICLES,
     );
     this.particles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -86,6 +107,7 @@ export class Effects {
     this.particles.frustumCulled = false;
     this.particles.count = 0;
     this.root.add(this.particles);
+    this.root.add(this.glow.mesh);
 
     const geo = new THREE.PlaneGeometry(0.42, 0.63);
     this.digitAttr = new THREE.InstancedBufferAttribute(new Float32Array(NUMBERS * DIGITS), 1);
@@ -116,6 +138,7 @@ export class Effects {
       this.bossTimer = 0.15;
     }
     this.drawParticles(game, dt);
+    this.drawSparks(game, dt);
     this.right.setFromMatrixColumn(camera.matrixWorld, 0);
     this.drawNumbers(dt);
   }
@@ -131,6 +154,7 @@ export class Effects {
           const b = game.boss;
           if (b.active && (x - b.x) ** 2 + (z - b.z) ** 2 < 9) this.bossDamage += a;
           else if (this.numberBudget.take(this.clock)) this.spawnNumber(x, z, a);
+          if (this.impactBudget.take(this.clock)) this.impact(game, x, z);
           break;
         }
         case GameEvent.ZombieKilled:
@@ -150,7 +174,11 @@ export class Effects {
         case GameEvent.BarrelDestroyed: {
           const kind = game.barrels.list[a]?.kind ?? 'barrel';
           this.burst(x, 0.8, z, 26, BARREL_COLORS[kind], 7, 0.22, 0.9);
-          this.burst(x, 1, z, 8, [0xffd23a, 0xffffff], 4, 0.1, 0.5);
+          // Fireball and a shower of sparks.
+          for (let i = 0; i < 6; i++) {
+            this.spark(x + (Math.random() - 0.5) * 1.2, 0.8 + Math.random(), z + (Math.random() - 0.5) * 1.2, 0, 1.5, 0, 2.6, 0xff8a2a, 0.35, 0);
+          }
+          for (let i = 0; i < 24; i++) this.sparkBurst(x, 1, z, 9, 0xffc44a);
           break;
         }
         case GameEvent.BarrelCrashed:
@@ -164,9 +192,62 @@ export class Effects {
           break;
         case GameEvent.BossKilled:
           this.burst(x, 2.5, z, 70, OGRE_COLORS, 9, 0.3, 1.4);
+          for (let i = 0; i < 40; i++) this.sparkBurst(x, 2.5, z, 11, 0xffd27a);
           break;
       }
     }
+  }
+
+  /** Where a bullet lands: a brief flash, a few sparks, and chips off barrels. */
+  private impact(game: Game, x: number, z: number): void {
+    const y = game.tuning.combat.muzzleHeight * (0.8 + Math.random() * 0.3);
+    this.spark(x, y, z + 0.3, 0, 0, 0, 0.9, 0xffd27a, 0.07, 0);
+    for (let i = 0; i < 3; i++) this.sparkBurst(x, y, z + 0.3, 5, 0xffb347);
+    if (!this.chipBudget.take(this.clock)) return;
+    for (const bar of game.barrels.list) {
+      if (!bar.active || (bar.x - x) ** 2 + (bar.z - z) ** 2 > (bar.radius + 0.5) ** 2) continue;
+      this.burst(x, y, bar.z + bar.radius * 0.6, 2, BARREL_COLORS[bar.kind], 4, 0.1, 0.5);
+      break;
+    }
+  }
+
+  private sparkBurst(x: number, y: number, z: number, speed: number, color: number): void {
+    const a = Math.random() * Math.PI * 2;
+    const s = speed * (0.3 + Math.random() * 0.7);
+    this.spark(x, y, z, Math.cos(a) * s, speed * (0.2 + Math.random() * 0.6), Math.sin(a) * s, 0.16, color, 0.25 + Math.random() * 0.2, GRAVITY);
+  }
+
+  private spark(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, color: number, life: number, gravity: number): void {
+    const i = this.nextSpark;
+    this.nextSpark = (i + 1) % SPARKS;
+    this.sx[i] = x;
+    this.sy[i] = y;
+    this.sz[i] = z;
+    this.svx[i] = vx;
+    this.svy[i] = vy;
+    this.svz[i] = vz;
+    this.sLife[i] = life;
+    this.sMax[i] = life;
+    this.sSize[i] = size;
+    this.sColor[i] = color;
+    this.sGravity[i] = gravity;
+  }
+
+  private drawSparks(game: Game, dt: number): void {
+    const scroll = game.state.paused ? 0 : game.scrollSpeed * dt;
+    this.glow.begin();
+    for (let i = 0; i < SPARKS; i++) {
+      const life = (this.sLife[i] ?? 0) - dt;
+      if (life <= 0) continue;
+      this.sLife[i] = life;
+      this.svy[i] = (this.svy[i] ?? 0) + (this.sGravity[i] ?? 0) * dt;
+      this.sx[i] = (this.sx[i] ?? 0) + (this.svx[i] ?? 0) * dt;
+      this.sy[i] = Math.max(0.05, (this.sy[i] ?? 0) + (this.svy[i] ?? 0) * dt);
+      this.sz[i] = (this.sz[i] ?? 0) + (this.svz[i] ?? 0) * dt + scroll;
+      const k = life / (this.sMax[i] ?? 1);
+      this.glow.add(this.sx[i] ?? 0, this.sy[i] ?? 0, this.sz[i] ?? 0, (this.sSize[i] ?? 0) * (0.5 + 0.5 * k), this.sColor[i] ?? 0xffffff, k);
+    }
+    this.glow.end();
   }
 
   private burst(x: number, y: number, z: number, n: number, colors: readonly number[], speed: number, size: number, life: number): void {
@@ -236,18 +317,30 @@ export class Effects {
     if (this.particles.instanceColor) this.particles.instanceColor.needsUpdate = true;
   }
 
-  private spawnNumber(x: number, z: number, damage: number, height = 1.6): void {
+  private spawnNumber(x: number, z: number, damage: number, height = 2.0): void {
     if (damage < 0.5) return;
+    // Hits on the same big target within a moment add up into one number instead of stacking.
+    for (let k = 0; k < NUMBERS; k++) {
+      if ((this.nAge[k] ?? NUMBER_LIFE) > 0.18) continue;
+      if (((this.nx[k] ?? 0) - x) ** 2 + ((this.nz[k] ?? 0) - z) ** 2 > 1.4) continue;
+      this.setNumber(k, (this.nValue[k] ?? 0) + damage);
+      return;
+    }
     const n = this.nextNumber;
     this.nextNumber = (n + 1) % NUMBERS;
-    const len = writeDigits(damage, this.scratchDigits);
-    for (let d = 0; d < len; d++) this.nDigits[n * DIGITS + d] = this.scratchDigits[d] ?? 0;
-    this.nLen[n] = len;
+    this.setNumber(n, damage);
     this.nx[n] = x + (Math.random() - 0.5) * 0.6;
     this.ny[n] = height + Math.random() * 0.4;
     this.nz[n] = z;
     this.nAge[n] = 0;
-    this.nBig[n] = damage >= 50 ? 1 : 0;
+  }
+
+  private setNumber(n: number, value: number): void {
+    const len = writeDigits(value, this.scratchDigits);
+    for (let d = 0; d < len; d++) this.nDigits[n * DIGITS + d] = this.scratchDigits[d] ?? 0;
+    this.nLen[n] = len;
+    this.nValue[n] = value;
+    this.nBig[n] = value >= 50 ? 1 : 0;
   }
 
   private drawNumbers(dt: number): void {

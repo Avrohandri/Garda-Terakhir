@@ -29,7 +29,7 @@ export const PALETTE = {
   zombieSkin: 0x9aa48c,
   zombieShirt: 0x7b6e5f,
   zombiePants: 0x4b4a52,
-  tracer: 0xffe04a,
+  tracer: 0xff9a2a,
   // Gates: red = harmful, blue = helpful (PRD 4.3).
   gateRed: 0xe8392e,
   gateRedDark: 0xa3221b,
@@ -42,7 +42,7 @@ export const PALETTE = {
   sackDark: 0xb79b69,
   sandbag: 0xa8946c,
   // Squad color per weapon tier.
-  tierTeal: 0x0fb8b0,
+  tierTeal: 0x0a9d96,
   tierAmber: 0xf0a020,
   tierViolet: 0x8a4fd0,
   // Boss: Buto Rawa, the swamp ogre.

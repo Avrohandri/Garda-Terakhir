@@ -4,8 +4,8 @@ import type { Game } from '../core/Game';
 import { blob, flat, limb, merge, paint } from './geometry';
 import { PALETTE } from './palette';
 
-/** Per-kind draw scale, indexed like ENEMY_KINDS (walker, runner, brute). */
-const KIND_SCALE = [1, 0.92, 1.8];
+/** Per-kind draw scale, on top of the 1.15× base (zombies stand about as tall as the guards). */
+const KIND_SCALE = [1.15, 1.06, 2.05];
 const KIND_TINT = [new THREE.Color(1, 1, 1), new THREE.Color(1.25, 0.95, 0.75), new THREE.Color(0.75, 0.95, 0.8)];
 const WHITE = new THREE.Color(1, 1, 1);
 const FLASH_TIME = 0.05; // PRD 6: 0.05 s white flash
@@ -44,7 +44,7 @@ export class ZombieView {
   constructor(capacity: number) {
     this.root.name = 'zombies';
     const geo = createWalkerGeometry();
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
 
     this.legs = new THREE.InstancedMesh(createZombieLegGeometry(), mat, capacity * 2);
     this.legs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -121,7 +121,7 @@ export class ZombieView {
 
   /** Leg = body matrix (in `m`) × hip offset × swing; shares the body's tint (in `color`). */
   private writeLeg(index: number, hipX: number, angle: number): void {
-    this.hip.makeTranslation(hipX, 0.62, 0);
+    this.hip.makeTranslation(hipX, ZOMBIE_HIP, 0);
     this.swing.makeRotationX(angle);
     this.legM.multiplyMatrices(this.m, this.hip).multiply(this.swing);
     this.legs.setMatrixAt(index, this.legM);
@@ -168,6 +168,9 @@ export class ZombieView {
 }
 
 const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
+/** Body parts are authored short and stretched to adult proportions. */
+const STRETCH = 1.12;
+const ZOMBIE_HIP = 0.62 * STRETCH;
 
 /** Hunched zombie facing +Z (toward the squad): torso, lolling head, arms reaching forward. */
 function createWalkerGeometry(): THREE.BufferGeometry {
@@ -183,7 +186,9 @@ function createWalkerGeometry(): THREE.BufferGeometry {
     paint(blob(0.07, 0.05, 0.08, -0.27, 1.07, 0.56, 6), PALETTE.zombieSkin), // hands
     paint(blob(0.07, 0.05, 0.08, 0.3, 1.01, 0.52, 6), PALETTE.zombieSkin),
   ];
-  return merge(parts.map(flat));
+  const g = merge(parts.map(flat));
+  g.scale(1, STRETCH, 1);
+  return g;
 }
 
 /** One leg hanging from the hip at the origin. */
@@ -193,14 +198,14 @@ function createZombieLegGeometry(): THREE.BufferGeometry {
       paint(limb(v(0, 0, 0), v(0, -0.5, 0.02), 0.075, 5), PALETTE.zombiePants),
       paint(blob(0.07, 0.05, 0.12, 0, -0.6, 0.04, 6), 0x3a3530),
     ].map(flat),
-  );
+  ).scale(1, STRETCH, 1);
 }
 
 /** Corpses don't animate, so their legs are baked in. */
 function createCorpseGeometry(): THREE.BufferGeometry {
   const legs = [-0.12, 0.12].map((x) => {
     const g = createZombieLegGeometry();
-    g.translate(x, 0.62, 0);
+    g.translate(x, ZOMBIE_HIP, 0);
     return g;
   });
   return merge([createWalkerGeometry(), ...legs]);

@@ -11,7 +11,7 @@ export const BOSS_HEIGHT = 5;
 /** Buto Rawa: a mossy, horned swamp ogre built from primitives. */
 export class BossView {
   readonly root = new THREE.Group();
-  private readonly material = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 });
+  private readonly material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: 0x000000 });
   private readonly arms: THREE.Mesh[] = [];
   private readonly legs: THREE.Mesh[] = [];
   private wasActive = false;

@@ -108,7 +108,14 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
 - **Grafis:** bayangan matahari sungguhan (PCF soft, shadow map 2048, 1024 di HP; zombie tidak memberi bayangan di HP),
   ACES tone mapping, langit shader + bukit & awan jauh, air beriak di vertex shader, aspal bertekstur canvas yang
   teksturnya digeser mengikuti jalan. Karakter dibuat dari kapsul/elipsoid/lathe (`render/geometry.ts`) dengan kaki
-  instanced terpisah yang melangkah. Anggaran: penjaga ±900 segitiga, zombie ±650; cek `?debug` saat menambah detail.
+  instanced terpisah yang melangkah. Proporsi realistis (±1,8 m), penjaga dalam pose membidik. Anggaran: penjaga
+  ±1000 segitiga, zombie ±650; cek `?debug` saat menambah detail.
+- Material karakter/props/boss = `MeshStandardMaterial` + environment map yang dipasang **per material**
+  (`GameView.applyEnvironmentLight`); jangan pakai `scene.environment` karena jalan Lambert ikut pucat.
+  Cahaya berpendar (kilatan, kepala tracer, percikan, kilat benturan, bola api) lewat `render/GlowSprites.ts`
+  (billboard aditif, tanpa post-processing supaya ringan di HP). Angka damage pada target yang sama digabung.
+- Referensi visual dari user (screenshot iklan Last Z) hanya dipakai untuk **tingkat kualitas**, bukan untuk ditiru:
+  jangan pakai seragam biru berompi, tong kayu berkartu senjata, potret rekrutan, atau jembatan di atas laut.
 - Kamera: FOV 50°, 14 m di atas, 12 m di belakang, melihat **7 m** di depan, ikut X pasukan 30%.
   (PRD bagian 6 menulis 10 m, tetapi itu menaruh pasukan di ~17% dari bawah layar; bagian 3
   meminta ~25%. Nilai 7 m memenuhi bagian 3 dan dikunci oleh tes di `tests/logic/camera.test.ts`.)

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Game } from '../core/Game';
 import type { Tuning } from '../data';
 import { GameEvent } from '../core/EventQueue';
@@ -19,7 +20,7 @@ import { SquadView } from './SquadView';
 import { ZombieView } from './ZombieView';
 
 /** Height above the road where the N label is anchored (over the front row), meters. */
-const LABEL_HEIGHT = 1.9;
+const LABEL_HEIGHT = 2.2;
 /** Largest camera offset at full trauma, meters. */
 const SHAKE_METERS = 0.55;
 /** Screen shake per event (PRD 6: gates, barrels, boss blows). */
@@ -81,6 +82,7 @@ export class GameView {
     this.camera = new THREE.PerspectiveCamera(tuning.camera.fov, this.aspect, 0.5, 400);
 
     this.environment = new Environment(this.scene, shadowMapSize);
+
     this.highway = new Highway(tuning.world.roadWidth);
     this.scene.add(this.highway.root);
 
@@ -100,6 +102,7 @@ export class GameView {
     this.label = new SquadLabel(uiRoot);
     this.bossBar = new BossBar(uiRoot);
 
+    this.applyEnvironmentLight();
     this.resize();
     new ResizeObserver(() => this.resize()).observe(container);
   }
@@ -154,6 +157,25 @@ export class GameView {
     const p = this.labelPoint.set(x, y, z).project(this.camera);
     p.x = ((p.x + 1) / 2) * this.width;
     p.y = ((1 - p.y) / 2) * this.height;
+  }
+
+  /**
+   * Soft image-based light for the PBR characters and props only. Set per
+   * material: as `scene.environment` it would also wash out the Lambert road.
+   */
+  private applyEnvironmentLight(): void {
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    this.scene.traverse((o) => {
+      const mat = (o as THREE.Mesh).material;
+      for (const m of Array.isArray(mat) ? mat : [mat]) {
+        if (m instanceof THREE.MeshStandardMaterial) {
+          m.envMap = env;
+          m.envMapIntensity = 0.25;
+        }
+      }
+    });
   }
 
   private readFeelEvents(game: Game): void {
