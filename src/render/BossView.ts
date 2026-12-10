@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { EnemyId } from '../data';
+import { outlineAll, toonMaterial } from './toon';
 import { createGhostBody, createGhostLeg, GHOST_LOOKS, ghostPose, type GhostLook } from './ghosts';
 
 const HIT_FLASH = 0.05;
@@ -23,7 +24,7 @@ interface Giant {
  */
 export class BossView {
   readonly root = new THREE.Group();
-  private readonly solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, emissive: 0x000000 });
+  private readonly solid = toonMaterial({ vertexColors: true, emissive: 0x000000 });
   private readonly fire = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   private readonly giants = new Map<EnemyId, Giant>();
   private current: Giant | null = null;
@@ -52,6 +53,8 @@ export class BossView {
       root.scale.setScalar(scale);
       root.visible = false;
       root.traverse((o) => (o.castShadow = true));
+      // A bolder line than the horde's (~10 cm once scaled up), in model space.
+      outlineAll(root, 0.1 / scale);
       this.root.add(root);
       this.giants.set(id, { look, root, legs, scale });
     }

@@ -3,6 +3,7 @@ import { GAME_FONT, stickerText } from './canvasText';
 import type { Game } from '../core/Game';
 import type { Gate } from '../entities/Gates';
 import { gateLabel, isHarmful } from '../logic/gateMath';
+import { toonMaterial } from './toon';
 import { PALETTE } from './palette';
 
 const PANEL_BOTTOM = 0.35;
@@ -17,7 +18,7 @@ interface Slot {
   group: THREE.Group;
   panel: THREE.Mesh;
   panelMat: THREE.MeshBasicMaterial;
-  frameMat: THREE.MeshLambertMaterial;
+  frameMat: THREE.MeshToonMaterial;
   posts: [THREE.Mesh, THREE.Mesh];
   beam: THREE.Mesh;
   text: THREE.Mesh;
@@ -43,7 +44,7 @@ export class GateView {
   private readonly slots: Slot[] = [];
   private readonly boxGeo = new THREE.BoxGeometry(1, 1, 1);
   private readonly postGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
-  private readonly postMat = new THREE.MeshLambertMaterial({ color: PALETTE.bamboo });
+  private readonly postMat = toonMaterial({ color: PALETTE.bamboo });
   private readonly planeGeo = new THREE.PlaneGeometry(1, 1);
 
   constructor(capacity: number) {
@@ -146,7 +147,7 @@ export class GateView {
     const panel = new THREE.Mesh(this.planeGeo, panelMat);
     group.add(panel);
 
-    const frameMat = new THREE.MeshLambertMaterial({ color: PALETTE.gateBlueDark });
+    const frameMat = toonMaterial({ color: PALETTE.gateBlueDark });
     const postA = new THREE.Mesh(this.postGeo, this.postMat);
     const postB = new THREE.Mesh(this.postGeo, this.postMat);
     postA.scale.set(POST_SIZE, POST_HEIGHT, POST_SIZE);

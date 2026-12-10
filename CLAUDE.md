@@ -128,7 +128,10 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
 - **Meta & save (M6):** `src/App.ts` memegang loop luar (menu → level → hasil → menu) dan semua layar HTML di `ui/`.
   Save = `save/SaveData.ts` (skema zod, fungsi murni: `applyRunResult`, `buyUpgrade`) + `save/SaveManager.ts`
   (localStorage key `garda-terakhir.save`; storage rusak/penuh tetap aman). Koin disimpan saat run berakhir, **menang
-  atau kalah**; keluar lewat menu jeda = koin run itu hangus. Upgrade (`logic/upgrades.ts`, angka di `data/meta.json`):
+  atau kalah**; keluar lewat menu jeda = koin run itu hangus. **Koin dikurangi (Des 2026, user: "dapat koin lebih
+  sedikit")**: per hantu pecahan (pocong/kuntilanak ¼, tuyul ⅛, babi/banaspati ½, genderuwo 2; nilai biner pas supaya
+  jumlahnya tidak melenceng), boss 30 + 15/bintang (`enemies.json` `coin`/`starCoin`); koin di jalan muncul tiap
+  pecahan genap 1. Menang L1 ±110 koin (dulu ±585). Upgrade (`logic/upgrades.ts`, angka di `data/meta.json`):
   biaya `round(50 × 1,35^lvl)`, maks lvl 20, diterapkan lewat `game.bonus` saat run dimulai. Level dikalibrasi tanpa
   upgrade, jadi upgrade murni mempermudah.
 - Jeda: tombol di HUD, Esc/P, dan otomatis saat tab/app disembunyikan.
@@ -137,7 +140,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   menggantikan gradien glossy, kilau kecil di pojok tombol, panel indigo berjahit putus-putus, sedikit miring
   (jangan semua lurus simetris). Font **Lilita One** (OFL, `@fontsource/lilita-one`), teks bergaris tepi
   (`--outline`). Ikon = SVG inline buatan sendiri (`ui/icons.ts`). Potret dirender sekali dari model 3D
-  (`render/portraits.ts`, 384 px). **Menu = lobby** (`ui/MainMenu.ts`): kartu pemain (avatar + pangkat per wilayah
+  (`render/portraits.ts`, 512 px, outline sendiri). **Menu = lobby** (`ui/MainMenu.ts`): kartu pemain (avatar + pangkat per wilayah
   Hansip→Pahlawan + bar bintang), koin, gerigi; logo GARDA emas + pita merah TERAKHIR; penjaga di podium dengan
   siluet hantu mengintai dalam **formasi 4 slot** (2 baris mengapit penjaga, belakang lebih kecil/gelap, ukuran sesuai
   tinggi asli, menghadap penjaga; isi slot diacak tiap menu dibuka, boss di poster tidak ikut; banaspati tetap menyala); poster boss wilayah berikutnya; bar bawah Upgrade (titik merah bila ada upgrade terbeli) ·
@@ -174,14 +177,20 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   pasir, hantu nusantara (pocong putih, kuntilanak berambut hitam, genderuwo gelap, tuyul, banaspati api).
   Semua warna di `render/palette.ts`.
 - **Grafis:** bayangan matahari sungguhan (PCF soft, shadow map 2048, 1024 di HP; zombie tidak memberi bayangan di HP),
-  ACES tone mapping, langit shader + bukit & awan jauh, air banjir realistis (`createWater` di `render/environment.ts`:
+  Neutral tone mapping, langit shader + bukit & awan jauh, air banjir realistis (`createWater` di `render/environment.ts`:
   shader fragmen di bidang datar — gelombang & riak di world space, Fresnel ke pantulan langit, jalur kilau matahari,
   bayangan jalan layang, cincin rintik saat hujan), aspal bertekstur canvas yang
   teksturnya digeser mengikuti jalan. Karakter dibuat dari kapsul/elipsoid/lathe (`render/geometry.ts`) dengan kaki
   instanced terpisah yang melangkah. Proporsi realistis (±1,8 m), penjaga dalam pose membidik. Anggaran: penjaga
   ±1200 segitiga, hantu ±700; cek `?debug` saat menambah detail.
-- Material karakter/props/boss = `MeshStandardMaterial` + environment map yang dipasang **per material**
-  (`GameView.applyEnvironmentLight`); jangan pakai `scene.environment` karena jalan Lambert ikut pucat.
+- **Gaya kartun (Des 2026, user: "lebih kartunis, untuk remaja & anak-anak, tambah outline")** — `render/toon.ts`:
+  semua karakter, props, boss, jalan layang & gerbang pakai `toonMaterial` (`MeshToonMaterial` + ramp 3 tingkat
+  bersama, bukan PBR) dan **outline tinta** `--ink` lewat *inverted hull* (`addOutline`/`outlineAll`: salinan mesh
+  bernormal halus, sisi belakang, didorong keluar; versi instanced berbagi `instanceMatrix` dengan sumbernya, jadi
+  hanya +1 draw call per mesh). Tebal ±4–5 cm di jarak kamera 18 m dan menebal bila jauh supaya lebar garis di layar
+  tetap. Api (banaspati) tanpa outline. Tone mapping **Neutral** (ACES memudarkan warna), palet lebih cerah & jenuh
+  (langit biru, air toska, beton krem, atap oranye). Biaya: 300 hantu ±290k → ±460k segitiga, jadi outline gerombolan
+  hanya di kualitas 0; pasukan/boss/props sampai kualitas 2; kualitas 3 tanpa outline (`setOutlineQuality`).
   Cahaya berpendar (kilatan, kepala tracer, percikan, kilat benturan, bola api) lewat `render/GlowSprites.ts`
   (billboard aditif, tanpa post-processing supaya ringan di HP). Angka damage pada target yang sama digabung.
 - **Sinematik & cuaca:** matahari sore rendah di **depan-kiri** (pasukan dan zombie tersorot dari belakang, bayangan

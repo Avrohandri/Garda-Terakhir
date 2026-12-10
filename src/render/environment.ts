@@ -37,17 +37,17 @@ interface Mood {
 }
 
 const DRY: Mood = {
-  sun: 3.1,
-  hemi: 0.9,
-  fill: 0.7,
+  sun: 2.7,
+  hemi: 1.35,
+  fill: 0.8,
   fogNear: 70,
   fogFar: 230,
   fog: new THREE.Color(PALETTE.horizon),
   top: new THREE.Color(PALETTE.skyTop),
-  sunGlow: new THREE.Color(0xfff0c8),
-  sunColor: new THREE.Color(0xffc27a),
-  hemiSky: new THREE.Color(0xffe2c4),
-  hemiGround: new THREE.Color(0x4f5470),
+  sunGlow: new THREE.Color(0xfff6d8),
+  sunColor: new THREE.Color(0xffe2b0),
+  hemiSky: new THREE.Color(0xe4f1ff),
+  hemiGround: new THREE.Color(0x8a7a96),
   waterLight: 1,
   glint: 6,
 };

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Game } from '../core/Game';
 import type { Tuning } from '../data';
 import { GameEvent } from '../core/EventQueue';
@@ -22,6 +21,7 @@ import { Highway } from './highway';
 import { Weather } from './Weather';
 import { PALETTE } from './palette';
 import { SquadView } from './SquadView';
+import { setOutlineQuality } from './toon';
 import { ZombieView } from './ZombieView';
 
 /** Height above the road where the N label is anchored (over the front row), meters. */
@@ -84,8 +84,9 @@ export class GameView {
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.info.autoReset = true;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.2;
+    // Neutral keeps the cartoon colors saturated (ACES washed them toward orange-grey).
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
     // Real shadows give the low-poly shapes their depth. Smaller map on phones.
     const phone = Math.min(window.screen.width, window.screen.height) < 600;
     const shadowMapSize = phone ? 1024 : 2048;
@@ -121,7 +122,6 @@ export class GameView {
     this.bossBar = new BossBar(uiRoot);
     this.bossIntro = new BossIntro(uiRoot);
 
-    this.applyEnvironmentLight();
     this.applyQuality(this.quality.level);
     new ResizeObserver(() => this.resize()).observe(container);
     this.precompileShaders();
@@ -152,6 +152,7 @@ export class GameView {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxRatio));
     this.resize();
     this.zombies.setShadows(!this.phone && level === 0);
+    setOutlineQuality(level);
     const sun = this.environment.sun;
     const map = level >= 2 ? Math.min(1024, this.baseShadowMap) : this.baseShadowMap;
     if (sun.shadow.mapSize.x !== map) {
@@ -216,25 +217,6 @@ export class GameView {
     const p = this.labelPoint.set(x, y, z).project(this.camera);
     p.x = ((p.x + 1) / 2) * this.width;
     p.y = ((1 - p.y) / 2) * this.height;
-  }
-
-  /**
-   * Soft image-based light for the PBR characters and props only. Set per
-   * material: as `scene.environment` it would also wash out the Lambert road.
-   */
-  private applyEnvironmentLight(): void {
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
-    this.scene.traverse((o) => {
-      const mat = (o as THREE.Mesh).material;
-      for (const m of Array.isArray(mat) ? mat : [mat]) {
-        if (m instanceof THREE.MeshStandardMaterial) {
-          m.envMap = env;
-          m.envMapIntensity = 0.25;
-        }
-      }
-    });
   }
 
   private readFeelEvents(game: Game): void {

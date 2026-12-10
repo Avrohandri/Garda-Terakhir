@@ -5,6 +5,7 @@ import { blob, boxAt, flat, lathe, limb, merge, paint } from './geometry';
 import { MOTIF_NONE, MOTIF_PARANG, motif, withBatik, withLurik } from './batik';
 import { GlowSprites } from './GlowSprites';
 import { PALETTE } from './palette';
+import { addOutline, outlineAll, toonMaterial } from './toon';
 
 const POP_TIME = 0.28;
 const DIE_TIME = 0.45;
@@ -13,6 +14,9 @@ const STRIDE_SPEED = 11;
 const STRIDE_ANGLE = 0.55;
 const HIP_Y = 0.86;
 const HIP_X = 0.1;
+
+/** Ink outline thickness around a guard (m). */
+const OUTLINE = 0.042;
 /** Gun muzzle in body space (the flash and tracers start here). */
 export const MUZZLE = { x: 0.07, y: 1.3, z: -0.86 };
 
@@ -33,7 +37,7 @@ const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(
 export class SquadView {
   readonly root = new THREE.Group();
   /** Sorjan color = weapon tier (PRD 4.1). */
-  readonly uniformMaterial: THREE.MeshStandardMaterial;
+  readonly uniformMaterial: THREE.MeshToonMaterial;
   private readonly glow: GlowSprites;
 
   private readonly uniform: THREE.InstancedMesh;
@@ -61,8 +65,8 @@ export class SquadView {
 
   constructor(private readonly maxVisible: number) {
     this.root.name = 'squad';
-    this.uniformMaterial = withLurik(new THREE.MeshStandardMaterial({ color: PALETTE.tierTeal, roughness: 0.8 }));
-    const painted = withBatik(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.05 }), PALETTE.batikCream);
+    this.uniformMaterial = withLurik(toonMaterial({ color: PALETTE.tierTeal }));
+    const painted = withBatik(toonMaterial({ vertexColors: true }), PALETTE.batikCream);
     this.glow = new GlowSprites(maxVisible);
     this.root.add(this.glow.mesh);
 
@@ -71,6 +75,7 @@ export class SquadView {
     this.legs = this.createInstanced(createLegGeometry(), painted, maxVisible * 2, false);
     this.uniform.castShadow = false;
     this.details.castShadow = false;
+    for (const mesh of [this.uniform, this.details, this.legs]) addOutline(mesh, OUTLINE);
     this.shadowCaster = this.createInstanced(
       createShadowProxyGeometry(),
       new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
@@ -257,16 +262,17 @@ function createUniformGeometry(): THREE.BufferGeometry {
  * One standing guard as a plain Group (menu portraits): lurik sorjan in `tierColor`,
  * batik details and both legs. Not instanced; build it once.
  */
-export function createGuardModel(tierColor: number): THREE.Group {
+export function createGuardModel(tierColor: number, outline = OUTLINE): THREE.Group {
   const group = new THREE.Group();
-  const cloth = withLurik(new THREE.MeshStandardMaterial({ color: tierColor, roughness: 0.8 }));
-  const painted = withBatik(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.05 }), PALETTE.batikCream);
+  const cloth = withLurik(toonMaterial({ color: tierColor }));
+  const painted = withBatik(toonMaterial({ vertexColors: true }), PALETTE.batikCream);
   group.add(new THREE.Mesh(createUniformGeometry(), cloth), new THREE.Mesh(createDetailGeometry(), painted));
   for (const side of [-1, 1]) {
     const leg = new THREE.Mesh(createLegGeometry(), painted);
     leg.position.set(side * HIP_X, HIP_Y, 0);
     group.add(leg);
   }
+  outlineAll(group, outline, null);
   return group;
 }
 

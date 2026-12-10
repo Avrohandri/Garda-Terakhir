@@ -3,6 +3,7 @@ import { moduleFrontZ } from '../logic/treadmill';
 import { WATER_Y } from './environment';
 import { boxAt, merge, paint, strut } from './geometry';
 import { GlowSprites } from './GlowSprites';
+import { toonMaterial } from './toon';
 import { PALETTE } from './palette';
 
 /**
@@ -54,7 +55,7 @@ export class Highway {
   constructor(roadWidth: number) {
     this.root.name = 'highway';
     const half = roadWidth / 2;
-    const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const material = toonMaterial({ vertexColors: true });
 
     const deck = new THREE.Mesh(createDeck(half), material);
     deck.receiveShadow = true;

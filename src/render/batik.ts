@@ -26,7 +26,7 @@ varying vec3 vLocal;
 `;
 
 /** Painted material: parts tagged MOTIF_PARANG get cream parang bands over their (soga brown) vertex color. */
-export function withBatik(material: THREE.MeshStandardMaterial, cream: number): THREE.MeshStandardMaterial {
+export function withBatik<M extends THREE.Material>(material: M, cream: number): M {
   const creamColor = new THREE.Color(cream);
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uCream = { value: creamColor };
@@ -55,7 +55,7 @@ export function withBatik(material: THREE.MeshStandardMaterial, cream: number): 
 }
 
 /** Tinted material: thin darker lurik stripes running down the cloth. */
-export function withLurik(material: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+export function withLurik<M extends THREE.Material>(material: M): M {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')

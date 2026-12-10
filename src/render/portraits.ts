@@ -3,6 +3,7 @@ import type { EnemyId } from '../data';
 import { ENEMY_KINDS } from '../entities/Zombies';
 import { createGhostStatue, GHOST_LOOKS } from './ghosts';
 import { PALETTE } from './palette';
+import { outlineAll, toonMaterial } from './toon';
 import { createGuardModel } from './SquadView';
 
 /**
@@ -12,7 +13,9 @@ import { createGuardModel } from './SquadView';
  */
 export type PortraitId = EnemyId | 'guard' | 'guardAmber' | 'guardViolet';
 
-const SIZE = 384;
+const SIZE = 512;
+/** The portrait camera is close (~5 m), so the ink line is set bolder than in game to read at menu size. */
+const PORTRAIT_OUTLINE = 0.08;
 let cache: Record<PortraitId, string> | null = null;
 
 export function getPortraits(): Record<PortraitId, string> {
@@ -26,11 +29,11 @@ function renderPortraits(): Record<PortraitId, string> {
   renderer.setPixelRatio(1);
   renderer.setSize(SIZE, SIZE, false);
   renderer.setClearColor(0x000000, 0);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.25;
 
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xfff1dc, 0x5a4a66, 1.6));
+  scene.add(new THREE.HemisphereLight(0xfff1dc, 0x5a4a66, 1.1));
   const key = new THREE.DirectionalLight(0xffd9a8, 2.6);
   key.position.set(2.5, 3.5, 4);
   const rim = new THREE.DirectionalLight(0x9fd8ff, 2.2);
@@ -52,13 +55,14 @@ function renderPortraits(): Record<PortraitId, string> {
     scene.remove(object);
   };
 
-  const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+  const solid = toonMaterial({ vertexColors: true });
   const fire = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   for (const id of ENEMY_KINDS) {
     const look = GHOST_LOOKS[id];
     const mesh = new THREE.Mesh(createGhostStatue(id), look.glow ? fire : solid);
     const lift = look.motion === 'float' ? 0.25 : 0;
     mesh.position.y = lift;
+    if (!look.glow) outlineAll(mesh, PORTRAIT_OUTLINE, null);
     shoot(id, mesh, look.height + lift, -0.45);
     mesh.geometry.dispose();
   }
@@ -69,7 +73,7 @@ function renderPortraits(): Record<PortraitId, string> {
     ['guardViolet', PALETTE.tierViolet],
   ];
   for (const [id, color] of guards) {
-    const guard = createGuardModel(color);
+    const guard = createGuardModel(color, PORTRAIT_OUTLINE);
     shoot(id, guard, 1.9, Math.PI + 0.55);
     guard.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
   }

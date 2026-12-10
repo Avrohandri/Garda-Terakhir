@@ -6,6 +6,7 @@ import type { BarrelKind } from '../data';
 import type { Barrel } from '../entities/Barrels';
 import { boxAt, merge, paint, strut } from './geometry';
 import { PALETTE } from './palette';
+import { addOutline, toonMaterial } from './toon';
 import { drawReward } from './rewardIcons';
 
 const LABEL_W = 256;
@@ -21,7 +22,7 @@ const MODEL_TOP: Record<BarrelKind, number> = { barrel: 1.35, stack: 2.5, barric
 interface Slot {
   group: THREE.Group;
   models: Record<BarrelKind, THREE.Mesh>;
-  material: THREE.MeshStandardMaterial;
+  material: THREE.MeshToonMaterial;
   label: THREE.Sprite;
   ctx: CanvasRenderingContext2D;
   tex: THREE.CanvasTexture;
@@ -194,14 +195,17 @@ export class BarrelView {
   private createSlot(): Slot {
     const group = new THREE.Group();
     group.visible = false;
-    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1, emissive: 0xffffff });
+    const material = toonMaterial({ vertexColors: true, emissive: 0xffffff });
     material.emissive.setScalar(0);
     const models = {
       barrel: new THREE.Mesh(this.geometries.barrel, material),
       stack: new THREE.Mesh(this.geometries.stack, material),
       barricade: new THREE.Mesh(this.geometries.barricade, material),
     };
-    for (const mesh of Object.values(models)) mesh.castShadow = true;
+    for (const mesh of Object.values(models)) {
+      mesh.castShadow = true;
+      addOutline(mesh, 0.05);
+    }
     group.add(models.barrel, models.stack, models.barricade);
 
     const canvas = document.createElement('canvas');

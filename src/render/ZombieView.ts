@@ -2,11 +2,14 @@ import * as THREE from 'three';
 import { GameEvent, type EventQueue } from '../core/EventQueue';
 import type { Game } from '../core/Game';
 import { ENEMY_KINDS } from '../entities/Zombies';
+import { addOutline, toonMaterial } from './toon';
 import { createGhostBody, createGhostLeg, createGhostStatue, GHOST_LOOKS, ghostPose, type GhostLook } from './ghosts';
 
 const FLASH_TIME = 0.05; // PRD 6: 0.05 s white flash
 const CORPSE_CAPACITY = 160;
 const CORPSE_TIME = 0.75;
+/** Ink outline thickness around a ghost (m). */
+const GHOST_OUTLINE = 0.045;
 
 interface KindMeshes {
   look: GhostLook;
@@ -48,7 +51,7 @@ export class ZombieView {
 
   constructor(capacity: number) {
     this.root.name = 'ghosts';
-    const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+    const solid = toonMaterial({ vertexColors: true });
     const fire = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     this.kinds = ENEMY_KINDS.map((id) => {
       const look = GHOST_LOOKS[id];
@@ -59,6 +62,8 @@ export class ZombieView {
       const corpses = instanced(createGhostStatue(id), mat, CORPSE_CAPACITY, false);
       this.root.add(body, corpses);
       if (legs) this.root.add(legs);
+      // Flames stay a soft glow; everything else gets the ink line (dropped first under load).
+      if (!look.glow) for (const mesh of [body, legs, corpses]) if (mesh) addOutline(mesh, GHOST_OUTLINE, 1);
       return { look, body, legs, corpses, drawn: 0, corpseCount: 0 };
     });
   }

@@ -755,7 +755,8 @@ body {
   width: auto;
   transform: translateX(-50%);
   transform-origin: 50% 90%;
-  filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink));
+  /* The portrait has its own ink outline; this only adds a hard sticker shadow. */
+  filter: drop-shadow(3px 4px 0 rgba(27, 14, 20, 0.45));
   animation: breathe 2.4s ease-in-out infinite;
   pointer-events: none;
 }
