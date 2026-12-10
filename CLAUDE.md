@@ -95,6 +95,20 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   kehilangan prajurit dan musuh mati di jarak maksimum (~22 m). Pistol 10 → 7, SMG 8 → 6 damage, HP barrel ×0,72,
   gerbang merugikan di level 1–3 diperhalus. `toughness` tiap horde mengikuti DPS pasukan saat horde itu tiba,
   dikalikan satu faktor per level yang dicari bot supaya musuh mati rata-rata ±15–20 m dan level tetap lolos tes.
+- **Rebalance kedua & ketiga Des 2026 (user: "musuh terlalu sedikit/kosong, buat bervariasi dan susah dari awal —
+  itu hook-nya"; "power-up awal terlalu banyak, setiap power-up harus dihalangi musuh")**: semua horde disusun ulang
+  jadi **arus gelombang padat** (hantu pertama di 10 m, jeda maks 20 m, tiap ±10–14 m satu gelombang) dengan pola
+  bervariasi: rombongan tuyul di satu sisi, dinding pocong lebar, kuntilanak dari dua sisi, campuran pocong + tuyul,
+  banaspati (mulai L2, setelah 60 m), genderuwo + kawalan pocong (mulai L3); serbuan tuyul di 55% dan dinding pocong
+  + kuntilanak sebelum boss. L1 = 3 jenis hantu, L2 = 4, L3+ = 5 (dikunci tes). Kepadatan naik bertahap di 45% awal
+  level. Hantu L1 192 … L10 1125. Pasukan mulai **2 penjaga**; gerbang `add` sebelum 100 m maks +4; L1 punya barrel
+  SMG. **Setiap gerbang/barrel menguntungkan dijaga horde yang tiba 7 m sebelumnya** di sisi yang layak diambil.
+  Aturan "satu gerbang salah tetap sampai boss dengan ≥ 3" kini hanya L1–2 (mulai L3 salah pilih bisa fatal).
+  **Kalibrasi:** `npm run levels:calibrate` (opsional `LEVELS=2,5`, `TRACE=1`) = `tests/tools/calibrate.levels.ts`:
+  kecilkan horde yang mustahil ditembak habis (min 2), tipiskan semua horde bila hantu ber-HP minimum pun sudah terlalu
+  dekat (batas = jumlah tembakan, bukan HP), cari `toughness` (∝ DPS saat horde tiba) supaya rata-rata hantu mati
+  ±15 m, HP boss supaya bertahan 12–18 detik, lalu cek aturan tes bot; menulis ulang JSON level. Jalankan setelah
+  mengubah susunan level.
 - **Boss** (`systems/BossSystem.ts`, angka di `enemies.json`): jalan berhenti, boss menyerbu lalu mendekat (1,6 m/detik)
   dan memukul tiap 1,5 detik; level 10 *enrage* di HP < 30%. **Boss berganti tiap 2 level** (`enemies.bosses`,
   `bossIndexForLevel`): Pocong Raksasa (L1–2, −2/pukulan), Kuntilanak Raksasa (L3–4, −3), Tuyul Raksasa (L5–6, −4),

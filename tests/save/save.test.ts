@@ -91,8 +91,9 @@ describe('run results and upgrades', () => {
   it('upgrades apply to the next run', () => {
     const game = new Game(loadGameData(), 1);
     game.bonus = runBonus({ soldiers: 2, damage: 4, fireRate: 0 }, meta);
-    game.startLevel(loadLevels()[0]!);
-    expect(game.state.squadCount).toBe(3);
+    const level = loadLevels()[0]!;
+    game.startLevel(level);
+    expect(game.state.squadCount).toBe(level.startSoldiers + 2);
     expect(game.state.dmgMult).toBeCloseTo(1.2, 9);
     expect(game.state.rateMult).toBe(1);
   });

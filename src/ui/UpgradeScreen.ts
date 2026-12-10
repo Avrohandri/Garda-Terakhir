@@ -57,7 +57,7 @@ export class UpgradeScreen {
 }
 
 function effectText(id: UpgradeId, b: ReturnType<typeof runBonus>): string {
-  if (id === 'soldiers') return `Mulai dengan ${1 + b.soldiers} penjaga (+1 per level)`;
+  if (id === 'soldiers') return `+${b.soldiers} penjaga di awal run (+1 per level)`;
   const pct = Math.round(((id === 'damage' ? b.dmgMult : b.rateMult) - 1) * 100);
   return `+${pct}% sekarang (+5% per level)`;
 }
