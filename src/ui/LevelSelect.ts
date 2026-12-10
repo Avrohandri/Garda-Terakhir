@@ -34,7 +34,7 @@ const NODE_X = [0.28, 0.72];
 
 /**
  * Level map (new UI): a winding road of level nodes, grouped in chapters by
- * the giant ghost waiting at their end (a new boss every two levels). Nodes
+ * the giant ghost waiting at their end (the boss changes every level). Nodes
  * show done / current / locked and the best stars; tapping one opens a card
  * with the boss, the ghosts in that level, and Play.
  */

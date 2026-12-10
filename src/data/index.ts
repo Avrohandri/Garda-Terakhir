@@ -118,7 +118,7 @@ export interface BossDef {
   enrageFactor: number;
 }
 
-/** One of the five giant ghosts; the boss changes every two levels (the user's choice). */
+/** One of the six giant ghosts; the boss changes every level (`bossIndexForLevel`). */
 export interface BossVariant {
   id: EnemyId;
   name: string;

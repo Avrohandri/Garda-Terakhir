@@ -17,8 +17,8 @@ interface Giant {
 }
 
 /**
- * The boss: a giant version of one of the five ghosts (enemies.bosses), a new
- * one every two levels. Same models as the horde, scaled up, moving slower,
+ * The boss: a giant version of one of the six ghosts (enemies.bosses), a new
+ * one every level. Same models as the horde, scaled up, moving slower,
  * lunging forward on each blow.
  */
 export class BossView {

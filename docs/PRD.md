@@ -156,6 +156,8 @@ Zombie mati memunculkan koin kecil (1 koin, Brute 10, boss 100) dan efek jatuh/l
 
 **Perubahan Des 2026 (keputusan user):** musuh diganti **hantu nusantara** supaya bervariasi: Walker → **Pocong**, Runner → **Kuntilanak**, Brute → **Genderuwo**, ditambah **Tuyul** (HP 7, kecepatan 5, bergerombol) dan **Banaspati** (HP 40, kecepatan 2,5, kontak −2). Boss Buto Rawa diganti **lima hantu raksasa yang berganti tiap 2 level**: Pocong (L1–2), Kuntilanak (L3–4), Tuyul (L5–6), Banaspati (L7–8), Genderuwo (L9–10); pukulan −2/−3/−4/−5/−6 prajurit, kecepatan boss 1,6 m/detik. Langit menjadi malam selama boss battle. Pistol 7 dan SMG 6 damage (awal game terasa terlalu mudah). Angka HP di tabel di bawah sudah tidak berlaku; lihat `src/data/levels/`.
 
+**Perubahan Des 2026 (kedua):** game dipangkas jadi **6 level** dan ditambah hantu keenam, **Babi Ngepet** (menyeruduk lurus, kontak −2, kebal knockback). Boss kini **berganti tiap level**: Pocong (L1), Kuntilanak (L2), Tuyul (L3), Banaspati (L4), Babi Ngepet (L5), Genderuwo (L6, *enrage*); pukulan −2/−3/−3/−4/−5/−6 prajurit.
+
 ### 4.6 Ekonomi & meta (MVP sederhana)
 
 - Koin dari kill + bonus akhir level: `100 × bintang`. Bintang: 1 = menang, 2 = sisa prajurit ≥ 50% dari puncak, 3 = ≥ 80%.
@@ -165,7 +167,7 @@ Zombie mati memunculkan koin kecil (1 koin, Brute 10, boss 100) dan efek jatuh/l
 
 ## 5. Desain level & progresi
 
-Setiap level adalah jalan lurus 300–600 m yang disusun dari **segmen** data-driven, diakhiri boss arena. Satu elemen baru diperkenalkan per level sampai level 10, lalu level berikutnya mengombinasikan elemen dengan angka lebih berat.
+Setiap level adalah jalan lurus 300–600 m yang disusun dari **segmen** data-driven, diakhiri boss arena. Satu elemen baru diperkenalkan per level sampai level 10 (sejak Des 2026: 6 level, hantu baru di L1–L4, lihat `CLAUDE.md`), lalu level berikutnya mengombinasikan elemen dengan angka lebih berat.
 
 **Aturan ruang**
 

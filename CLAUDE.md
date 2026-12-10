@@ -142,7 +142,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   siluet hantu mengintai dalam **formasi 4 slot** (2 baris mengapit penjaga, belakang lebih kecil/gelap, ukuran sesuai
   tinggi asli, menghadap penjaga; isi slot diacak tiap menu dibuka, boss di poster tidak ikut; banaspati tetap menyala); poster boss wilayah berikutnya; bar bawah Upgrade (titik merah bila ada upgrade terbeli) ·
   **tombol play tanpa tulisan** (ikon ▶ + pelat "Level N", keputusan user) · Peta. **Pilih Level**
-  (`ui/LevelSelect.ts`): peta jalan berkelok per wilayah (1 boss = 2 level), node belah ketupat (emas selesai,
+  (`ui/LevelSelect.ts`): peta jalan berkelok per wilayah (1 wilayah = 1 level = 1 boss), node belah ketupat (emas selesai,
   toska aktif + pin penjaga, abu bergembok), ketuk → kartu level. Ukuran pakai `cqw/cqh` (`#game` = container).
   Referensi gaya (Birdie Queue dll.) hanya untuk kualitas, jangan tiru karakter/logo/layout spesifik.
 - **Angka di dunia 3D (Des 2026)** memakai gaya stiker yang sama lewat `render/canvasText.ts` (`stickerText`,
@@ -150,6 +150,11 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   melayang menyebar, makin besar bila jauh dari kamera), label gerbang (putih + cincin biru/merah + garis tinta),
   HP barrel dan nama hadiah. Label jumlah pasukan (`ui/SquadLabel.ts`) = lencana kepala berblangkon + angka;
   bertambah → hijau + pop "+N", berkurang → merah + goyang + "−N" (perubahan < 0,6 detik digabung).
+- **Petunjuk & umpan balik (Des 2026):** `render/ChargeWarning.ts` = jalur merah bergaris panah di lajur babi ngepet
+  yang akan menyeruduk; dengusan saat serudukan pertama mendekat & pekik saat mati (`Feedback`/`AudioManager`);
+  `ui/BossIntro.ts` = pita merah berpotret + nama boss + "−N penjaga" ±2,6 detik saat boss muncul; kartu level memberi
+  lencana "Baru!" + tips untuk hantu yang pertama muncul di level itu (`ENEMY_TIPS`); layar hasil menampilkan hantu
+  dibasmi (`state.kills`) dan penjaga selamat / pasukan terbanyak. Acak hantu lobby = `logic/lineup.ts` (dites).
 - **Game feel (M7):** `render/Effects.ts` = partikel + koin + angka damage (2 draw call, pool tetap, dibatasi 40
   angka/detik). Kilatan moncong senjata di `SquadView.updateFlashes` (dibaca dari `game.cooldowns`, tanpa event).
   Shake (berbasis trauma, `logic/feel.ts`) dan slow-motion 0,3 detik saat boss mati ada di `GameView`; shake
@@ -252,7 +257,7 @@ tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
 | M2 | Tembak & zombie: Pistol, targeting, peluru homing, Walker, tabrakan | ✅ selesai |
 | M3 | Gerbang: pair/single, + − × ÷ | ✅ selesai |
 | M4 | Barrel & senjata: 5 senjata, 3 jenis barrel, Reward Stack, skin per tier | ✅ selesai |
-| M5 | Level & boss: LevelRunner + JSON level 1–10, boss arena, menang/kalah | ✅ selesai |
+| M5 | Level & boss: LevelRunner + JSON level (10, sejak Des 2026 jadi 6), boss arena, menang/kalah | ✅ selesai |
 | M6 | UI, meta, save | ✅ selesai |
 | M7 | Game feel & audio | ✅ selesai |
 | M8 | Performa & build mobile | 🟡 performa lolos, APK debug jadi (5 MB); tinggal tes di HP Android |
