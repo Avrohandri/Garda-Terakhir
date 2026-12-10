@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GAME_FONT, stickerText } from './canvasText';
 import type { Game } from '../core/Game';
 import type { Gate } from '../entities/Gates';
 import { gateLabel, isHarmful } from '../logic/gateMath';
@@ -195,7 +196,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, label: string, harmful: boolea
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   const fill = harmful ? '#b0121c' : '#0b4bb3';
   const size = power ? 74 : 150;
-  ctx.font = `900 ${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  ctx.font = `400 ${size}px ${GAME_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
@@ -210,11 +211,12 @@ function drawLabel(ctx: CanvasRenderingContext2D, label: string, harmful: boolea
     drawBulletIcon(ctx, left, CANVAS_H / 2, iconW, fill);
     x = left + iconW + 16 + textW / 2;
   }
-  ctx.lineWidth = power ? 14 : 22;
-  ctx.strokeStyle = '#ffffff';
-  ctx.strokeText(label, x, CANVAS_H / 2 + 6);
-  ctx.fillStyle = fill;
-  ctx.fillText(label, x, CANVAS_H / 2 + 6);
+  stickerText(ctx, label, x, CANVAS_H / 2 + 2, {
+    fill: '#ffffff',
+    ring: fill,
+    outline: power ? 22 : 34,
+    shadow: power ? 6 : 10,
+  });
 }
 
 function drawBulletIcon(ctx: CanvasRenderingContext2D, left: number, cy: number, w: number, fill: string): void {

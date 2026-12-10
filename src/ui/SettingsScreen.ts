@@ -1,5 +1,5 @@
 import type { SaveData, SettingId } from '../save/SaveData';
-import { button, el, screen } from './dom';
+import { el, iconButton, screen } from './dom';
 
 const LABELS: Record<SettingId, string> = { sound: 'Suara', music: 'Musik', vibration: 'Getar' };
 
@@ -11,7 +11,7 @@ export class SettingsScreen {
   constructor(uiRoot: HTMLElement, save: SaveData, changed: () => void, back: () => void) {
     this.root = screen(uiRoot, 'settings');
     const top = el('div', 'menu-top');
-    top.append(button('‹ Kembali', back, 'btn btn-small'));
+    top.append(iconButton('back', 'Kembali', back, 'btn-round small'));
     const list = el('div', 'card-list');
     for (const id of Object.keys(LABELS) as SettingId[]) {
       const row = el('label', 'card toggle');

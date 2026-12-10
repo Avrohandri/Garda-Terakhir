@@ -1,6 +1,6 @@
 import { UPGRADE_IDS, runBonus, upgradeCost, type MetaConfig, type UpgradeId } from '../logic/upgrades';
 import type { SaveData } from '../save/SaveData';
-import { button, el, formatCoins, screen, setText } from './dom';
+import { button, el, formatCoins, iconButton, screen, setText } from './dom';
 
 interface Card {
   level: HTMLElement;
@@ -23,7 +23,7 @@ export class UpgradeScreen {
   ) {
     this.root = screen(uiRoot, 'upgrades');
     const top = el('div', 'menu-top');
-    top.append(button('‹ Kembali', back, 'btn btn-small'), this.coins);
+    top.append(iconButton('back', 'Kembali', back, 'btn-round small'), this.coins);
     const list = el('div', 'card-list');
     for (const id of UPGRADE_IDS) {
       const card = el('div', 'card');

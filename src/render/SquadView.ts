@@ -254,6 +254,23 @@ function createUniformGeometry(): THREE.BufferGeometry {
 }
 
 /**
+ * One standing guard as a plain Group (menu portraits): lurik sorjan in `tierColor`,
+ * batik details and both legs. Not instanced; build it once.
+ */
+export function createGuardModel(tierColor: number): THREE.Group {
+  const group = new THREE.Group();
+  const cloth = withLurik(new THREE.MeshStandardMaterial({ color: tierColor, roughness: 0.8 }));
+  const painted = withBatik(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.05 }), PALETTE.batikCream);
+  group.add(new THREE.Mesh(createUniformGeometry(), cloth), new THREE.Mesh(createDetailGeometry(), painted));
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Mesh(createLegGeometry(), painted);
+    leg.position.set(side * HIP_X, HIP_Y, 0);
+    group.add(leg);
+  }
+  return group;
+}
+
+/**
  * Rough silhouette (body with legs, head in blangkon, rifle) that only casts
  * the shadow: ~70 triangles instead of the full ~1200-triangle guard.
  */

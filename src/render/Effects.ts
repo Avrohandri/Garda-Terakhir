@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GAME_FONT, stickerText } from './canvasText';
 import { GameEvent } from '../core/EventQueue';
 import type { Game } from '../core/Game';
 import type { BarrelKind } from '../data';
@@ -14,9 +15,12 @@ const SPARKS = 400;
 const GRAVITY = -16;
 const NUMBERS = 48;
 const DIGITS = 4;
-const NUMBER_LIFE = 0.6;
-const DIGIT_W = 64;
-const DIGIT_H = 96;
+const NUMBER_LIFE = 0.75;
+const DIGIT_W = 96;
+const DIGIT_H = 128;
+/** Damage number tints by size: normal, big (≥ 50), huge (≥ 150). */
+const NUMBER_TINTS = [0xffe98a, 0xffa424, 0xff4b36] as const;
+const NUMBER_SCALES = [1.1, 1.4, 1.75] as const;
 
 const BARREL_COLORS: Record<BarrelKind, readonly number[]> = {
   barrel: [PALETTE.drum, PALETTE.drumBand, 0xffb347],
@@ -73,7 +77,10 @@ export class Effects {
   private readonly nAge = new Float32Array(NUMBERS).fill(NUMBER_LIFE);
   private readonly nLen = new Uint8Array(NUMBERS);
   private readonly nDigits = new Uint8Array(NUMBERS * DIGITS);
+  /** 0 normal, 1 big, 2 huge (tint + size). */
   private readonly nBig = new Uint8Array(NUMBERS);
+  /** Sideways drift (m/s) so numbers fan out instead of stacking in a column. */
+  private readonly nDrift = new Float32Array(NUMBERS);
   private readonly nValue = new Float32Array(NUMBERS);
   private nextNumber = 0;
   private readonly numbers: THREE.InstancedMesh;
@@ -92,6 +99,7 @@ export class Effects {
   private readonly scale = new THREE.Vector3();
   private readonly color = new THREE.Color();
   private readonly right = new THREE.Vector3();
+  private readonly camPos = new THREE.Vector3();
   private clock = 0;
 
   constructor() {
@@ -109,7 +117,7 @@ export class Effects {
     this.root.add(this.particles);
     this.root.add(this.glow.mesh);
 
-    const geo = new THREE.PlaneGeometry(0.42, 0.63);
+    const geo = new THREE.PlaneGeometry(0.66, 0.88);
     this.digitAttr = new THREE.InstancedBufferAttribute(new Float32Array(NUMBERS * DIGITS), 1);
     this.alphaAttr = new THREE.InstancedBufferAttribute(new Float32Array(NUMBERS * DIGITS), 1);
     this.digitAttr.setUsage(THREE.DynamicDrawUsage);
@@ -140,6 +148,7 @@ export class Effects {
     this.drawParticles(game, dt);
     this.drawSparks(game, dt);
     this.right.setFromMatrixColumn(camera.matrixWorld, 0);
+    this.camPos.setFromMatrixPosition(camera.matrixWorld);
     this.drawNumbers(dt);
   }
 
@@ -332,6 +341,7 @@ export class Effects {
     this.nx[n] = x + (Math.random() - 0.5) * 0.6;
     this.ny[n] = height + Math.random() * 0.4;
     this.nz[n] = z;
+    this.nDrift[n] = (Math.random() - 0.5) * 1.6;
     this.nAge[n] = 0;
   }
 
@@ -340,7 +350,7 @@ export class Effects {
     for (let d = 0; d < len; d++) this.nDigits[n * DIGITS + d] = this.scratchDigits[d] ?? 0;
     this.nLen[n] = len;
     this.nValue[n] = value;
-    this.nBig[n] = value >= 50 ? 1 : 0;
+    this.nBig[n] = value >= 150 ? 2 : value >= 50 ? 1 : 0;
   }
 
   private drawNumbers(dt: number): void {
@@ -354,15 +364,22 @@ export class Effects {
       }
       this.nAge[n] = age;
       const k = age / NUMBER_LIFE;
-      const pop = k < 0.15 ? 0.6 + (k / 0.15) * 0.6 : 1.2 - (k - 0.15) * 0.3;
-      const s = pop * (this.nBig[n] ? 1.35 : 1);
-      const alpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+      // Punch in past full size, settle, then shrink a little while fading.
+      const pop = k < 0.1 ? 0.35 + (k / 0.1) * 1.15 : k < 0.22 ? 1.5 - ((k - 0.1) / 0.12) * 0.5 : 1 - (k - 0.22) * 0.25;
+      const tier = this.nBig[n] ?? 0;
+      // Far hits (most kills happen 15–20 m out) get bigger so they still read on a phone.
+      const dx = (this.nx[n] ?? 0) - this.camPos.x;
+      const dz = (this.nz[n] ?? 0) - this.camPos.z;
+      const far = Math.min(Math.max(Math.sqrt(dx * dx + dz * dz) / 16, 1), 2.1);
+      const s = pop * far * NUMBER_SCALES[tier as 0 | 1 | 2];
+      const alpha = k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35;
       const len = this.nLen[n] ?? 1;
-      const y = (this.ny[n] ?? 0) + 1.3 * (1 - (1 - k) * (1 - k));
-      this.color.setHex(this.nBig[n] ? 0xffd23a : 0xffffff);
+      const y = (this.ny[n] ?? 0) + 1.1 * (1 - (1 - k) * (1 - k));
+      const x = (this.nx[n] ?? 0) + (this.nDrift[n] ?? 0) * age;
+      this.color.setHex(NUMBER_TINTS[tier as 0 | 1 | 2]);
       for (let d = 0; d < len; d++) {
-        const offset = (d - (len - 1) / 2) * 0.32 * s;
-        this.pos.set(this.nx[n] ?? 0, y, this.nz[n] ?? 0).addScaledVector(this.right, offset);
+        const offset = (d - (len - 1) / 2) * 0.43 * s;
+        this.pos.set(x, y, this.nz[n] ?? 0).addScaledVector(this.right, offset);
         this.scale.setScalar(s);
         this.m.compose(this.pos, this.quat, this.scale);
         this.numbers.setMatrixAt(drawn, this.m);
@@ -386,20 +403,25 @@ function createDigitMaterial(): THREE.ShaderMaterial {
   canvas.width = DIGIT_W * 10;
   canvas.height = DIGIT_H;
   const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.font = '900 80px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  const map = new THREE.CanvasTexture(canvas);
+  const draw = (): void => {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = `400 104px ${GAME_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 14;
-    ctx.strokeStyle = '#1b1420';
-    ctx.fillStyle = '#ffffff';
+    // White with a slightly darker lower half, so the instance tint still reads as a two-tone sticker.
+    const fill = ctx.createLinearGradient(0, DIGIT_H * 0.25, 0, DIGIT_H * 0.8);
+    fill.addColorStop(0.5, '#ffffff');
+    fill.addColorStop(0.52, '#e4dccf');
     for (let d = 0; d < 10; d++) {
-      ctx.strokeText(String(d), DIGIT_W * (d + 0.5), DIGIT_H / 2 + 4);
-      ctx.fillText(String(d), DIGIT_W * (d + 0.5), DIGIT_H / 2 + 4);
+      stickerText(ctx, String(d), DIGIT_W * (d + 0.5), DIGIT_H / 2 - 2, { fill, outline: 18, shadow: 8 });
     }
-  }
-  const map = new THREE.CanvasTexture(canvas);
+    map.needsUpdate = true;
+  };
+  draw();
+  // The display font may still be loading on the first frame: repaint once it is in.
+  void document.fonts?.load(`400 104px ${GAME_FONT}`, '0123456789').then(draw, () => undefined);
   map.colorSpace = THREE.SRGBColorSpace;
   return new THREE.ShaderMaterial({
     uniforms: { map: { value: map } },

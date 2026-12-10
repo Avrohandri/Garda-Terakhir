@@ -109,6 +109,23 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   biaya `round(50 × 1,35^lvl)`, maks lvl 20, diterapkan lewat `game.bonus` saat run dimulai. Level dikalibrasi tanpa
   upgrade, jadi upgrade murni mempermudah.
 - Jeda: tombol di HUD, Esc/P, dan otomatis saat tab/app disembunyikan.
+- **UI lobby (Des 2026, user: "jangan flat / jangan kaku seperti buatan AI")**: gaya **stiker** khas game mobile —
+  warna rata + garis tinta tebal (`--ink`) + bayangan keras tanpa blur, tekstur garis miring **parang** (`--parang`)
+  menggantikan gradien glossy, kilau kecil di pojok tombol, panel indigo berjahit putus-putus, sedikit miring
+  (jangan semua lurus simetris). Font **Lilita One** (OFL, `@fontsource/lilita-one`), teks bergaris tepi
+  (`--outline`). Ikon = SVG inline buatan sendiri (`ui/icons.ts`). Potret dirender sekali dari model 3D
+  (`render/portraits.ts`, 384 px). **Menu = lobby** (`ui/MainMenu.ts`): kartu pemain (avatar + pangkat per wilayah
+  Hansip→Panglima + bar bintang), koin, gerigi; logo GARDA emas + pita merah TERAKHIR; penjaga di podium dengan
+  siluet hantu mengintai; poster boss wilayah berikutnya; bar bawah Upgrade (titik merah bila ada upgrade terbeli) ·
+  **tombol play tanpa tulisan** (ikon ▶ + pelat "Level N", keputusan user) · Peta. **Pilih Level**
+  (`ui/LevelSelect.ts`): peta jalan berkelok per wilayah (1 boss = 2 level), node belah ketupat (emas selesai,
+  toska aktif + pin penjaga, abu bergembok), ketuk → kartu level. Ukuran pakai `cqw/cqh` (`#game` = container).
+  Referensi gaya (Birdie Queue dll.) hanya untuk kualitas, jangan tiru karakter/logo/layout spesifik.
+- **Angka di dunia 3D (Des 2026)** memakai gaya stiker yang sama lewat `render/canvasText.ts` (`stickerText`,
+  `GAME_FONT` = Lilita One): angka damage (atlas di `Effects`, kuning → oranye ≥ 50 → merah ≥ 150, meletup lalu
+  melayang menyebar, makin besar bila jauh dari kamera), label gerbang (putih + cincin biru/merah + garis tinta),
+  HP barrel dan nama hadiah. Label jumlah pasukan (`ui/SquadLabel.ts`) = lencana kepala berblangkon + angka;
+  bertambah → hijau + pop "+N", berkurang → merah + goyang + "−N" (perubahan < 0,6 detik digabung).
 - **Game feel (M7):** `render/Effects.ts` = partikel + koin + angka damage (2 draw call, pool tetap, dibatasi 40
   angka/detik). Kilatan moncong senjata di `SquadView.updateFlashes` (dibaca dari `game.cooldowns`, tanpa event).
   Shake (berbasis trauma, `logic/feel.ts`) dan slow-motion 0,3 detik saat boss mati ada di `GameView`; shake
@@ -186,8 +203,8 @@ src/
   entities/      pool struct-of-arrays: Zombies, Bullets; Gates & Barrels (objek pra-alokasi)
   logic/         fungsi murni & dites (gateMath, damage, formation, economy, camera, treadmill)
   level/         LevelRunner, skema & pemuat level
-  render/        scene, environment, highway, BossView, instancing, asset loader
-  ui/            Hud, BossBar, MainMenu, Upgrade/Settings/Pause/ResultScreen, debug overlay (HTML/CSS overlay di atas canvas)
+  render/        scene, environment, highway, BossView, instancing, portraits (potret UI), asset loader
+  ui/            Hud, BossBar, MainMenu, LevelSelect, Upgrade/Settings/Pause/ResultScreen, icons (SVG), debug overlay
   audio/         AudioManager (synth + musik), Feedback (event → suara & getar)
   data/          tuning.json, weapons.json, enemies.json, levels/
   save/          SaveData (skema + aturan), SaveManager (localStorage)

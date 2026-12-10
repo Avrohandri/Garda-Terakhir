@@ -1,6 +1,7 @@
 import type { WeaponDef } from '../data';
 import type { Reward } from '../logic/rewards';
 import { rewardLabel } from '../logic/rewards';
+import { GAME_FONT, stickerText } from './canvasText';
 
 /**
  * Canvas drawings for reward icons (PRD 4.4: the reward is always visible above
@@ -20,17 +21,12 @@ export function drawReward(
   else if (reward.type === 'soldiers') drawSoldier(ctx, cx, iconY, size * 0.62);
   else drawBolt(ctx, cx, iconY, size * 0.55, reward.op === 'dmg' ? '#ff9a2e' : '#36d17c');
 
-  ctx.font = `900 ${Math.round(size * 0.3)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  ctx.font = `400 ${Math.round(size * 0.3)}px ${GAME_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = size * 0.08;
   // Long names ("Assault Rifle") are squeezed to fit the label instead of being cut off.
   const maxWidth = ctx.canvas.width - 16;
-  ctx.strokeStyle = 'rgba(15, 20, 30, 0.85)';
-  ctx.strokeText(label, cx, cy + size * 0.36, maxWidth);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(label, cx, cy + size * 0.36, maxWidth);
+  stickerText(ctx, label, cx, cy + size * 0.36, { fill: '#ffffff', outline: size * 0.1, shadow: size * 0.035, maxWidth });
 }
 
 /** Gun silhouette; longer / chunkier for higher tiers. */

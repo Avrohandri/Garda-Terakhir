@@ -6,13 +6,14 @@ import { runBonus, type UpgradeId } from './logic/upgrades';
 import { applyRunResult, buyUpgrade } from './save/SaveData';
 import type { SaveManager } from './save/SaveManager';
 import { Hud } from './ui/Hud';
+import { LevelSelect } from './ui/LevelSelect';
 import { MainMenu } from './ui/MainMenu';
 import { PauseScreen } from './ui/PauseScreen';
 import { ResultScreen } from './ui/ResultScreen';
 import { SettingsScreen } from './ui/SettingsScreen';
 import { UpgradeScreen } from './ui/UpgradeScreen';
 
-type MenuPage = 'menu' | 'upgrades' | 'settings';
+type MenuPage = 'menu' | 'levels' | 'upgrades' | 'settings';
 
 /**
  * The outer loop (PRD 2): menu → level → result → menu, plus the save.
@@ -22,6 +23,7 @@ export class App {
   private page: MenuPage = 'menu';
   private readonly hud: Hud;
   private readonly menu: MainMenu;
+  private readonly levelSelect: LevelSelect;
   private readonly upgrades: UpgradeScreen;
   private readonly settings: SettingsScreen;
   private readonly pause: PauseScreen;
@@ -41,10 +43,18 @@ export class App {
     uiRoot.addEventListener('pointerdown', (e) => e.stopPropagation());
 
     this.hud = new Hud(uiRoot, game, () => this.setPaused(true));
-    this.menu = new MainMenu(uiRoot, data, {
+    this.menu = new MainMenu(uiRoot, data, levels.length, game.data.enemies.bosses, game.data.meta, {
       play: (id) => this.play(id),
+      openLevels: () => {
+        this.page = 'levels';
+        this.levelSelect.open();
+      },
       openUpgrades: () => (this.page = 'upgrades'),
       openSettings: () => (this.page = 'settings'),
+    });
+    this.levelSelect = new LevelSelect(uiRoot, data, levels, game.data.enemies.bosses, {
+      play: (id) => this.play(id),
+      back: () => (this.page = 'menu'),
     });
     this.upgrades = new UpgradeScreen(uiRoot, data, game.data.meta, (id) => this.buy(id), () => (this.page = 'menu'));
     this.settings = new SettingsScreen(uiRoot, data, () => save.save(), () => (this.page = 'menu'));
@@ -101,9 +111,11 @@ export class App {
     const phase = this.game.phase.state;
     const inMenu = phase === 'Menu';
     this.menu.root.hidden = !inMenu || this.page !== 'menu';
+    this.levelSelect.root.hidden = !inMenu || this.page !== 'levels';
     this.upgrades.root.hidden = !inMenu || this.page !== 'upgrades';
     this.settings.root.hidden = !inMenu || this.page !== 'settings';
     if (inMenu && this.page === 'menu') this.menu.update();
+    if (inMenu && this.page === 'levels') this.levelSelect.update();
     if (inMenu && this.page === 'upgrades') this.upgrades.update();
     this.pause.show(this.running && this.game.state.paused);
     this.hud.update();

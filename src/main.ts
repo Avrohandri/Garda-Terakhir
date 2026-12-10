@@ -1,3 +1,4 @@
+import '@fontsource/lilita-one';
 import './ui/style.css';
 import { App } from './App';
 import { FixedTimestep } from './core/FixedTimestep';

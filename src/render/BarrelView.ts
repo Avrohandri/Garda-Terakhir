@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GAME_FONT, stickerText } from './canvasText';
 import { GameEvent } from '../core/EventQueue';
 import type { Game } from '../core/Game';
 import type { BarrelKind } from '../data';
@@ -118,24 +119,16 @@ export class BarrelView {
       drawReward(ctx, next, game.data.weapons, LABEL_W / 2, 92, 150);
       const left = b.rewards.length - b.given;
       if (b.rewards.length > 1) {
-        ctx.font = '800 34px system-ui, sans-serif';
+        ctx.font = `400 38px ${GAME_FONT}`;
         ctx.textAlign = 'right';
-        ctx.lineWidth = 8;
-        ctx.strokeStyle = 'rgba(15,20,30,0.85)';
-        ctx.strokeText(`×${left}`, LABEL_W - 8, 30);
-        ctx.fillStyle = '#ffd23a';
-        ctx.fillText(`×${left}`, LABEL_W - 8, 30);
+        ctx.textBaseline = 'middle';
+        stickerText(ctx, `×${left}`, LABEL_W - 10, 30, { fill: '#ffd23a', outline: 10, shadow: 4 });
       }
     }
-    ctx.font = '900 92px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    ctx.font = `400 96px ${GAME_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 16;
-    ctx.strokeStyle = 'rgba(15,20,30,0.9)';
-    ctx.strokeText(String(hp), LABEL_W / 2, LABEL_H - 60);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(String(hp), LABEL_W / 2, LABEL_H - 60);
+    stickerText(ctx, String(hp), LABEL_W / 2, LABEL_H - 64, { fill: '#ffffff', outline: 20, shadow: 7 });
     slot.tex.needsUpdate = true;
   }
 
