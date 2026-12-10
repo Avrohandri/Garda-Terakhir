@@ -59,7 +59,9 @@ export type Sfx =
   | 'bossHit'
   | 'win'
   | 'lose'
-  | 'click';
+  | 'click'
+  | 'boarSnort'
+  | 'boarSqueal';
 
 export type MusicTrack = 'menu' | 'level' | null;
 
@@ -76,6 +78,8 @@ export class AudioManager {
   private readonly limits: Partial<Record<Sfx, RateLimiter>> = {
     hit: new RateLimiter(18, 4),
     zombieDie: new RateLimiter(12, 4),
+    boarSnort: new RateLimiter(1, 1),
+    boarSqueal: new RateLimiter(4, 2),
     hurt: new RateLimiter(6, 2),
     reward: new RateLimiter(6, 3),
   };
@@ -217,6 +221,17 @@ export class AudioManager {
         break;
       case 'click':
         this.tone('triangle', 880, 0, t, 0.05, 0.15);
+        break;
+      case 'boarSnort':
+        // Two rough grunts as a babi ngepet column starts its charge.
+        this.grunt(t, 95, 0.22, 0.45);
+        this.grunt(t + 0.26, 80, 0.3, 0.5);
+        this.noiseBurst(t + 0.02, 0.18, 700, 1.4, 0.25);
+        break;
+      case 'boarSqueal':
+        this.tone('sawtooth', 620, 1150, t, 0.09, 0.12);
+        this.tone('sawtooth', 1150, 420, t + 0.09, 0.2, 0.12);
+        this.noiseBurst(t, 0.12, 1500, 2, 0.12);
         break;
     }
   }
@@ -368,6 +383,33 @@ export class AudioManager {
     osc.stop(t + 1.45);
     lfo.stop(t + 1.45);
     this.noiseBurst(t, 1.2, 300, 0.6, 0.3);
+  }
+
+  /** Low, rough pig grunt: a sawtooth buzzed by a fast LFO through a lowpass. */
+  private grunt(t: number, pitch: number, length: number, peak: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxBus) return;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(pitch * 1.3, t);
+    osc.frequency.exponentialRampToValueAtTime(pitch, t + length);
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 32;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = pitch * 0.35;
+    lfo.connect(lfoGain).connect(osc.frequency);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 900;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak, t + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    osc.connect(filter).connect(gain).connect(this.sfxBus);
+    osc.start(t);
+    lfo.start(t);
+    osc.stop(t + length + 0.02);
+    lfo.stop(t + length + 0.02);
   }
 
   private playStep(track: Track, i: number, t: number, step: number): void {

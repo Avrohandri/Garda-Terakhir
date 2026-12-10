@@ -1,10 +1,14 @@
 import { GameEvent } from '../core/EventQueue';
 import type { Game } from '../core/Game';
+import { ENEMY_KINDS } from '../entities/Zombies';
 import type { SaveData } from '../save/SaveData';
 import type { AudioManager } from './AudioManager';
 
 /** At most this many gunshot attempts per frame (the voice limiter caps what is heard). */
 const SHOTS_PER_FRAME = 3;
+const BABI = ENEMY_KINDS.indexOf('babi');
+/** A babi ngepet column snorts when its front comes this close (m), as its warning strip lights up. */
+const SNORT_FROM = -46;
 
 /**
  * Turns simulation events into sound and device vibration (PRD 6). Must run
@@ -14,6 +18,7 @@ export class Feedback {
   private lastShots = 0;
   private bossWasActive = false;
   private lastVibrate = 0;
+  private chargeComing = false;
 
   constructor(
     private readonly audio: AudioManager,
@@ -35,6 +40,15 @@ export class Feedback {
     if (game.boss.active && !this.bossWasActive) this.audio.play('bossRoar');
     this.bossWasActive = game.boss.active;
 
+    // A babi ngepet charge starts: snort once when the first boar comes into warning range.
+    let coming = false;
+    const z = game.zombies;
+    for (let i = 0; i < z.highWater && !coming; i++) {
+      coming = z.alive[i] === 1 && z.kind[i] === BABI && (z.z[i] ?? -99) > SNORT_FROM && (z.z[i] ?? 0) < 0;
+    }
+    if (coming && !this.chargeComing && !s.paused) this.audio.play('boarSnort');
+    this.chargeComing = coming;
+
     const e = game.events;
     for (let k = 0; k < e.length; k++) {
       switch (e.type[k]) {
@@ -42,7 +56,7 @@ export class Feedback {
           this.audio.play('hit');
           break;
         case GameEvent.ZombieKilled:
-          this.audio.play('zombieDie');
+          this.audio.play(e.a[k] === BABI ? 'boarSqueal' : 'zombieDie');
           break;
         case GameEvent.ZombieContact:
         case GameEvent.BarrelCrashed:
