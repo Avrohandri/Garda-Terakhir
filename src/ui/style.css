@@ -144,6 +144,68 @@ body {
   color: #ff6a55;
 }
 
+/* "Boss appears!" banner sweeping across the screen. */
+.boss-intro {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.boss-intro[hidden] {
+  display: none;
+}
+
+.boss-intro-tape {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 112%;
+  padding: 10px 20px 12px 9%;
+  color: #fff;
+  background: var(--parang), linear-gradient(#e2412f, #a8241a);
+  border-top: 4px solid var(--ink);
+  border-bottom: 4px solid var(--ink);
+  box-shadow: 0 6px 0 rgba(27, 14, 20, 0.55);
+  transform: skewY(-6deg);
+}
+
+.boss-intro-tape img {
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
+  background: radial-gradient(circle at 50% 60%, #ff8a5c, #5a1712 75%);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+}
+
+.boss-intro-tape div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.boss-intro-tape small {
+  font: 800 12px/1 system-ui, sans-serif;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #ffd9a0;
+}
+
+.boss-intro-tape b {
+  font: 400 30px/1 'Lilita One', system-ui, sans-serif;
+  text-shadow: var(--outline);
+}
+
+.boss-intro-tape span {
+  font: 700 13px/1.2 system-ui, sans-serif;
+  opacity: 0.9;
+}
+
 /* Pause, level, progress and coins. */
 .hud {
   position: absolute;

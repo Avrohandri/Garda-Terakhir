@@ -7,6 +7,7 @@ import { computeCameraPose, createCameraPose, fitVerticalFov } from '../logic/ca
 import { addTrauma, createShake, shakeOffset, stepShake } from '../logic/feel';
 import { visibleSoldierCount } from '../logic/formation';
 import { BossBar } from '../ui/BossBar';
+import { BossIntro } from '../ui/BossIntro';
 import { SquadLabel } from '../ui/SquadLabel';
 import { BarrelView } from './BarrelView';
 import { BossView } from './BossView';
@@ -58,6 +59,7 @@ export class GameView {
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private slowmo = 0;
   private readonly bossBar: BossBar;
+  private readonly bossIntro: BossIntro;
   private readonly highway: Highway;
   private readonly environment: Environment;
   private readonly label: SquadLabel;
@@ -117,6 +119,7 @@ export class GameView {
     this.scene.add(this.effects.root);
     this.label = new SquadLabel(uiRoot);
     this.bossBar = new BossBar(uiRoot);
+    this.bossIntro = new BossIntro(uiRoot);
 
     this.applyEnvironmentLight();
     this.applyQuality(this.quality.level);
@@ -205,6 +208,7 @@ export class GameView {
     const boss = game.boss;
     this.project(boss.x, this.boss.height + 0.6, boss.z);
     this.bossBar.update(boss, game.data.enemies.bosses[boss.kind]?.name ?? '', this.labelPoint.x, this.labelPoint.y);
+    this.bossIntro.update(boss, game.data.enemies.bosses[boss.kind], state.level, realDt);
   }
 
   /** World point → CSS pixels, left in `labelPoint`. */
