@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/core/Game';
-import { loadGameData } from '../../src/data';
+import { bossIndexForLevel, loadGameData } from '../../src/data';
 import { loadLevels } from '../../src/level';
 import { levelSchema } from '../../src/level/schema';
 import { playLevel } from '../helpers/bot';
@@ -8,14 +8,15 @@ import { playLevel } from '../helpers/bot';
 const levels = loadLevels();
 
 describe('level data', () => {
-  it('has levels 1–10, all valid', () => {
-    expect(levels.map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  // User (Dec 2026): "make it 6 levels".
+  it('has levels 1–6, all valid', () => {
+    expect(levels.map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
   it('has the ghost totals and level lengths (Dec 2026 rebalance: dense varied waves, 5–10x the PRD 5 counts)', () => {
     const zombies = levels.map((l) => l.segments.reduce((n, s) => n + (s.type === 'horde' ? s.count : 0), 0));
-    expect(zombies).toEqual([192, 243, 312, 264, 391, 452, 570, 574, 993, 1125]);
-    expect(levels.map((l) => l.segments.at(-1)?.z)).toEqual([300, 330, 360, 390, 420, 450, 480, 510, 540, 600]);
+    expect(zombies).toEqual([185, 347, 436, 425, 547, 934]);
+    expect(levels.map((l) => l.segments.at(-1)?.z)).toEqual([300, 360, 420, 480, 540, 600]);
   });
 
   // User: "every power-up (+5 etc.) must have ghosts in the way".
@@ -44,9 +45,10 @@ describe('level data', () => {
   });
 
   // User: "still too empty, make the ghosts varied".
-  it('mixes ghost kinds: 3 in level 1, 4 in level 2, all 5 from level 3', () => {
+  it('mixes ghost kinds: 3 in level 1, then one new kind per level until all 6 (babi ngepet from level 2)', () => {
     const kinds = levels.map((l) => new Set(l.segments.flatMap((s) => (s.type === 'horde' ? [s.enemy] : []))).size);
-    expect(kinds).toEqual([3, 4, 5, 5, 5, 5, 5, 5, 5, 5]);
+    expect(kinds).toEqual([3, 4, 5, 6, 6, 6]);
+    expect(levels[1]?.segments.some((s) => s.type === 'horde' && s.enemy === 'babi')).toBe(true);
   });
 
   it('never leaves more than 20 m of road without ghosts, starting at 10 m', () => {
@@ -57,9 +59,14 @@ describe('level data', () => {
     }
   });
 
-  it('only level 10 has an enraging boss', () => {
+  it('has a different giant boss every level, ending with Genderuwo', () => {
+    const bosses = loadGameData().enemies.bosses;
+    expect(levels.map((l) => bosses[bossIndexForLevel(l.id, bosses.length)]?.id)).toEqual(['pocong', 'kuntilanak', 'tuyul', 'banaspati', 'babi', 'genderuwo']);
+  });
+
+  it('only the last level (6) has an enraging boss', () => {
     const enraging = levels.filter((l) => l.segments.some((s) => s.type === 'bossArena' && s.enrage));
-    expect(enraging.map((l) => l.id)).toEqual([10]);
+    expect(enraging.map((l) => l.id)).toEqual([6]);
   });
 
   it('the schema rejects broken levels', () => {

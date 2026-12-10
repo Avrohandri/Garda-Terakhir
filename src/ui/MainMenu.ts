@@ -13,10 +13,10 @@ export interface MenuActions {
 }
 
 /** Ghosts looming behind the guard as silhouettes, back to front. */
-const LURKERS: readonly PortraitId[] = ['genderuwo', 'kuntilanak', 'pocong', 'tuyul'];
+const LURKERS: readonly PortraitId[] = ['genderuwo', 'kuntilanak', 'pocong', 'babi', 'tuyul'];
 
 /** Rank shown on the player card, one per region (boss) reached. */
-const RANKS = ['Hansip', 'Jagabaya', 'Pendekar', 'Senopati', 'Panglima'];
+const RANKS = ['Hansip', 'Jagabaya', 'Pendekar', 'Senopati', 'Panglima', 'Pahlawan'];
 
 /**
  * Lobby (PRD 6), laid out like a mobile game home screen: player card and

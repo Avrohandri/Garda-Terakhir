@@ -9,8 +9,8 @@ import { PALETTE } from './palette';
  * Shared by the horde (ZombieView, small) and the bosses (BossView, giant).
  */
 
-/** How a ghost moves: pocong hop, kuntilanak and banaspati float, tuyul and genderuwo walk on legs. */
-export type GhostMotion = 'hop' | 'float' | 'run' | 'stomp' | 'flame';
+/** How a ghost moves: pocong hop, kuntilanak and banaspati float, tuyul and genderuwo walk on legs, babi ngepet gallops. */
+export type GhostMotion = 'hop' | 'float' | 'run' | 'stomp' | 'flame' | 'gallop';
 
 export interface GhostLook {
   motion: GhostMotion;
@@ -29,6 +29,8 @@ export const GHOST_LOOKS: Record<EnemyId, GhostLook> = {
   genderuwo: { motion: 'stomp', glow: false, hipY: 0.85, hipX: 0.24, height: 2.3 },
   tuyul: { motion: 'run', glow: false, hipY: 0.36, hipX: 0.1, height: 1.17 },
   banaspati: { motion: 'flame', glow: true, hipY: 0, hipX: 0, height: 2 },
+  // Only ~0.95 m at the shoulder; counted taller so the long giant boar is not oversized.
+  babi: { motion: 'gallop', glow: false, hipY: 0, hipX: 0, height: 1.3 },
 };
 
 /** Debris colors when one dies. */
@@ -38,6 +40,7 @@ export const GHOST_COLORS: Record<EnemyId, readonly number[]> = {
   genderuwo: [PALETTE.fur, PALETTE.furDark, PALETTE.furFace],
   tuyul: [PALETTE.tuyulSkin, PALETTE.loincloth, PALETTE.tuyulSkin],
   banaspati: [PALETTE.flameOuter, PALETTE.flameInner, PALETTE.bone],
+  babi: [PALETTE.boar, PALETTE.boarDark, PALETTE.boarSnout],
 };
 
 const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
@@ -55,6 +58,8 @@ export function createGhostBody(id: EnemyId): THREE.BufferGeometry {
       return tuyul();
     case 'banaspati':
       return banaspati();
+    case 'babi':
+      return babi();
   }
 }
 
@@ -223,6 +228,34 @@ function banaspati(): THREE.BufferGeometry {
   return g;
 }
 
+/**
+ * Babi ngepet: the black boar a man turns into to steal money at night
+ * (pesugihan). Bristly mane, red eyes, tusks; charges straight ahead.
+ */
+function babi(): THREE.BufferGeometry {
+  const parts = [
+    paint(blob(0.3, 0.29, 0.56, 0, 0.56, -0.02, 8), PALETTE.boar), // barrel body
+    paint(blob(0.33, 0.33, 0.3, 0, 0.62, 0.26, 7), PALETTE.boar), // heavy shoulders
+    paint(blob(0.07, 0.12, 0.58, 0, 0.88, 0.04, 6), PALETTE.boarDark), // bristly mane along the back
+    paint(blob(0.22, 0.21, 0.25, 0, 0.6, 0.62, 7), PALETTE.boar), // head
+    paint(lathe([[0.12, 0], [0.13, 0.12], [0.11, 0.2], [0.001, 0.21]], 8).rotateX(Math.PI / 2).translate(0, 0.53, 0.78), PALETTE.boarSnout), // snout
+    paint(blob(0.025, 0.03, 0.015, -0.045, 0.54, 0.99, 4), PALETTE.socket), // nostrils
+    paint(blob(0.025, 0.03, 0.015, 0.045, 0.54, 0.99, 4), PALETTE.socket),
+    paint(blob(0.04, 0.035, 0.02, -0.1, 0.7, 0.83, 4), PALETTE.ghostEye), // red eyes
+    paint(blob(0.04, 0.035, 0.02, 0.1, 0.7, 0.83, 4), PALETTE.ghostEye),
+    paint(limb(v(-0.1, 0.48, 0.86), v(-0.14, 0.62, 0.95), 0.022, 4), PALETTE.fang), // tusks
+    paint(limb(v(0.1, 0.48, 0.86), v(0.14, 0.62, 0.95), 0.022, 4), PALETTE.fang),
+    paint(blob(0.05, 0.11, 0.03, 0, 0, 0, 5).rotateZ(0.35).translate(-0.16, 0.84, 0.56), PALETTE.boarDark), // ears
+    paint(blob(0.05, 0.11, 0.03, 0, 0, 0, 5).rotateZ(-0.35).translate(0.16, 0.84, 0.56), PALETTE.boarDark),
+    paint(limb(v(0, 0.66, -0.56), v(0, 0.8, -0.68), 0.025, 4), PALETTE.boarDark), // tail
+  ];
+  for (const [x, z] of [[-0.17, 0.34], [0.17, 0.34], [-0.17, -0.38], [0.17, -0.38]] as const) {
+    parts.push(paint(limb(v(x, 0.42, z), v(x, 0.06, z + 0.03), 0.075, 5), PALETTE.boar)); // short legs
+    parts.push(paint(blob(0.07, 0.05, 0.08, x, 0.04, z + 0.04, 5), PALETTE.hoof));
+  }
+  return merge(parts.map(flat));
+}
+
 const BASE_PHASE_SPEED = 6;
 
 /**
@@ -268,6 +301,16 @@ export function ghostPose(
       out.roll = Math.sin(phase * 0.6) * 0.1;
       out.stride = Math.sin(phase * 0.6) * 0.45;
       break;
+    case 'gallop': {
+      // Charging boar: rocking-horse gallop, nose dipping on every bound; it runs dead straight.
+      const c = phase * 1.9;
+      out.y = Math.abs(Math.sin(c)) * 0.12;
+      out.pitch = Math.sin(c) * 0.13;
+      out.roll = 0;
+      out.yaw *= 0.2;
+      out.squash = 1 + Math.cos(2 * c) * 0.03;
+      break;
+    }
     case 'flame':
       out.y = Math.sin(phase * 0.5) * 0.15;
       out.pitch = 0;

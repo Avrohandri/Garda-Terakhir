@@ -126,9 +126,9 @@ export interface BossVariant {
   hitDamage: number;
 }
 
-/** Boss variant index for a level: levels 1–2 → 0, 3–4 → 1, … (wraps after level 10). */
+/** Boss variant index for a level: a new giant every level (wraps after the last). */
 export function bossIndexForLevel(level: number, count: number): number {
-  return Math.floor((Math.max(1, level) - 1) / 2) % count;
+  return (Math.max(1, level) - 1) % count;
 }
 
 export interface GameData {

@@ -58,6 +58,26 @@ export function applyRunResult(save: SaveData, run: RunResult, levelCount: numbe
   save.stars[key] = Math.max(save.stars[key] ?? 0, run.stars);
 }
 
+/**
+ * Fits an older save to the current level list (the game went from 10 levels
+ * to 6 in Dec 2026): unlock and stars of levels that no longer exist are dropped.
+ * Returns true if anything changed.
+ */
+export function fitSaveToLevels(save: SaveData, levelCount: number): boolean {
+  let changed = false;
+  if (save.unlocked > levelCount) {
+    save.unlocked = levelCount;
+    changed = true;
+  }
+  for (const key of Object.keys(save.stars)) {
+    if (Number(key) > levelCount) {
+      delete save.stars[key];
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 /** Buys one level of an upgrade. Returns false (and changes nothing) if it is maxed or unaffordable. */
 export function buyUpgrade(save: SaveData, id: UpgradeId, meta: MetaConfig): boolean {
   const current = save.upgrades[id];

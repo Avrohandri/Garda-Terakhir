@@ -3,7 +3,7 @@ import { Feedback } from './audio/Feedback';
 import type { Game } from './core/Game';
 import type { LevelDef } from './level/schema';
 import { runBonus, type UpgradeId } from './logic/upgrades';
-import { applyRunResult, buyUpgrade } from './save/SaveData';
+import { applyRunResult, buyUpgrade, fitSaveToLevels } from './save/SaveData';
 import type { SaveManager } from './save/SaveManager';
 import { Hud } from './ui/Hud';
 import { LevelSelect } from './ui/LevelSelect';
@@ -37,6 +37,7 @@ export class App {
     private readonly save: SaveManager,
   ) {
     const data = save.data;
+    if (fitSaveToLevels(data, levels.length)) save.save();
     this.feedback = new Feedback(new AudioManager(), data.settings);
     this.applyUpgrades();
     // Dragging on a button or panel must not steer the squad underneath.

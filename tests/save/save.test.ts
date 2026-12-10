@@ -3,7 +3,7 @@ import { Game } from '../../src/core/Game';
 import { loadGameData } from '../../src/data';
 import { loadLevels } from '../../src/level';
 import { runBonus } from '../../src/logic/upgrades';
-import { applyRunResult, buyUpgrade, defaultSave, parseSave } from '../../src/save/SaveData';
+import { applyRunResult, buyUpgrade, defaultSave, fitSaveToLevels, parseSave } from '../../src/save/SaveData';
 import { SaveManager, type KeyValueStore } from '../../src/save/SaveManager';
 
 const meta = loadGameData().meta;
@@ -75,6 +75,16 @@ describe('run results and upgrades', () => {
     applyRunResult(s, { won: true, level: 10, coins: 0, stars: 1 }, 10);
     expect(s.unlocked).toBe(10);
     expect(s.stars['10']).toBe(2);
+  });
+
+  it('an old 10-level save fits the 6 levels: unlock clamped, stars of removed levels dropped', () => {
+    const save = defaultSave();
+    save.unlocked = 9;
+    save.stars = { '1': 3, '6': 2, '7': 3, '10': 1 };
+    expect(fitSaveToLevels(save, 6)).toBe(true);
+    expect(save.unlocked).toBe(6);
+    expect(save.stars).toEqual({ '1': 3, '6': 2 });
+    expect(fitSaveToLevels(save, 6)).toBe(false);
   });
 
   it('buying needs enough coins and stops at the max level', () => {

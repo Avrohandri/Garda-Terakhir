@@ -1,6 +1,7 @@
 import { Game } from '../../src/core/Game';
 import { loadGameData } from '../../src/data';
 import type { Gate } from '../../src/entities/Gates';
+import { ENEMY_KINDS } from '../../src/entities/Zombies';
 import type { LevelDef } from '../../src/level/schema';
 import { computeDps } from '../../src/logic/combat';
 import { formationHalfWidth, visibleSoldierCount } from '../../src/logic/formation';
@@ -43,7 +44,25 @@ class Bot implements InputSource {
     for (const b of g.barrels.list) {
       if (!b.active || b.z < -7 || b.z > 1.5) continue;
       const clear = half + b.radius + 0.4;
-      if (Math.abs(s.squadX - b.x) < clear) return b.x > 0 ? b.x - clear : b.x + clear;
+      if (Math.abs(s.squadX - b.x) >= clear) continue;
+      // Prefer the side toward the middle, unless another barrel in the same row blocks it.
+      const sides = b.x > 0 ? [b.x - clear, b.x + clear] : [b.x + clear, b.x - clear];
+      const free = sides.find(
+        (x) =>
+          Math.abs(x) <= g.tuning.world.roadWidth / 2 - half &&
+          !g.barrels.list.some((o) => o !== b && o.active && Math.abs(o.z - b.z) < 3 && Math.abs(x - o.x) < half + o.radius + 0.4),
+      );
+      return free ?? sides[0] ?? 0;
+    }
+    // 1b. A charging ghost (one that never steers, e.g. babi ngepet) is about to ram the squad: step aside.
+    for (let i = 0; i < g.zombies.highWater; i++) {
+      if (g.zombies.alive[i] !== 1) continue;
+      const def = g.data.enemies.types[ENEMY_KINDS[g.zombies.kind[i] ?? 0] ?? 'pocong'];
+      const z = g.zombies.z[i] ?? 0;
+      if (def.seekSpeed > 0 || z < -9 || z > 0) continue;
+      const x = g.zombies.x[i] ?? 0;
+      const clear = half + def.radius + 0.5;
+      if (Math.abs(s.squadX - x) < clear) return x > 0 ? x - clear : x + clear;
     }
     // 2. A gate is close: commit to a side.
     let gate: Gate | undefined;

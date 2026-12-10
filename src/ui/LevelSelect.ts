@@ -16,6 +16,7 @@ const ENEMY_NAMES: Record<EnemyId, string> = {
   genderuwo: 'Genderuwo',
   tuyul: 'Tuyul',
   banaspati: 'Banaspati',
+  babi: 'Babi Ngepet',
 };
 
 /** Where each node sits across the map (fraction of the width), zig-zagging down the path. */

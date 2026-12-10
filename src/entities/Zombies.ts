@@ -1,7 +1,7 @@
 import type { EnemyDef, EnemyId } from '../data';
 
 /** Enemy kinds as small integers for typed arrays. Order matches ENEMY_KINDS. */
-export const ENEMY_KINDS: readonly EnemyId[] = ['pocong', 'kuntilanak', 'genderuwo', 'tuyul', 'banaspati'];
+export const ENEMY_KINDS: readonly EnemyId[] = ['pocong', 'kuntilanak', 'genderuwo', 'tuyul', 'banaspati', 'babi'];
 
 /**
  * Struct-of-arrays pool for every zombie (PRD 7: pooling, no allocation in the

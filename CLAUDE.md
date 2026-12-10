@@ -85,34 +85,43 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   `toughness` = pengali HP per horde. Kecepatan jalan **selalu** lewat `game.scrollSpeed` (0 di luar fase `Playing`).
 - **Musuh = hantu nusantara** (keputusan user; id di `enemies.json`, model di `render/ghosts.ts`): `pocong` (melompat,
   musuh dasar), `kuntilanak` (melayang cepat), `tuyul` (kecil, sangat cepat, HP rendah, datang bergerombol),
-  `banaspati` (tengkorak api melayang, kontak −2), `genderuwo` (raksasa berbulu, HP 200, kontak −3, kebal knockback).
+  `banaspati` (tengkorak api melayang, kontak −2), `genderuwo` (raksasa berbulu, HP 200, kontak −3, kebal knockback),
+  `babi` = **Babi Ngepet** (ditambah Des 2026, user: "tambah 1 hantu mitologi Indonesia"; babi hutan hitam jelmaan
+  pesugihan: bulu kasar, mata merah, taring) — **menyeruduk lurus tanpa berbelok** (`seekSpeed` 0, kecepatan 6,
+  kontak −2, kebal knockback, gerak `gallop`), jadi harus dihindari atau ditembak; datang berbaris di satu lajur.
   Di kode simulasi namanya tetap "zombie" (pool `Zombies`, event `ZombieKilled`).
 - **Balancing level pakai bot** (`tests/helpers/bot.ts`, `playLevel(level, {wrongPairs, skipBarrels})`). Tes di
   `tests/level/levels.test.ts` menjamin: permainan baik menang **tetapi tidak mudah** (boss bertahan > 10 detik dan
-  sempat memukul), level 1–3: satu gerbang salah tetap sampai ke boss dengan ≥ 3 prajurit, selalu salah = kalah, dan
+  sempat memukul), level 1–2: satu gerbang salah tetap sampai ke boss dengan ≥ 3 prajurit, selalu salah = kalah, dan
   diam di tempat menang dari paling banyak satu posisi. Ubah angka level → jalankan tes ini.
 - **Rebalance Des 2026 (user: "damage awal terlalu besar, player OP dari awal")**: sebelumnya bot tidak pernah
   kehilangan prajurit dan musuh mati di jarak maksimum (~22 m). Pistol 10 → 7, SMG 8 → 6 damage, HP barrel ×0,72,
   gerbang merugikan di level 1–3 diperhalus. `toughness` tiap horde mengikuti DPS pasukan saat horde itu tiba,
   dikalikan satu faktor per level yang dicari bot supaya musuh mati rata-rata ±15–20 m dan level tetap lolos tes.
+- **6 level (Des 2026, user: "buat levelnya 6 saja")**: hadiah/gerbang/barrel & panjang diambil dari level lama
+  1, 3, 5, 7, 9, 10 (300 … 600 m), kesulitan naik merata. Hantu baru per level: L1 pocong/tuyul/kuntilanak, L2 +babi
+  ngepet, L3 +banaspati, L4+ +genderuwo (setelah 35% level). Hantu L1 185 … L6 934. Save lama (unlock/bintang level
+  7–10) dirapikan saat start (`fitSaveToLevels`). Bot penguji menghindari babi ngepet dan memilih sisi kosong saat
+  menghindari barrel.
 - **Rebalance kedua & ketiga Des 2026 (user: "musuh terlalu sedikit/kosong, buat bervariasi dan susah dari awal —
   itu hook-nya"; "power-up awal terlalu banyak, setiap power-up harus dihalangi musuh")**: semua horde disusun ulang
   jadi **arus gelombang padat** (hantu pertama di 10 m, jeda maks 20 m, tiap ±10–14 m satu gelombang) dengan pola
   bervariasi: rombongan tuyul di satu sisi, dinding pocong lebar, kuntilanak dari dua sisi, campuran pocong + tuyul,
-  banaspati (mulai L2, setelah 60 m), genderuwo + kawalan pocong (mulai L3); serbuan tuyul di 55% dan dinding pocong
-  + kuntilanak sebelum boss. L1 = 3 jenis hantu, L2 = 4, L3+ = 5 (dikunci tes). Kepadatan naik bertahap di 45% awal
-  level. Hantu L1 192 … L10 1125. Pasukan mulai **2 penjaga**; gerbang `add` sebelum 100 m maks +4; L1 punya barrel
+  barisan babi ngepet, banaspati, genderuwo + kawalan pocong (jenis per level: lihat "6 level"); serbuan tuyul di 55%
+  dan dinding pocong + kuntilanak sebelum boss. Jenis hantu L1 = 3, L2 = 4, L3 = 5, L4+ = 6 (dikunci tes). Kepadatan
+  naik bertahap di 45% awal level. Pasukan mulai **2 penjaga**; gerbang `add` sebelum 100 m maks +4; L1 punya barrel
   SMG. **Setiap gerbang/barrel menguntungkan dijaga horde yang tiba 7 m sebelumnya** di sisi yang layak diambil.
   Aturan "satu gerbang salah tetap sampai boss dengan ≥ 3" kini hanya L1–2 (mulai L3 salah pilih bisa fatal).
   **Kalibrasi:** `npm run levels:calibrate` (opsional `LEVELS=2,5`, `TRACE=1`) = `tests/tools/calibrate.levels.ts`:
-  kecilkan horde yang mustahil ditembak habis (min 2), tipiskan semua horde bila hantu ber-HP minimum pun sudah terlalu
+  kecilkan horde yang mustahil ditembak habis (min 2, genderuwo min 1), tipiskan semua horde bila hantu ber-HP minimum pun sudah terlalu
   dekat (batas = jumlah tembakan, bukan HP), cari `toughness` (∝ DPS saat horde tiba) supaya rata-rata hantu mati
   ±15 m, HP boss supaya bertahan 12–18 detik, lalu cek aturan tes bot; menulis ulang JSON level. Jalankan setelah
   mengubah susunan level.
 - **Boss** (`systems/BossSystem.ts`, angka di `enemies.json`): jalan berhenti, boss menyerbu lalu mendekat (1,6 m/detik)
-  dan memukul tiap 1,5 detik; level 10 *enrage* di HP < 30%. **Boss berganti tiap 2 level** (`enemies.bosses`,
-  `bossIndexForLevel`): Pocong Raksasa (L1–2, −2/pukulan), Kuntilanak Raksasa (L3–4, −3), Tuyul Raksasa (L5–6, −4),
-  Banaspati Raksasa (L7–8, −5), Genderuwo Raksasa (L9–10, −6) = model hantu yang sama diperbesar (`render/BossView.ts`).
+  dan memukul tiap 1,5 detik; level 6 *enrage* di HP < 30%. **Boss berganti tiap level** (`enemies.bosses`,
+  `bossIndexForLevel`): Pocong Raksasa (L1, −2/pukulan), Kuntilanak Raksasa (L2, −3), Tuyul Raksasa (L3, −3),
+  Banaspati Raksasa (L4, −4), Babi Ngepet Raksasa (L5, −5), Genderuwo Raksasa (L6, −6) = model hantu yang sama
+  diperbesar (`render/BossView.ts`).
   Mati → sisa hantu ikut mati, bintang & koin, fase `Win`.
 - URL: tanpa parameter → menu utama. `?level=N` melewati menu langsung ke level N (untuk tes, tanpa cek unlock),
   `?sandbox` = spawn acak tanpa akhir (`tuning.sandbox`).
@@ -129,7 +138,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   (jangan semua lurus simetris). Font **Lilita One** (OFL, `@fontsource/lilita-one`), teks bergaris tepi
   (`--outline`). Ikon = SVG inline buatan sendiri (`ui/icons.ts`). Potret dirender sekali dari model 3D
   (`render/portraits.ts`, 384 px). **Menu = lobby** (`ui/MainMenu.ts`): kartu pemain (avatar + pangkat per wilayah
-  Hansip→Panglima + bar bintang), koin, gerigi; logo GARDA emas + pita merah TERAKHIR; penjaga di podium dengan
+  Hansip→Pahlawan + bar bintang), koin, gerigi; logo GARDA emas + pita merah TERAKHIR; penjaga di podium dengan
   siluet hantu mengintai; poster boss wilayah berikutnya; bar bawah Upgrade (titik merah bila ada upgrade terbeli) ·
   **tombol play tanpa tulisan** (ikon ▶ + pelat "Level N", keputusan user) · Peta. **Pilih Level**
   (`ui/LevelSelect.ts`): peta jalan berkelok per wilayah (1 boss = 2 level), node belah ketupat (emas selesai,

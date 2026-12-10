@@ -100,13 +100,13 @@ function fitCounts(level: LevelDef): LevelDef {
     });
     if (run.won || died < 0) return current;
     // The biggest horde that arrived in the last few meters broke through.
+    // Never below 2 (1 genderuwo): a horde may guard a reward or keep the road from going empty (tests check both).
+    const floor = (h: Horde): number => (h.enemy === 'genderuwo' ? 1 : 2);
     const culprit = hordes(current)
-      .filter((h) => h.z <= died + 1.5 && h.z >= died - 10)
-      .sort((a, b) => b.count - a.count)[0];
+      .filter((h) => h.z <= died + 1.5 && h.z >= died - 10 && h.count > floor(h))
+      .sort((a, b) => b.count * data.enemies.types[b.enemy].contactDamage - a.count * data.enemies.types[a.enemy].contactDamage)[0];
     if (!culprit) return current;
-    // Never below 2: a horde may guard a reward or keep the road from going empty (tests check both).
-    if (culprit.count <= 2) return current;
-    const count = Math.max(2, Math.floor(culprit.count * 0.8));
+    const count = Math.max(floor(culprit), Math.floor(culprit.count * 0.8));
     console.info(`level ${level.id}: horde at ${culprit.z} ${culprit.enemy} ${culprit.count} → ${count}`);
     current = {
       ...current,
@@ -127,6 +127,16 @@ function fitDensity(level: LevelDef): LevelDef {
     const thin: LevelDef = { ...current, segments: current.segments.map((s) => (s.type === 'horde' ? { ...s, toughness: 0.05 } : s)) };
     const run = road(thin);
     if (run.won && run.meanKill >= KILL_TARGET + 0.5) return current;
+    if (process.env.TRACE) {
+      const log: string[] = [];
+      let last = -1;
+      playLevel(thin, {
+        onTick: (game: Game) => {
+          if (game.state.squadCount !== last) log.push(`${game.state.distance.toFixed(0)}:${(last = game.state.squadCount)}`);
+        },
+      });
+      console.info(`  thin run (won=${run.won}): ${log.join(' ')}`);
+    }
     console.info(`level ${level.id}: thin ghosts kill at ${run.meanKill.toFixed(1)} m → thinning hordes`);
     current = {
       ...current,

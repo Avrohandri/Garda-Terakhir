@@ -674,6 +674,13 @@ body {
   animation: hop 1.1s ease-in-out infinite;
 }
 
+.lurker-babi {
+  z-index: 1;
+  left: 24cqw;
+  bottom: 44px;
+  width: 34cqw;
+}
+
 .lurker-tuyul {
   right: 2cqw;
   bottom: 56px;

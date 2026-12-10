@@ -45,6 +45,10 @@ export const PALETTE = {
   flameOuter: 0xff5a14,
   flameInner: 0xffc45c,
   bone: 0xf2e3c2,
+  boar: 0x2b2627,
+  boarDark: 0x161213,
+  boarSnout: 0x8c6a66,
+  hoof: 0x0d0a0a,
   // Javanese village guard: blangkon & kain samping in soga-brown batik, black komprang trousers.
   batikSoga: 0x5a3822,
   batikCream: 0xe4cf9f,
