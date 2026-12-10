@@ -1,5 +1,6 @@
 import type { Game } from '../core/Game';
 import { button, el, formatCoins, screen } from './dom';
+import { icon, type IconId } from './icons';
 
 /** Seconds between the end of the run and the screen, so the last blow is visible. */
 const DELAY = 1;
@@ -18,6 +19,7 @@ export class ResultScreen {
   private readonly title = el('strong');
   private readonly stars = el('div', 'result-stars');
   private readonly detail = el('p');
+  private readonly statRow = el('div', 'result-stats');
   private readonly total = el('p', 'result-total');
   private readonly primary: HTMLButtonElement;
   private elapsed = 0;
@@ -32,7 +34,7 @@ export class ResultScreen {
     this.stars.setAttribute('role', 'img');
     for (let i = 0; i < 3; i++) this.stars.append(el('i'));
     this.primary = button('', () => this.onPrimary(), 'btn btn-primary btn-big');
-    this.root.append(this.title, this.stars, this.detail, this.total, this.primary, button('Menu', () => actions.menu()));
+    this.root.append(this.title, this.stars, this.detail, this.statRow, this.total, this.primary, button('Menu', () => actions.menu()));
   }
 
   update(dt: number): void {
@@ -68,9 +70,20 @@ export class ResultScreen {
       ? `Sisa HP boss ${Math.ceil((boss.hp / boss.maxHp) * 100)}%`
       : `${Math.floor(this.game.progress * 100)}% perjalanan ke boss`;
     this.detail.textContent = won ? `Sisa ${s.squadCount} penjaga` : reached;
+    this.statRow.replaceChildren(
+      stat('skull', s.kills, 'hantu dibasmi'),
+      won ? stat('guard', s.squadCount, 'penjaga selamat') : stat('guard', s.peakSquad, 'pasukan terbanyak'),
+    );
     this.total.textContent = `+${formatCoins(s.coins)} koin · total ${formatCoins(this.actions.totalCoins())}`;
     this.primary.textContent = !won ? 'Coba lagi' : this.hasNext ? 'Level berikutnya' : 'Tamat! Kembali ke menu';
     this.root.hidden = false;
     this.primary.focus({ preventScroll: true });
   }
+}
+
+/** One sticker tile on the result screen: icon, big number, small caption. */
+function stat(id: IconId, value: number, caption: string): HTMLDivElement {
+  const tile = el('div', 'result-stat');
+  tile.append(icon(id, 'stat-icon'), el('b', '', String(value)), el('small', '', caption));
+  return tile;
 }
