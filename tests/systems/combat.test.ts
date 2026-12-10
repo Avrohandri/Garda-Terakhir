@@ -43,7 +43,7 @@ describe('M2 acceptance: shooting & Pocong', () => {
     expect(game.zombies.liveCount).toBe(0);
     expect(game.state.squadCount).toBe(30);
     expect(game.state.kills).toBe(50);
-    expect(game.state.coins).toBe(50); // 1 coin per Pocong (PRD 4.5)
+    expect(game.state.coins).toBe(12.5); // ¼ coin per Pocong (Dec 2026: fewer coins)
   });
 
   it('a lone pistol soldier needs 3 hits per Pocong (7 dmg vs 20 HP)', () => {

@@ -33,7 +33,7 @@ export function damageBoss(game: Game, damage: number): void {
   const s = game.state;
   s.kills++;
   s.stars = levelStars(s.squadCount, s.peakSquad);
-  s.coins += game.data.enemies.boss.coin + starBonus(s.stars);
+  s.coins += game.data.enemies.boss.coin + starBonus(s.stars, game.data.enemies.boss.starCoin);
   game.events.push(GameEvent.BossKilled, b.x, b.z);
   // Whatever is left of the horde drops with its boss (no extra coins).
   const z = game.zombies;

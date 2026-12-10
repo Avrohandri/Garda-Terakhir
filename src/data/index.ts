@@ -85,6 +85,10 @@ export interface EnemyDef {
   speed: number;
   /** Soldiers lost on contact. */
   contactDamage: number;
+  /**
+   * Coins per kill. Fractions add up over the run (binary-exact values like 0.25 so
+   * the sum never drifts); the bank only ever gets whole coins.
+   */
   coin: number;
   radius: number;
   /** Lateral m/s toward the squad once close. */
@@ -109,6 +113,8 @@ export interface BossDef {
   speed: number;
   hitInterval: number;
   coin: number;
+  /** Bonus coins per star on a win. */
+  starCoin: number;
   /** The boss charges from spawnZ to holdZ at entranceSpeed, then walks. */
   spawnZ: number;
   holdZ: number;

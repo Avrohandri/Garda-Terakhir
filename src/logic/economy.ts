@@ -6,6 +6,6 @@ export function levelStars(remaining: number, peak: number): 1 | 2 | 3 {
   return kept >= 0.8 ? 3 : kept >= 0.5 ? 2 : 1;
 }
 
-export function starBonus(stars: number): number {
-  return 100 * stars;
+export function starBonus(stars: number, perStar: number): number {
+  return perStar * stars;
 }

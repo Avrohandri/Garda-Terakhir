@@ -26,12 +26,12 @@ describe('boss arena', () => {
     expect(game.state.distance).toBe(0);
   });
 
-  it('killing the boss wins: 100 coins + 100 per star', () => {
+  it('killing the boss wins: 30 coins + 15 per star', () => {
     const game = arena(30, 999);
     run(game, 10);
     expect(game.phase.state).toBe('Win');
     expect(game.state.stars).toBe(3);
-    expect(game.state.coins).toBe(400);
+    expect(game.state.coins).toBe(75);
   });
 
   it('each blow costs 5 soldiers, every 1.5 s, until the squad is gone', () => {

@@ -7,6 +7,7 @@ import { RateLimiter, writeDigits } from '../logic/feel';
 import { GlowSprites } from './GlowSprites';
 import { PALETTE } from './palette';
 import { GHOST_COLORS } from './ghosts';
+import { toonMaterial } from './toon';
 import { ENEMY_KINDS } from '../entities/Zombies';
 
 const PARTICLES = 600;
@@ -102,11 +103,14 @@ export class Effects {
   private readonly camPos = new THREE.Vector3();
   private clock = 0;
 
+  /** Fraction of a coin earned by kills that has not hopped up yet. */
+  private coinShare = 0;
+
   constructor() {
     this.root.name = 'effects';
     this.particles = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 1, 1),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }),
+      toonMaterial({ color: 0xffffff }),
       PARTICLES,
     );
     this.particles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -166,10 +170,17 @@ export class Effects {
           if (this.impactBudget.take(this.clock)) this.impact(game, x, z);
           break;
         }
-        case GameEvent.ZombieKilled:
-          this.burst(x, 0.9, z, 4, GHOST_COLORS[ENEMY_KINDS[a] ?? 'pocong'], 3, 0.12, 0.5);
-          this.coin(x, z);
+        case GameEvent.ZombieKilled: {
+          const kind = ENEMY_KINDS[a] ?? 'pocong';
+          this.burst(x, 0.9, z, 4, GHOST_COLORS[kind], 3, 0.12, 0.5);
+          // Kills are worth fractions of a coin: one hops up each time they add up to a whole one.
+          this.coinShare += game.data.enemies.types[kind].coin;
+          for (let n = 0; this.coinShare >= 1 && n < 3; n++) {
+            this.coinShare -= 1;
+            this.coin(x, z);
+          }
           break;
+        }
         case GameEvent.ZombieContact:
           this.burst(x, 0.8, z, 6, [PALETTE.tierTeal, PALETTE.batikSoga, PALETTE.batikCream], 3.5, 0.1, 0.45);
           break;
