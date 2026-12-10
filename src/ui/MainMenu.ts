@@ -1,4 +1,5 @@
 import { bossIndexForLevel, type BossVariant } from '../data';
+import { pickLineup } from '../logic/lineup';
 import { UPGRADE_IDS, upgradeCost, type MetaConfig } from '../logic/upgrades';
 import { ENEMY_KINDS } from '../entities/Zombies';
 import { GHOST_LOOKS } from '../render/ghosts';
@@ -153,7 +154,7 @@ export class MainMenu {
   private placeLurkers(): void {
     const portraits = getPortraits();
     const boss = this.bosses[bossIndexForLevel(this.save.unlocked, this.bosses.length)]?.id;
-    const ids = shuffled(ENEMY_KINDS.filter((id) => id !== boss));
+    const ids = pickLineup(ENEMY_KINDS, SLOTS.length, boss);
     SLOTS.forEach((slot, i) => {
       const img = this.lurkers[i];
       const id = ids[i];
@@ -192,16 +193,6 @@ export class MainMenu {
     hero.draggable = false;
     this.stage.append(el('i', 'stage-podium'), hero);
   }
-}
-
-/** Random line-up: four different ghosts (not the boss on the poster), true to their real sizes. */
-function shuffled<T>(items: readonly T[]): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j] as T, out[i] as T];
-  }
-  return out;
 }
 
 function navButton(id: IconId, label: string, onClick: () => void, badge?: HTMLElement): HTMLButtonElement {
