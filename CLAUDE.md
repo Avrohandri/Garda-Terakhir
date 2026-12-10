@@ -139,7 +139,8 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   (`--outline`). Ikon = SVG inline buatan sendiri (`ui/icons.ts`). Potret dirender sekali dari model 3D
   (`render/portraits.ts`, 384 px). **Menu = lobby** (`ui/MainMenu.ts`): kartu pemain (avatar + pangkat per wilayah
   Hansip→Pahlawan + bar bintang), koin, gerigi; logo GARDA emas + pita merah TERAKHIR; penjaga di podium dengan
-  siluet hantu mengintai; poster boss wilayah berikutnya; bar bawah Upgrade (titik merah bila ada upgrade terbeli) ·
+  siluet hantu mengintai dalam **formasi 4 slot** (2 baris mengapit penjaga, belakang lebih kecil/gelap, ukuran sesuai
+  tinggi asli, menghadap penjaga; isi slot diacak tiap menu dibuka, boss di poster tidak ikut; banaspati tetap menyala); poster boss wilayah berikutnya; bar bawah Upgrade (titik merah bila ada upgrade terbeli) ·
   **tombol play tanpa tulisan** (ikon ▶ + pelat "Level N", keputusan user) · Peta. **Pilih Level**
   (`ui/LevelSelect.ts`): peta jalan berkelok per wilayah (1 boss = 2 level), node belah ketupat (emas selesai,
   toska aktif + pin penjaga, abu bergembok), ketuk → kartu level. Ukuran pakai `cqw/cqh` (`#game` = container).
