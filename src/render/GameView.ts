@@ -13,6 +13,7 @@ import { BossView } from './BossView';
 import { createQualityGovernor, updateQualityGovernor, type QualityGovernor } from '../logic/quality';
 import { ENEMY_KINDS } from '../entities/Zombies';
 import { BulletView } from './BulletView';
+import { ChargeWarning } from './ChargeWarning';
 import { Effects } from './Effects';
 import { Environment } from './environment';
 import { GateView } from './GateView';
@@ -45,6 +46,7 @@ export class GameView {
   readonly camera: THREE.PerspectiveCamera;
   readonly squad: SquadView;
   readonly zombies: ZombieView;
+  private readonly chargeWarning = new ChargeWarning();
   readonly bullets: BulletView;
   readonly gates: GateView;
   readonly barrels: BarrelView;
@@ -104,6 +106,7 @@ export class GameView {
     this.scene.add(this.squad.root);
     this.zombies = new ZombieView(tuning.combat.maxZombies);
     this.scene.add(this.zombies.root);
+    this.scene.add(this.chargeWarning.root);
     this.bullets = new BulletView(tuning.combat.maxBullets);
     this.scene.add(this.bullets.mesh);
     this.gates = new GateView(tuning.gates.capacity);
@@ -175,6 +178,7 @@ export class GameView {
     this.environment.update(distance, performance.now() / 1000);
     this.squad.update(state, game.formation, squadX, game.scrollSpeed, realDt);
     this.zombies.update(game, alpha, realDt);
+    this.chargeWarning.update(game, alpha, state.time);
     this.bullets.update(game, alpha);
     this.boss.update(game, alpha, realDt);
     const live = game.phase.state === 'Playing' || game.phase.state === 'BossFight';
