@@ -1365,6 +1365,60 @@ body {
   object-fit: contain;
 }
 
+.card-ghosts div {
+  position: relative;
+}
+
+.card-ghosts .is-new img {
+  filter: drop-shadow(0 0 6px var(--gold));
+}
+
+.new-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  padding: 2px 6px 3px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  font: 400 11px/1 var(--font-display);
+  font-style: normal;
+  text-shadow: none;
+  box-shadow: 2px 2px 0 var(--ink);
+  transform: rotate(8deg);
+}
+
+.card-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.card-tips p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 7px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: rotate(-1deg);
+  text-align: left;
+}
+
+.card-tips b {
+  font: 400 15px/1 var(--font-display);
+}
+
+.card-tips span {
+  font: 600 12px/1.3 system-ui, sans-serif;
+}
+
 .card-locked {
   margin: 4px 0 0;
   font: 600 15px/1.4 system-ui, sans-serif;

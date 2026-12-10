@@ -19,6 +19,16 @@ const ENEMY_NAMES: Record<EnemyId, string> = {
   babi: 'Babi Ngepet',
 };
 
+/** One-line hint shown on the card of the level where a ghost first appears. */
+const ENEMY_TIPS: Record<EnemyId, string> = {
+  pocong: 'Melompat lurus ke depan — tembak dari jauh.',
+  kuntilanak: 'Melayang cepat dan suka datang dari dua sisi.',
+  genderuwo: 'Raksasa ber-HP tebal — siapkan senjata kuat.',
+  tuyul: 'Kecil tapi bergerombol — jangan biarkan lolos.',
+  banaspati: 'Tengkorak api, sekali kena −2 penjaga.',
+  babi: 'Menyeruduk lurus tanpa belok — menghindar ke lajur lain!',
+};
+
 /** Where each node sits across the map (fraction of the width), zig-zagging down the path. */
 const NODE_X = [0.28, 0.72];
 
@@ -180,7 +190,10 @@ export class LevelSelect {
     const locked = level.id > this.save.unlocked;
     const boss = this.bosses[bossIndexForLevel(level.id, this.bosses.length)];
     const best = this.save.stars[String(level.id)] ?? 0;
-    const ghosts = [...new Set(level.segments.flatMap((s) => (s.type === 'horde' ? [s.enemy] : [])))];
+    const ghosts = ghostsIn(level);
+    const seenBefore = new Set(this.levels.filter((l) => l.id < level.id).flatMap(ghostsIn));
+    // The first level has nothing to compare with, so nothing is "new" there.
+    const fresh = level.id > 1 ? ghosts.filter((id) => !seenBefore.has(id)) : [];
 
     const panel = el('div', 'card-panel');
     panel.append(iconButton('close', 'Tutup', () => (this.card.hidden = true), 'btn-round small card-close'));
@@ -205,9 +218,22 @@ export class LevelSelect {
       img.src = portraits[id];
       img.alt = '';
       item.append(img, el('span', '', ENEMY_NAMES[id]));
+      if (fresh.includes(id)) {
+        item.classList.add('is-new');
+        item.append(el('i', 'new-badge', 'Baru!'));
+      }
       list.append(item);
     }
     panel.append(el('small', 'card-label', 'Hantu di jalan'), list);
+    if (fresh.length > 0) {
+      const tips = el('div', 'card-tips');
+      for (const id of fresh) {
+        const tip = el('p');
+        tip.append(el('b', '', `Hantu baru: ${ENEMY_NAMES[id]}`), el('span', '', ENEMY_TIPS[id]));
+        tips.append(tip);
+      }
+      panel.append(tips);
+    }
 
     if (locked) {
       panel.append(el('p', 'card-locked', `Selesaikan level ${level.id - 1} dulu untuk membuka level ini.`));
@@ -220,4 +246,9 @@ export class LevelSelect {
     this.card.replaceChildren(panel);
     this.card.hidden = false;
   }
+}
+
+/** Ghost kinds that appear on a level's road, in order of first appearance. */
+function ghostsIn(level: LevelDef): EnemyId[] {
+  return [...new Set(level.segments.flatMap((s) => (s.type === 'horde' ? [s.enemy] : [])))];
 }
