@@ -61,7 +61,12 @@ export type Sfx =
   | 'lose'
   | 'click'
   | 'boarSnort'
-  | 'boarSqueal';
+  | 'boarSqueal'
+  | 'recruit'
+  | 'upgrade'
+  | 'coin'
+  | 'whoosh'
+  | 'bossDie';
 
 export type MusicTrack = 'menu' | 'level' | null;
 
@@ -82,6 +87,9 @@ export class AudioManager {
     boarSqueal: new RateLimiter(4, 2),
     hurt: new RateLimiter(6, 2),
     reward: new RateLimiter(6, 3),
+    coin: new RateLimiter(10, 3),
+    recruit: new RateLimiter(4, 2),
+    whoosh: new RateLimiter(4, 2),
   };
   private sound = true;
   private music = true;
@@ -183,7 +191,8 @@ export class AudioManager {
     const t = ctx.currentTime;
     switch (name) {
       case 'hit':
-        this.noiseBurst(t, 0.03, 900, 2, 0.12);
+        // A soft thwack, a little different every time.
+        this.noiseBurst(t, 0.035, 700 + Math.random() * 700, 2, 0.12);
         break;
       case 'zombieDie':
         this.tone('sine', 180, 55, t, 0.16, 0.35);
@@ -196,8 +205,11 @@ export class AudioManager {
         [3, 1, -1].forEach((d, i) => this.tone('sawtooth', degreeFrequency(220, d), 0, t + i * 0.08, 0.2, 0.18));
         break;
       case 'barrelBreak':
+        // Crack, boom, then the loot jingles out.
+        this.noiseBurst(t, 0.05, 2600, 1.5, 0.35);
         this.noiseBurst(t, 0.35, 500, 0.7, 0.5);
-        this.tone('sine', 120, 40, t, 0.25, 0.5);
+        this.tone('sine', 120, 40, t, 0.25, 0.55);
+        [0, 2, 4].forEach((d, i) => this.bell(degreeFrequency(1046, d), t + 0.1 + i * 0.045, 0.25, 0.12));
         break;
       case 'reward':
         this.bell(degreeFrequency(784, 0), t, 0.5, 0.25);
@@ -228,6 +240,29 @@ export class AudioManager {
         this.grunt(t + 0.26, 80, 0.3, 0.5);
         this.noiseBurst(t + 0.02, 0.18, 700, 1.4, 0.25);
         break;
+      case 'recruit':
+        // Bright rising chime + shimmer: more guards!
+        [0, 2, 4].forEach((d, i) => this.bell(degreeFrequency(659, d + i), t + i * 0.05, 0.35, 0.22));
+        this.sweep(t, 900, 4200, 0.3, 0.1);
+        break;
+      case 'upgrade':
+        // Power-up: a filtered saw winds up, then a bell chord lands with a shimmer.
+        this.riser(t, 180, 900, 0.42, 0.22);
+        [0, 2, 4, 7].forEach((d) => this.bell(degreeFrequency(523, d), t + 0.4, 0.8, 0.16));
+        this.sweep(t + 0.38, 1500, 6000, 0.45, 0.12);
+        break;
+      case 'coin':
+        this.tone('sine', 1568, 0, t, 0.1, 0.1);
+        this.tone('sine', 2093, 0, t + 0.045, 0.16, 0.09);
+        break;
+      case 'whoosh':
+        this.sweep(t, 300, 2400, 0.28, 0.28);
+        break;
+      case 'bossDie':
+        this.tone('sine', 95, 26, t, 1.1, 0.9);
+        this.noiseBurst(t, 0.9, 320, 0.6, 0.6);
+        this.noiseBurst(t, 0.08, 2400, 1.2, 0.35);
+        break;
       case 'boarSqueal':
         this.tone('sawtooth', 620, 1150, t, 0.09, 0.12);
         this.tone('sawtooth', 1150, 420, t + 0.09, 0.2, 0.12);
@@ -236,7 +271,62 @@ export class AudioManager {
     }
   }
 
+  /**
+   * A ghost pops. `step` climbs the scale while kills keep coming (a combo), so a
+   * wave mowed down plays as a rising run of notes.
+   */
+  kill(step: number): void {
+    const ctx = this.ready();
+    if (!ctx || !this.limits.zombieDie?.take(ctx.currentTime)) return;
+    const t = ctx.currentTime;
+    const f = degreeFrequency(392, step);
+    this.tone('sine', f * 1.6, f * 0.75, t, 0.09, 0.3);
+    this.tone('triangle', f * 2, 0, t + 0.012, 0.06, 0.08);
+    this.noiseBurst(t, 0.06, 1300 + step * 140, 1.2, 0.13);
+  }
+
   // --- internals -----------------------------------------------------------
+
+  /** Band-passed noise whose band slides from `from` to `to` Hz (whoosh / shimmer). */
+  private sweep(t: number, from: number, to: number, length: number, peak: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxBus || !this.noise) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.4;
+    filter.frequency.setValueAtTime(from, t);
+    filter.frequency.exponentialRampToValueAtTime(to, t + length);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak, t + length * 0.6);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    src.connect(filter).connect(gain).connect(this.sfxBus);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + length + 0.02);
+  }
+
+  /** Sawtooth gliding up through an opening lowpass (power-up wind-up). */
+  private riser(t: number, from: number, to: number, length: number, peak: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxBus) return;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + length);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(400, t);
+    filter.frequency.exponentialRampToValueAtTime(4000, t + length);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak, t + length * 0.8);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length + 0.05);
+    osc.connect(filter).connect(gain).connect(this.sfxBus);
+    osc.start(t);
+    osc.stop(t + length + 0.08);
+  }
 
   private playSample(ctx: AudioContext, weapon: WeaponId, buffer: AudioBuffer, norm: number): void {
     const cfg = SAMPLES[weapon];

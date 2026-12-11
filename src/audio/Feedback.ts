@@ -9,6 +9,9 @@ const SHOTS_PER_FRAME = 3;
 const BABI = ENEMY_KINDS.indexOf('babi');
 /** A babi ngepet column snorts when its front comes this close (m), as its warning strip lights up. */
 const SNORT_FROM = -46;
+/** Kills closer together than this (s) keep a combo going: each pop sounds a step higher. */
+const COMBO_GAP = 0.45;
+const COMBO_TOP = 9;
 
 /**
  * Turns simulation events into sound and device vibration (PRD 6). Must run
@@ -19,6 +22,11 @@ export class Feedback {
   private bossWasActive = false;
   private lastVibrate = 0;
   private chargeComing = false;
+  private combo = 0;
+  private lastKill = -1;
+  private lastCoins = 0;
+  private lastCount = 0;
+  private lastWeapon = '';
 
   constructor(
     private readonly audio: AudioManager,
@@ -49,6 +57,19 @@ export class Feedback {
     if (coming && !this.chargeComing && !s.paused) this.audio.play('boarSnort');
     this.chargeComing = coming;
 
+    // Rewards read from the state (gates, barrels and stacks alike): more guards, a better gun, coins.
+    const playing = phase === 'Playing' && s.distance > 1;
+    if (playing && s.squadCount > this.lastCount) this.audio.play('recruit');
+    if (playing && this.lastWeapon !== '' && s.weaponId !== this.lastWeapon) {
+      this.audio.play('upgrade');
+      this.vibrate([30, 40, 60]);
+    }
+    if (Math.floor(s.coins) > this.lastCoins && playing) this.audio.play('coin');
+    this.lastCount = s.squadCount;
+    this.lastWeapon = s.weaponId;
+    this.lastCoins = Math.floor(s.coins);
+
+    const now = performance.now() / 1000;
     const e = game.events;
     for (let k = 0; k < e.length; k++) {
       switch (e.type[k]) {
@@ -56,7 +77,10 @@ export class Feedback {
           this.audio.play('hit');
           break;
         case GameEvent.ZombieKilled:
-          this.audio.play(e.a[k] === BABI ? 'boarSqueal' : 'zombieDie');
+          this.combo = now - this.lastKill < COMBO_GAP ? Math.min(this.combo + 1, COMBO_TOP) : 0;
+          this.lastKill = now;
+          if (e.a[k] === BABI) this.audio.play('boarSqueal');
+          else this.audio.kill(this.combo);
           break;
         case GameEvent.ZombieContact:
         case GameEvent.BarrelCrashed:
@@ -65,6 +89,7 @@ export class Feedback {
           break;
         case GameEvent.GatePassed:
           this.audio.play((e.a[k] ?? 0) < 0 ? 'gateBad' : 'gateGood');
+          this.audio.play('whoosh');
           if ((e.a[k] ?? 0) < 0) this.vibrate(40);
           break;
         case GameEvent.BarrelDestroyed:
@@ -76,6 +101,10 @@ export class Feedback {
         case GameEvent.BossAttack:
           this.audio.play('bossHit');
           this.vibrate(70);
+          break;
+        case GameEvent.BossKilled:
+          this.audio.play('bossDie');
+          this.vibrate([60, 40, 120], true);
           break;
       }
     }
