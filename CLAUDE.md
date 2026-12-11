@@ -162,6 +162,18 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   angka/detik). Kilatan moncong senjata di `SquadView.updateFlashes` (dibaca dari `game.cooldowns`, tanpa event).
   Shake (berbasis trauma, `logic/feel.ts`) dan slow-motion 0,3 detik saat boss mati ada di `GameView`; shake
   dikecilkan bila `prefers-reduced-motion`. Kilat putih kena tembak 0,05 detik.
+- **Game feel tahap 2 (Des 2026, user: "lebih satisfying", referensi 2 short iklan runner-shooter — hanya rasa, bukan
+  tampilan)**: tracer = pita cahaya silang (`BulletView`, 3,4 m × 0,34 m, kepala terang → ekor pudar, warna per tier:
+  emas / oranye / ungu plasma); kill = "poof" (kilat putih + serpihan + roh melayang naik, `Effects.poof`, maks 36/detik,
+  sisanya versi ringan); hantu kena tembak penyok sesaat (`ZombieView`, 0,12 detik); cincin kejut di tanah
+  (`Effects.ring`: gerbang, barrel pecah, pukulan & kematian boss); garis cahaya = `GlowSprites` yang bisa memanjang
+  (`add(..., height)`); **rekrutan baru** → cincin emas + garis cahaya + penjaga baru melompat masuk & berkilau emas;
+  **naik senjata** → dua cincin + mahkota garis cahaya + semua penjaga berkilau (`GameView.celebrate`, dibaca dari
+  state, bukan event); pasukan **condong** saat digeser & **terdorong** tiap menembak; percikan api di moncong senjata
+  (`Effects.muzzle`, maks 70/detik); kamera **punch** (zoom-in FOV sesaat) di gerbang/barrel/boss; koin HUD meloncat
+  tiap bertambah. SFX: kill = "pop" yang **naik nada selama kombo** (`AudioManager.kill(step)`, jeda < 0,45 detik,
+  tangga nada musik), chime rekrut, power-up saat naik senjata, "ting" koin, whoosh gerbang, ledakan kematian boss,
+  barrel pecah + gemerincing.
 - **Audio (M7):** suara tembakan = **MP3 milik user** di `src/assets/sfx/{pistol,smg,rifle,shotgun,minigun}.mp3`
   (lisensinya tanggung jawab user), dipotong & dinormalisasi saat dimuat (`SAMPLES` di `audio/AudioManager.ts`; synth
   dipakai sampai file selesai dimuat). Suara lain tetap disintesis Web Audio. Mulai setelah ketukan/tombol pertama.
