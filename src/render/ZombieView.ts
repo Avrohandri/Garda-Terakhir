@@ -64,8 +64,9 @@ export class ZombieView {
       const corpses = instanced(createGhostStatue(id), mat, CORPSE_CAPACITY, false);
       this.root.add(body, corpses);
       if (legs) this.root.add(legs);
-      // Flames stay a soft glow; everything else gets the ink line (dropped first under load).
-      if (!look.glow) for (const mesh of [body, legs, corpses]) if (mesh) addOutline(mesh, GHOST_OUTLINE, 1);
+      // Flames stay a soft glow; everything else gets the ink line, like the squad and props
+      // (user: outlines must look the same everywhere, so the horde no longer loses them first).
+      if (!look.glow) for (const mesh of [body, legs, corpses]) if (mesh) addOutline(mesh, GHOST_OUTLINE);
       return { look, body, legs, corpses, drawn: 0, corpseCount: 0 };
     });
   }
