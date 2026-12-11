@@ -163,8 +163,10 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   Shake (berbasis trauma, `logic/feel.ts`) dan slow-motion 0,3 detik saat boss mati ada di `GameView`; shake
   dikecilkan bila `prefers-reduced-motion`. Kilat putih kena tembak 0,05 detik.
 - **Game feel tahap 2 (Des 2026, user: "lebih satisfying", referensi 2 short iklan runner-shooter — hanya rasa, bukan
-  tampilan)**: tracer = pita cahaya silang (`BulletView`, 3,4 m × 0,34 m, kepala terang → ekor pudar, warna per tier:
-  emas / oranye / ungu plasma); kill = "poof" (kilat putih + serpihan + roh melayang naik, `Effects.poof`, maks 36/detik,
+  tampilan)**: tracer = **laser kuning neon** (user: "seperti laser kuning neon agak tebal, samakan dengan video";
+  `BulletView`: pita silang lebar 0,42 m, cahaya aditif kuning dengan inti putih-kuning — user memilih versi
+  tipis bercahaya ini; versi kuning pekat *normal blending* 0,46 m ditolak karena terlalu tebal —, ekor menyambung hampir ke peluru sebelumnya = jarak tembak − 0,9 m, dibatasi 3,5–12 m, jadi
+  tiap penjaga tampak menembakkan aliran laser; sama untuk semua senjata); kill = "poof" (kilat putih + serpihan + roh melayang naik, `Effects.poof`, maks 36/detik,
   sisanya versi ringan); hantu kena tembak penyok sesaat (`ZombieView`, 0,12 detik); cincin kejut di tanah
   (`Effects.ring`: gerbang, barrel pecah, pukulan & kematian boss); garis cahaya = `GlowSprites` yang bisa memanjang
   (`add(..., height)`); **rekrutan baru** → cincin emas + garis cahaya + penjaga baru melompat masuk & berkilau emas;

@@ -2,20 +2,24 @@ import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import { GlowSprites } from './GlowSprites';
 
-const TRACER_LENGTH = 3.4;
-const TRACER_WIDTH = 0.34;
-
-/** Tracer color per weapon tier skin: gold, hot orange, violet plasma. */
-const TRACER_TINTS: Record<string, { core: number; glow: number }> = {
-  teal: { core: 0xffb81f, glow: 0xff8a14 },
-  amber: { core: 0xff8a1f, glow: 0xff4a10 },
-  violet: { core: 0xd46bff, glow: 0xa83cff },
-};
+/** Width of the laser (m): thick enough to read as a neon beam from the gameplay camera. */
+const TRACER_WIDTH = 0.42;
+/** Tail length limits (m). Between them it follows the gap to the previous shot. */
+const TAIL_MIN = 3.5;
+const TAIL_MAX = 12;
+/** The tail stops this much short of the shot before it, so fast guns still flicker a little. */
+const TAIL_GAP = 0.9;
+/** Neon yellow for every gun: yellow halo, white-yellow core (additive light, the user's pick). */
+const LASER_TINT = 0xffe414;
+const HEAD_GLOW = 0xffd21a;
 
 /**
- * Glowing tracer ribbons for every live bullet: two crossed quads per bullet (so
- * they read from any angle), white-hot at the head and fading down the tail,
- * plus a glow on each head. One InstancedMesh + one glow pool.
+ * Neon-yellow laser streams (Dec 2026, user: "peluru seperti laser kuning neon agak
+ * tebal, samakan dengan video referensi"). Each bullet is a ribbon of two crossed
+ * quads (so it reads from any angle) whose tail reaches back almost to the shot
+ * before it, so a firing guard shows one continuous glowing beam. Bright head,
+ * steady body, soft fade only at the very end of the tail. One InstancedMesh + one
+ * glow pool for the heads.
  */
 export class BulletView {
   readonly mesh: THREE.InstancedMesh;
@@ -26,14 +30,10 @@ export class BulletView {
   private readonly quat = new THREE.Quaternion();
   private readonly up = new THREE.Vector3(0, 1, 0);
   private readonly trail = new THREE.Vector3(1, 1, 1);
-  private readonly tint: { value: THREE.Color };
-  private skin = '';
-  private glowHex = 0xffa030;
 
   constructor(capacity: number) {
     const geo = createRibbonGeometry();
     const material = createTracerMaterial();
-    this.tint = material.uniforms.uTint as { value: THREE.Color };
     this.mesh = new THREE.InstancedMesh(geo, material, capacity);
     this.mesh.name = 'bullets';
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -47,13 +47,10 @@ export class BulletView {
     const b = game.bullets;
     const y = game.tuning.combat.muzzleHeight;
     const speed = game.tuning.combat.bulletSpeed;
-    const skin = game.data.weapons[game.state.weaponId].skin;
-    if (skin !== this.skin) {
-      this.skin = skin;
-      const t = TRACER_TINTS[skin] ?? TRACER_TINTS.teal;
-      this.tint.value.setHex(t?.core ?? 0xffe27a);
-      this.glowHex = t?.glow ?? 0xffa030;
-    }
+    // Gap between two shots of one guard = how far a bullet flies between them.
+    const weapon = game.data.weapons[game.state.weaponId];
+    const spacing = speed / (weapon.fireRate * game.state.rateMult);
+    const tail = Math.min(TAIL_MAX, Math.max(TAIL_MIN, spacing - TAIL_GAP));
     let drawn = 0;
     this.glow.begin();
     const live = game.phase.state === 'Playing' || game.phase.state === 'BossFight';
@@ -66,10 +63,10 @@ export class BulletView {
       this.quat.setFromAxisAngle(this.up, yaw);
       this.pos.set(x, y, z);
       // A fresh bullet's streak only reaches back to the muzzle, never behind the shooter.
-      this.trail.z = Math.min(1, ((b.age[i] ?? 0) * speed + 0.15) / TRACER_LENGTH);
+      this.trail.z = Math.min(tail, (b.age[i] ?? 0) * speed + 0.15);
       this.m.compose(this.pos, this.quat, this.trail);
       this.mesh.setMatrixAt(drawn++, this.m);
-      this.glow.add(x, y, z, 0.75, this.glowHex, 0.9);
+      this.glow.add(x, y, z, 0.8, HEAD_GLOW, 0.95);
     }
     this.glow.end();
     this.mesh.count = drawn;
@@ -78,17 +75,18 @@ export class BulletView {
 }
 
 /**
- * Two quads crossed along the flight axis (one flat, one upright). The head is at
- * z = 0 and the tail trails toward +Z; uv.y runs 1 (head) → 0 (tail).
+ * Two quads crossed along the flight axis (one flat, one upright), 1 m long. The
+ * head is at z = 0 and the tail trails toward +Z; uv.y runs 1 (head) → 0 (tail).
  */
 function createRibbonGeometry(): THREE.BufferGeometry {
-  const flat = new THREE.PlaneGeometry(TRACER_WIDTH, TRACER_LENGTH);
+  // One meter long: the instance's Z scale sets the tail length.
+  const flat = new THREE.PlaneGeometry(TRACER_WIDTH, 1);
   flat.rotateX(-Math.PI / 2); // lies in XZ, uv.y = 1 at −Z end
-  flat.translate(0, 0, TRACER_LENGTH / 2);
-  const upright = new THREE.PlaneGeometry(TRACER_WIDTH, TRACER_LENGTH);
+  flat.translate(0, 0, 0.5);
+  const upright = new THREE.PlaneGeometry(TRACER_WIDTH, 1);
   upright.rotateX(-Math.PI / 2);
   upright.rotateZ(Math.PI / 2);
-  upright.translate(0, 0, TRACER_LENGTH / 2);
+  upright.translate(0, 0, 0.5);
   const geo = new THREE.BufferGeometry();
   const merge = [flat, upright];
   const position: number[] = [];
@@ -108,10 +106,14 @@ function createRibbonGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-/** Additive, white-hot core fading into the tier tint and out along the tail. */
+/**
+ * Additive neon light: a hot white-yellow core inside a yellow halo. The beam
+ * keeps its brightness down the tail and only fades over the last stretch.
+ * (A thicker, saturated "painted" version was tried and rejected as too heavy.)
+ */
 function createTracerMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { uTint: { value: new THREE.Color(0xffe27a) } },
+    uniforms: { uTint: { value: new THREE.Color(LASER_TINT) } },
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -127,11 +129,12 @@ function createTracerMaterial(): THREE.ShaderMaterial {
       varying vec2 vUv;
       void main() {
         float across = 1.0 - abs(vUv.x - 0.5) * 2.0;   // 1 on the axis, 0 at the edges
-        float along = pow(vUv.y, 1.25);                 // bright head, fading tail
-        float core = smoothstep(0.6, 1.0, across);
-        float soft = across * across;
-        vec3 color = mix(uTint, vec3(1.0, 0.97, 0.85), core * 0.35);
-        float a = (soft * 0.95 + core * 0.55) * along;
+        // Steady body, a hotter head, a soft fade over the last third of the tail.
+        float along = smoothstep(0.0, 0.35, vUv.y) * (0.8 + 0.35 * vUv.y);
+        float core = smoothstep(0.55, 0.95, across);
+        float halo = across * across;
+        vec3 color = mix(uTint, vec3(1.0, 1.0, 0.82), core * 0.7);
+        float a = (halo * 0.85 + core * 0.9) * along;
         gl_FragColor = vec4(color * a, a);
       }`,
   });
