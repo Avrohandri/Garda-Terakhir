@@ -99,13 +99,13 @@ describe('M2 acceptance: shooting & Pocong', () => {
     expect(game.state.squadCount).toBe(1);
   });
 
-  it('respects pool caps under a minigun storm (≤ 600 bullets, ≤ 300 zombies)', () => {
+  it('respects pool caps under a minigun storm (≤ 600 bullets, ≤ maxZombies ghosts)', () => {
     const game = setup(200);
     game.state.weaponId = 'minigun';
-    for (let k = 0; k < 10; k++) spawnHorde(game, 'pocong', 40, 0, -50 - k * 8, 8, 0.9);
+    for (let k = 0; k < 14; k++) spawnHorde(game, 'pocong', 40, 0, -50 - k * 8, 8, 0.9);
     const r = run(game, 6);
     expect(r.maxBullets).toBeLessThanOrEqual(600);
-    expect(r.maxZombies).toBeLessThanOrEqual(300);
+    expect(r.maxZombies).toBeLessThanOrEqual(game.tuning.combat.maxZombies);
     expect(r.maxBullets).toBeGreaterThan(300);
   });
 
@@ -135,5 +135,26 @@ describe('M2 acceptance: shooting & Pocong', () => {
     run(game, 4);
     expect(game.zombies.liveCount).toBe(0);
     expect(game.state.squadCount).toBe(1);
+  });
+});
+
+describe('overkill carry (Dec 2026: "more ghosts, like the ads")', () => {
+  it('one pistol guard mows down a packed file of paper-thin ghosts much faster than one per shot', () => {
+    const shoot = (carry: boolean): number => {
+      const game = setup(1);
+      game.tuning.combat.overkillCarry = carry;
+      // A tight single file straight ahead, 1 HP each (7-damage pistol).
+      spawnHorde(game, 'pocong', 12, 0, -20, 1, 0.9, 0, 0.05);
+      let killed = 0;
+      for (let i = 0; i < 60; i++) {
+        game.tick(STEP);
+        for (let k = 0; k < game.events.length; k++) if (game.events.type[k] === GameEvent.ZombieKilled) killed++;
+        game.events.clear();
+      }
+      return killed;
+    };
+    const withCarry = shoot(true);
+    const without = shoot(false);
+    expect(withCarry).toBeGreaterThanOrEqual(without * 3);
   });
 });

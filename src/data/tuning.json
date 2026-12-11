@@ -38,7 +38,8 @@
     "referenceAspect": 0.5625
   },
   "combat": {
-    "maxZombies": 300,
+    "maxZombies": 450,
+    "overkillCarry": true,
     "maxBullets": 600,
     "gridCell": 2,
     "targetConeDeg": 25,

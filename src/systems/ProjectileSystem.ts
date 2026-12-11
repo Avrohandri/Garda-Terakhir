@@ -97,8 +97,19 @@ export class ProjectileSystem {
         damageBarrel(game, barrelHit, damage);
         bullets.lastHit[i] = -2 - barrelHit; // negative ids mark barrels
       } else {
-        this.damageZombie(zombieHit, damage, bullets.knockback[i] ?? 0);
+        const zx = game.zombies.x[zombieHit] ?? nx;
+        const zz = game.zombies.z[zombieHit] ?? nz;
+        const leftover = this.damageZombie(zombieHit, damage, bullets.knockback[i] ?? 0);
         bullets.lastHit[i] = zombieHit;
+        // Overkill carries on: a shot that kills a weak ghost keeps flying with the damage it
+        // had left, so one bullet can mow through a packed horde (without using up a pierce).
+        if (leftover > 0 && combat.overkillCarry) {
+          bullets.damage[i] = leftover;
+          bullets.x[i] = zx; // resume from the kill, so the ghost right behind is not skipped
+          bullets.z[i] = zz;
+          bullets.target[i] = -1;
+          continue;
+        }
       }
       const pierce = bullets.pierce[i] ?? 0;
       if (pierce > 0) {
@@ -178,7 +189,8 @@ export class ProjectileSystem {
     }
   };
 
-  private damageZombie(j: number, damage: number, knockback: number): void {
+  /** Returns the damage left over when the hit kills (0 if the ghost survives). */
+  private damageZombie(j: number, damage: number, knockback: number): number {
     const game = this.game;
     const zombies = game.zombies;
     const kind = ENEMY_KINDS[zombies.kind[j] ?? 0] ?? 'pocong';
@@ -193,6 +205,8 @@ export class ProjectileSystem {
       game.state.kills++;
       game.state.coins += def.coin;
       zombies.kill(j);
+      return -hp;
     }
+    return 0;
   }
 }

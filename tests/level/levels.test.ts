@@ -13,9 +13,11 @@ describe('level data', () => {
     expect(levels.map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
-  it('has the ghost totals and level lengths (Dec 2026 rebalance: dense varied waves, 5–10x the PRD 5 counts)', () => {
+  // User (Dec 2026): "too few ghosts, the squad is OP — add more, like the ads". Bullets now carry
+  // overkill damage into the next ghost, so hordes ~3x bigger can still be mowed down.
+  it('has the ghost totals and level lengths (hordes of ~1000 per level, ~15–30x the PRD 5 counts)', () => {
     const zombies = levels.map((l) => l.segments.reduce((n, s) => n + (s.type === 'horde' ? s.count : 0), 0));
-    expect(zombies).toEqual([185, 347, 436, 425, 547, 934]);
+    expect(zombies).toEqual([555, 1041, 1308, 1086, 959, 1338]);
     expect(levels.map((l) => l.segments.at(-1)?.z)).toEqual([300, 360, 420, 480, 540, 600]);
   });
 

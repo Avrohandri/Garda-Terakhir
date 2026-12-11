@@ -22,7 +22,7 @@ import type { LevelDef } from '../../src/level/schema';
 import { computeDps, enemyHpForLevel } from '../../src/logic/combat';
 import { playLevel } from '../helpers/bot';
 
-const KILL_TARGET = 15;
+const KILL_TARGET = 12;
 const BOSS_SECONDS: [number, number] = [12, 18];
 const data = loadGameData();
 

@@ -117,6 +117,14 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   dekat (batas = jumlah tembakan, bukan HP), cari `toughness` (∝ DPS saat horde tiba) supaya rata-rata hantu mati
   ±15 m, HP boss supaya bertahan 12–18 detik, lalu cek aturan tes bot; menulis ulang JSON level. Jalankan setelah
   mengubah susunan level.
+- **Gerombolan 3× (Des 2026, user: "musuh terlalu sedikit, pasukan OP — tambah jumlah seperti iklan Last Z")**:
+  peluru yang membunuh **meneruskan sisa damage** ke hantu berikutnya (`tuning.combat.overkillCarry`, tidak memakai
+  `pierce`; peluru lanjut dari posisi hantu yang mati) — jadi gerombolan padat ber-HP rendah bisa disapu, bukan
+  dibatasi jumlah tembakan. Horde diperbesar ×3 (L1–3), ×2,6 (L4), ×1,8 setelah gerbang pertama (L5, boss −5/pukulan
+  butuh pasukan cukup), ×2,3 (L6), baris lebih lebar (`perRow` ×1,5), lalu dikalibrasi ulang (`KILL_TARGET` 12).
+  Total hantu L1–6 = 555 / 1041 / 1308 / 1086 / 959 / 1338 (dikunci tes); puncak ±175–300 hantu sekaligus,
+  `maxZombies` 450. Gerombolan sebelum gerbang pertama tetap kecil: 2 penjaga dengan tembakan hampir lurus tak bisa
+  menjangkau ujung baris yang lebar.
 - **Boss** (`systems/BossSystem.ts`, angka di `enemies.json`): jalan berhenti, boss menyerbu lalu mendekat (1,6 m/detik)
   dan memukul tiap 1,5 detik; level 6 *enrage* di HP < 30%. **Boss berganti tiap level** (`enemies.bosses`,
   `bossIndexForLevel`): Pocong Raksasa (L1, −2/pukulan), Kuntilanak Raksasa (L2, −3), Tuyul Raksasa (L3, −3),
@@ -203,8 +211,10 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   bernormal halus, sisi belakang, didorong keluar; versi instanced berbagi `instanceMatrix` dengan sumbernya, jadi
   hanya +1 draw call per mesh). Tebal ±4–5 cm di jarak kamera 18 m dan menebal bila jauh supaya lebar garis di layar
   tetap. Api (banaspati) tanpa outline. Tone mapping **Neutral** (ACES memudarkan warna), palet lebih cerah & jenuh
-  (langit biru, air toska, beton krem, atap oranye). Biaya: 300 hantu ±290k → ±460k segitiga, jadi outline gerombolan
-  hanya di kualitas 0; pasukan/boss/props sampai kualitas 2; kualitas 3 tanpa outline (`setOutlineQuality`).
+  (langit biru, air toska, beton krem, atap oranye). Biaya: 300 hantu ±290k → ±460k segitiga. **Outline harus konsisten**
+  (user: "musuh di level awal belum ada outline-nya, samakan semua"): hantu, pasukan, boss & props semua bergaris di
+  kualitas 0–2, hanya kualitas 3 tanpa outline (`setOutlineQuality`); dulu outline gerombolan hilang lebih dulu begitu
+  governor turun ke kualitas 1 (sering terjadi saat level baru dimuat).
   Cahaya berpendar (kilatan, kepala tracer, percikan, kilat benturan, bola api) lewat `render/GlowSprites.ts`
   (billboard aditif, tanpa post-processing supaya ringan di HP). Angka damage pada target yang sama digabung.
 - **Sinematik & cuaca:** matahari sore rendah di **depan-kiri** (pasukan dan zombie tersorot dari belakang, bayangan

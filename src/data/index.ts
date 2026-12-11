@@ -32,6 +32,8 @@ export interface Tuning {
   camera: CameraConfig;
   combat: {
     maxZombies: number;
+    /** A bullet that kills keeps flying with its leftover damage. */
+    overkillCarry: boolean;
     maxBullets: number;
     /** Spatial hash cell size, meters (PRD 7: 2 m). */
     gridCell: number;
