@@ -37,6 +37,14 @@ const TRAUMA: Partial<Record<number, number>> = {
   [GameEvent.BossKilled]: 0.9,
 };
 /** PRD 6: 0.3 s of slow motion when the boss dies. */
+/** Camera "punch": a quick zoom-in (FOV degrees per unit) that springs back, on big moments. */
+const PUNCH_DEGREES = 3.2;
+const PUNCH: Partial<Record<number, number>> = {
+  [GameEvent.GatePassed]: 0.3,
+  [GameEvent.BarrelDestroyed]: 0.55,
+  [GameEvent.BossAttack]: 0.8,
+  [GameEvent.BossKilled]: 1.3,
+};
 const SLOWMO_TIME = 0.3;
 const SLOWMO_SCALE = 0.25;
 
@@ -58,6 +66,10 @@ export class GameView {
   private readonly shake = createShake();
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private slowmo = 0;
+  private punch = 0;
+  /** Last frame's squad size and gun, to spot recruits and upgrades (cosmetic only). */
+  private lastCount = 0;
+  private lastWeapon = '';
   private readonly bossBar: BossBar;
   private readonly bossIntro: BossIntro;
   private readonly highway: Highway;
@@ -175,19 +187,23 @@ export class GameView {
     this.slowmo = Math.max(0, this.slowmo - frameDt);
     if (updateQualityGovernor(this.quality, frameDt)) this.applyQuality(this.quality.level);
     stepShake(this.shake, frameDt);
+    this.punch *= Math.exp(-frameDt * 8);
+    if (this.punch < 0.002) this.punch = 0;
     const distance = state.prevDistance + (state.distance - state.prevDistance) * alpha;
     const squadX = state.prevSquadX + (state.squadX - state.prevSquadX) * alpha;
 
     this.highway.update(distance);
     this.environment.update(distance, performance.now() / 1000);
-    this.squad.update(state, game.formation, squadX, game.scrollSpeed, realDt);
+    const live = game.phase.state === 'Playing' || game.phase.state === 'BossFight';
+    const weapon = game.data.weapons[state.weaponId];
+    const interval = 1 / (weapon.fireRate * state.rateMult);
+    this.celebrate(game, squadX);
+    this.squad.update(state, game.formation, squadX, game.scrollSpeed, realDt, game.cooldowns, interval, live && !state.paused);
     this.zombies.update(game, alpha, realDt);
     this.chargeWarning.update(game, alpha, state.time);
     this.bullets.update(game, alpha);
     this.boss.update(game, alpha, realDt);
-    const live = game.phase.state === 'Playing' || game.phase.state === 'BossFight';
-    const weapon = game.data.weapons[state.weaponId];
-    this.squad.updateFlashes(state, game.formation, game.cooldowns, 1 / (weapon.fireRate * state.rateMult), squadX, live && !state.paused);
+    this.squad.updateFlashes(state, game.formation, game.cooldowns, interval, squadX, live && !state.paused, this.effects);
     this.gates.update(game, alpha, realDt);
     this.barrels.update(game, alpha, squadX, realDt);
     this.applySkin(game);
@@ -227,7 +243,34 @@ export class GameView {
       const trauma = TRAUMA[type];
       if (trauma) addTrauma(this.shake, trauma * calm);
       if (type === GameEvent.BossKilled) this.slowmo = SLOWMO_TIME;
+      const punch = PUNCH[type];
+      if (punch) this.punch = Math.min(1.5, this.punch + punch * calm);
     }
+  }
+
+  /**
+   * New guards and a stronger gun are the big rewards of a run: they get a gold
+   * burst, a glow on the guards and a camera punch. Read from the state, so it
+   * covers gates, barrels and reward stacks alike.
+   */
+  private celebrate(game: Game, squadX: number): void {
+    const s = game.state;
+    const playing = game.phase.state === 'Playing' && s.distance > 1;
+    const gained = s.squadCount - this.lastCount;
+    if (playing && gained > 0) {
+      this.effects.recruit(squadX, -0.6, gained);
+      this.punch = Math.min(1.5, this.punch + 0.25);
+    }
+    if (playing && this.lastWeapon !== '' && s.weaponId !== this.lastWeapon) {
+      const skin = game.data.weapons[s.weaponId].skin;
+      const tint = skin === 'violet' ? PALETTE.tierViolet : skin === 'amber' ? PALETTE.tierAmber : PALETTE.tierTeal;
+      this.effects.upgrade(squadX, -0.6, tint);
+      this.squad.celebrate();
+      this.punch = Math.min(1.5, this.punch + 0.7);
+      addTrauma(this.shake, 0.25);
+    }
+    this.lastCount = s.squadCount;
+    this.lastWeapon = s.weaponId;
   }
 
   private skin = '';
@@ -251,7 +294,7 @@ export class GameView {
 
     // Re-fit every frame so debug-GUI FOV tweaks apply immediately (cheap; only
     // rebuilds the projection when the value actually changes).
-    const fov = fitVerticalFov(cfg.fov, cfg.referenceAspect, this.aspect);
+    const fov = fitVerticalFov(cfg.fov, cfg.referenceAspect, this.aspect) - this.punch * PUNCH_DEGREES;
     if (Math.abs(fov - this.camera.fov) > 1e-4 || this.camera.aspect !== this.aspect) {
       this.camera.fov = fov;
       this.camera.aspect = this.aspect;

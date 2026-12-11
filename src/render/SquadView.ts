@@ -14,6 +14,18 @@ const STRIDE_SPEED = 11;
 const STRIDE_ANGLE = 0.55;
 const HIP_Y = 0.86;
 const HIP_X = 0.1;
+/** A shot kicks the guard back for this long (s). */
+const RECOIL_TIME = 0.07;
+/** New guards (and everyone on a weapon upgrade) glow gold for this long (s). */
+const GLOW_TIME = 0.55;
+/** New guards hop in: how high (m) and for how long (s). */
+const HOP_HEIGHT = 0.55;
+const HOP_TIME = 0.42;
+
+/** Whatever spits muzzle sparks (the Effects layer). */
+export interface MuzzleSparks {
+  muzzle(x: number, y: number, z: number): void;
+}
 
 /** Ink outline thickness around a guard (m). */
 const OUTLINE = 0.042;
@@ -53,6 +65,12 @@ export class SquadView {
   /** World X/Z where a dying soldier fell (it then scrolls away with the road). */
   private readonly fallX: Float32Array;
   private readonly fallZ: Float32Array;
+  /** Seconds since a guard started glowing (≥ GLOW_TIME = not glowing). */
+  private readonly glowT: Float32Array;
+  /** Smoothed sideways lean from the squad's sliding speed. */
+  private lean = 0;
+  private lastX = Number.NaN;
+  private readonly tint = new THREE.Color();
 
   private readonly m = new THREE.Matrix4();
   private readonly legM = new THREE.Matrix4();
@@ -105,18 +123,45 @@ export class SquadView {
     this.timer = new Float32Array(maxVisible);
     this.fallX = new Float32Array(maxVisible);
     this.fallZ = new Float32Array(maxVisible);
+    this.glowT = new Float32Array(maxVisible).fill(GLOW_TIME);
+    for (const mesh of [this.uniform, this.details, this.legs]) {
+      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count * 3).fill(1), 3);
+      mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    }
+  }
+
+  /** Every guard flashes gold (a weapon upgrade). */
+  celebrate(): void {
+    this.glowT.fill(0);
   }
 
   /**
    * @param squadX interpolated squad center X
    * @param scrollSpeed road speed: legs stride only while the road moves
    * @param dt real frame time (animations are cosmetic, so they run on render time)
+   * @param cooldowns per-soldier fire cooldowns (read-only): a fresh shot kicks the guard back
+   * @param interval seconds between shots
    */
-  update(state: WorldState, formation: readonly FormationSlot[], squadX: number, scrollSpeed: number, dt: number): void {
+  update(
+    state: WorldState,
+    formation: readonly FormationSlot[],
+    squadX: number,
+    scrollSpeed: number,
+    dt: number,
+    cooldowns: Float32Array,
+    interval: number,
+    firing: boolean,
+  ): void {
     const visible = visibleSoldierCount(state.squadCount, this.maxVisible);
     const scroll = state.paused ? 0 : scrollSpeed * dt;
     const running = scrollSpeed > 0 ? 1 : 0;
     let highest = -1;
+
+    // Lean into a slide: the faster the squad moves sideways, the harder it banks.
+    const vx = dt > 0 && Number.isFinite(this.lastX) ? (squadX - this.lastX) / dt : 0;
+    this.lastX = squadX;
+    const target = Math.max(-1, Math.min(1, vx / 9));
+    this.lean += (target - this.lean) * Math.min(1, dt * 10);
 
     for (let i = 0; i < this.maxVisible; i++) {
       const slot = formation[i];
@@ -126,6 +171,7 @@ export class SquadView {
       if (i < visible && phase !== Phase.Alive) {
         phase = Phase.Alive;
         this.timer[i] = 0;
+        this.glowT[i] = 0;
       } else if (i >= visible && phase === Phase.Alive) {
         phase = Phase.Dying;
         this.timer[i] = 0;
@@ -144,8 +190,11 @@ export class SquadView {
         const cycle = state.time * STRIDE_SPEED + i * 1.7;
         stride = Math.sin(cycle) * STRIDE_ANGLE * running;
         const bob = Math.abs(Math.cos(cycle)) * BOB_HEIGHT * running;
-        this.pos.set(squadX + slot.x, bob, slot.z);
-        this.euler.set(-0.1 * running, 0, Math.sin(cycle) * 0.04 * running);
+        const hop = t < HOP_TIME ? Math.sin((t / HOP_TIME) * Math.PI) * HOP_HEIGHT : 0;
+        const cd = cooldowns[i] ?? 0;
+        const recoil = firing && cd > interval - RECOIL_TIME ? 1 - (interval - cd) / RECOIL_TIME : 0;
+        this.pos.set(squadX + slot.x, bob + hop, slot.z + recoil * 0.08);
+        this.euler.set(-0.1 * running + recoil * 0.09, -this.lean * 0.18, Math.sin(cycle) * 0.04 * running - this.lean * 0.2);
         this.scale.setScalar(s);
       } else {
         const k = Math.min(t / DIE_TIME, 1);
@@ -167,6 +216,15 @@ export class SquadView {
       this.shadowCaster.setMatrixAt(i, this.m);
       this.writeLeg(i * 2, -HIP_X, stride);
       this.writeLeg(i * 2 + 1, HIP_X, -stride);
+      // Gold glow fading out (multiplies the toon color, so > 1 lights the guard up).
+      const g = (this.glowT[i] ?? GLOW_TIME) + dt;
+      this.glowT[i] = g;
+      const e = g < GLOW_TIME ? (1 - g / GLOW_TIME) ** 2 : 0;
+      this.tint.setRGB(1 + 1.6 * e, 1 + 1.25 * e, 1 + 0.3 * e);
+      this.uniform.setColorAt(i, this.tint);
+      this.details.setColorAt(i, this.tint);
+      this.legs.setColorAt(i * 2, this.tint);
+      this.legs.setColorAt(i * 2 + 1, this.tint);
       // Contact shadow stays flat on the road and fades out by shrinking.
       this.pos.y = 0.015;
       this.quat.identity();
@@ -182,13 +240,22 @@ export class SquadView {
     }
     this.legs.count = count * 2;
     this.legs.instanceMatrix.needsUpdate = true;
+    for (const mesh of [this.uniform, this.details, this.legs]) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
 
   /**
    * Shows a flash on soldiers that fired within the last ~50 ms: right after a
    * shot their cooldown is close to the full `interval` (read-only).
    */
-  updateFlashes(state: WorldState, formation: readonly FormationSlot[], cooldowns: Float32Array, interval: number, squadX: number, live: boolean): void {
+  updateFlashes(
+    state: WorldState,
+    formation: readonly FormationSlot[],
+    cooldowns: Float32Array,
+    interval: number,
+    squadX: number,
+    live: boolean,
+    sparks: MuzzleSparks | null = null,
+  ): void {
     const visible = live ? visibleSoldierCount(state.squadCount, this.maxVisible) : 0;
     const window = Math.min(0.05, interval * 0.45);
     let drawn = 0;
@@ -203,7 +270,8 @@ export class SquadView {
       this.scale.set(s, s, s);
       this.m.compose(this.pos, this.quat, this.scale);
       this.flashes.setMatrixAt(drawn++, this.m);
-      this.glow.add(this.pos.x, this.pos.y, this.pos.z - 0.2, 1.1 * s, 0xffb347, 0.9);
+      this.glow.add(this.pos.x, this.pos.y, this.pos.z - 0.2, 1.3 * s, 0xffb347, 1);
+      sparks?.muzzle(this.pos.x, this.pos.y, this.pos.z - 0.3);
     }
     this.glow.end();
     this.flashes.count = drawn;

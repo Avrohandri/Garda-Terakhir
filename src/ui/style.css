@@ -239,6 +239,20 @@ body {
   transform-origin: 0 50%;
 }
 
+.hud .coin-chip {
+  display: inline-block;
+}
+
+.hud .coin-chip.bump {
+  animation: coin-bump 0.28s ease-out;
+}
+
+@keyframes coin-bump {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35) rotate(-6deg); color: #ffe27a; }
+  100% { transform: scale(1); }
+}
+
 .coin-chip::before {
   content: '';
   display: inline-block;

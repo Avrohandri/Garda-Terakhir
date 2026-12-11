@@ -29,6 +29,11 @@ const BARREL_COLORS: Record<BarrelKind, readonly number[]> = {
   barricade: [PALETTE.sandbag, PALETTE.sackDark, PALETTE.bamboo],
 };
 const DUST = [0xcbb99f, 0xa89780, 0xe0d2bb];
+/** Expanding shockwave rings on the road (gates, recruits, blasts, boss slams). */
+const RINGS = 24;
+const GOLD = 0xffd24a;
+/** A ghost's soul wisp: pale blue-white, drifting up as it fades. */
+const WISP = 0xd8f0ff;
 
 /**
  * Cosmetic bursts driven by simulation events (PRD 6 game feel): debris
@@ -66,10 +71,26 @@ export class Effects {
   private readonly sSize = new Float32Array(SPARKS);
   private readonly sColor = new Uint32Array(SPARKS);
   private readonly sGravity = new Float32Array(SPARKS);
+  /** Height ÷ width: 1 = round glow, more = a light streak shooting up. */
+  private readonly sTall = new Float32Array(SPARKS).fill(1);
   private nextSpark = 0;
   private readonly glow = new GlowSprites(SPARKS);
   private readonly impactBudget = new RateLimiter(90, 10);
   private readonly chipBudget = new RateLimiter(30, 6);
+  /** Full "poof" kills per second; past that, kills get the light version (big hordes die in waves). */
+  private readonly poofBudget = new RateLimiter(36, 12);
+  private readonly muzzleBudget = new RateLimiter(70, 12);
+
+  // Rings: flat additive circles that grow and fade.
+  private readonly rx = new Float32Array(RINGS);
+  private readonly ry = new Float32Array(RINGS);
+  private readonly rz = new Float32Array(RINGS);
+  private readonly rAge = new Float32Array(RINGS).fill(1);
+  private readonly rLife = new Float32Array(RINGS).fill(1);
+  private readonly rSize = new Float32Array(RINGS);
+  private readonly rColor = new Uint32Array(RINGS);
+  private nextRing = 0;
+  private readonly rings: THREE.InstancedMesh;
 
   // Damage numbers: each uses up to DIGITS digit quads.
   private readonly nx = new Float32Array(NUMBERS);
@@ -121,6 +142,17 @@ export class Effects {
     this.root.add(this.particles);
     this.root.add(this.glow.mesh);
 
+    const ringGeo = new THREE.PlaneGeometry(2, 2);
+    ringGeo.rotateX(-Math.PI / 2);
+    this.rings = new THREE.InstancedMesh(ringGeo, createRingMaterial(), RINGS);
+    this.rings.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.rings.setColorAt(0, this.color.set(0xffffff));
+    this.rings.instanceColor?.setUsage(THREE.DynamicDrawUsage);
+    this.rings.frustumCulled = false;
+    this.rings.renderOrder = 14;
+    this.rings.count = 0;
+    this.root.add(this.rings);
+
     const geo = new THREE.PlaneGeometry(0.66, 0.88);
     this.digitAttr = new THREE.InstancedBufferAttribute(new Float32Array(NUMBERS * DIGITS), 1);
     this.alphaAttr = new THREE.InstancedBufferAttribute(new Float32Array(NUMBERS * DIGITS), 1);
@@ -151,6 +183,7 @@ export class Effects {
     }
     this.drawParticles(game, dt);
     this.drawSparks(game, dt);
+    this.drawRings(game, dt);
     this.right.setFromMatrixColumn(camera.matrixWorld, 0);
     this.camPos.setFromMatrixPosition(camera.matrixWorld);
     this.drawNumbers(dt);
@@ -172,7 +205,8 @@ export class Effects {
         }
         case GameEvent.ZombieKilled: {
           const kind = ENEMY_KINDS[a] ?? 'pocong';
-          this.burst(x, 0.9, z, 4, GHOST_COLORS[kind], 3, 0.12, 0.5);
+          if (this.poofBudget.take(this.clock)) this.poof(x, z, GHOST_COLORS[kind], kind === 'genderuwo' ? 1.6 : 1);
+          else this.burst(x, 0.9, z, 4, GHOST_COLORS[kind], 3, 0.12, 0.5);
           // Kills are worth fractions of a coin: one hops up each time they add up to a whole one.
           this.coinShare += game.data.enemies.types[kind].coin;
           for (let n = 0; this.coinShare >= 1 && n < 3; n++) {
@@ -189,6 +223,10 @@ export class Effects {
           for (let i = 0; i < 30; i++) {
             this.spawn(x + (Math.random() - 0.5) * 4, 0.4 + Math.random() * 2, z, colors, 5, 0.16, 0.7);
           }
+          // The squad bursts through: a ring at its feet, light streaks on a good gate.
+          const ringColor = a < 0 ? 0xff4a3a : 0x5ab8ff;
+          this.ring(game.state.squadX, 0.08, -0.6, 3.4, ringColor, 0.5);
+          if (a > 0) for (let i = 0; i < 8; i++) this.beam(game.state.squadX + (Math.random() - 0.5) * 3, -0.6 + (Math.random() - 0.5) * 2, 0x9fd6ff);
           break;
         }
         case GameEvent.BarrelDestroyed: {
@@ -199,6 +237,8 @@ export class Effects {
             this.spark(x + (Math.random() - 0.5) * 1.2, 0.8 + Math.random(), z + (Math.random() - 0.5) * 1.2, 0, 1.5, 0, 2.6, 0xff8a2a, 0.35, 0);
           }
           for (let i = 0; i < 24; i++) this.sparkBurst(x, 1, z, 9, 0xffc44a);
+          this.ring(x, 0.1, z, 3.6, 0xffa040, 0.45);
+          this.spark(x, 1, z, 0, 0, 0, 4.2, 0xfff0c0, 0.12, 0);
           break;
         }
         case GameEvent.BarrelCrashed:
@@ -209,10 +249,14 @@ export class Effects {
           break;
         case GameEvent.BossAttack:
           this.burst(x, 0.2, z + 1.8, 18, DUST, 5, 0.25, 0.7);
+          this.ring(x, 0.1, z + 1.8, 5, 0xffe2b0, 0.5);
           break;
         case GameEvent.BossKilled:
           this.burst(x, 2.5, z, 70, GHOST_COLORS[game.data.enemies.bosses[game.boss.kind]?.id ?? 'genderuwo'], 9, 0.3, 1.4);
           for (let i = 0; i < 40; i++) this.sparkBurst(x, 2.5, z, 11, 0xffd27a);
+          this.ring(x, 0.1, z, 7, GOLD, 0.8);
+          this.ring(x, 0.12, z, 4.5, 0xffffff, 0.5);
+          for (let i = 0; i < 16; i++) this.beam(x + (Math.random() - 0.5) * 4, z + (Math.random() - 0.5) * 3, GOLD);
           break;
       }
     }
@@ -231,13 +275,94 @@ export class Effects {
     }
   }
 
+  /**
+   * A ghost bursts: a white flash, its cloth/fur flying apart in chunks, and a
+   * soul wisp or two drifting up.
+   */
+  private poof(x: number, z: number, colors: readonly number[], size: number): void {
+    this.spark(x, 1, z + 0.2, 0, 0, 0, 1.9 * size, 0xffffff, 0.1, 0);
+    this.burst(x, 1, z, Math.round(7 * size), colors, 5.5, 0.15 * size, 0.55);
+    for (let i = 0; i < 2; i++) {
+      this.spark(x + (Math.random() - 0.5) * 0.5, 1.2, z, (Math.random() - 0.5) * 0.8, 1.5 + Math.random(), 0, 0.5 * size, WISP, 0.5, 2.5, 1.8);
+    }
+  }
+
+  /** Sparks spitting out of a gun muzzle as it fires (forward and up). */
+  muzzle(x: number, y: number, z: number): void {
+    if (!this.muzzleBudget.take(this.clock)) return;
+    const vx = (Math.random() - 0.5) * 3;
+    this.spark(x, y, z, vx, 2 + Math.random() * 3, -4 - Math.random() * 4, 0.12, 0xffd27a, 0.14 + Math.random() * 0.1, GRAVITY);
+  }
+
+  /** New guards join: a gold ring at the squad's feet, light streaks and glitter. */
+  recruit(x: number, z: number, gained: number): void {
+    const big = Math.min(1, gained / 10);
+    this.ring(x, 0.08, z, 2.6 + big * 1.6, GOLD, 0.45);
+    for (let i = 0; i < 6 + Math.round(big * 8); i++) this.beam(x + (Math.random() - 0.5) * 2.6, z + (Math.random() - 0.5) * 2, GOLD);
+    for (let i = 0; i < 14; i++) this.sparkBurst(x + (Math.random() - 0.5) * 2, 0.6, z, 6, 0xfff0a0);
+  }
+
+  /** A stronger gun: two rings, a crown of light streaks and a glitter shower in the tier color. */
+  upgrade(x: number, z: number, tint: number): void {
+    this.ring(x, 0.08, z, 4.6, GOLD, 0.6);
+    this.ring(x, 0.1, z, 3, tint, 0.45);
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      this.beam(x + Math.cos(a) * 1.8, z + Math.sin(a) * 1.4, i % 2 ? GOLD : tint);
+    }
+    for (let i = 0; i < 30; i++) this.sparkBurst(x, 1, z, 8, i % 3 ? 0xfff0a0 : tint);
+  }
+
+  private beam(x: number, z: number, color: number): void {
+    this.spark(x, 0.5, z, 0, 6 + Math.random() * 5, 0, 0.26, color, 0.35 + Math.random() * 0.2, 0, 10);
+  }
+
+  private ring(x: number, y: number, z: number, size: number, color: number, life: number): void {
+    const i = this.nextRing;
+    this.nextRing = (i + 1) % RINGS;
+    this.rx[i] = x;
+    this.ry[i] = y;
+    this.rz[i] = z;
+    this.rAge[i] = 0;
+    this.rLife[i] = life;
+    this.rSize[i] = size;
+    this.rColor[i] = color;
+  }
+
+  private drawRings(game: Game, dt: number): void {
+    const scroll = game.state.paused ? 0 : game.scrollSpeed * dt;
+    let drawn = 0;
+    this.quat.identity();
+    for (let i = 0; i < RINGS; i++) {
+      const life = this.rLife[i] ?? 1;
+      const age = (this.rAge[i] ?? life) + dt;
+      if (age >= life) {
+        this.rAge[i] = life;
+        continue;
+      }
+      this.rAge[i] = age;
+      this.rz[i] = (this.rz[i] ?? 0) + scroll;
+      const k = age / life;
+      const grow = 1 - (1 - k) ** 3; // fast out, then easing
+      this.pos.set(this.rx[i] ?? 0, this.ry[i] ?? 0, this.rz[i] ?? 0);
+      this.scale.setScalar((this.rSize[i] ?? 1) * (0.15 + 0.85 * grow));
+      this.m.compose(this.pos, this.quat, this.scale);
+      this.rings.setMatrixAt(drawn, this.m);
+      this.rings.setColorAt(drawn, this.color.setHex(this.rColor[i] ?? 0xffffff).multiplyScalar((1 - k) ** 1.5));
+      drawn++;
+    }
+    this.rings.count = drawn;
+    this.rings.instanceMatrix.needsUpdate = true;
+    if (this.rings.instanceColor) this.rings.instanceColor.needsUpdate = true;
+  }
+
   private sparkBurst(x: number, y: number, z: number, speed: number, color: number): void {
     const a = Math.random() * Math.PI * 2;
     const s = speed * (0.3 + Math.random() * 0.7);
     this.spark(x, y, z, Math.cos(a) * s, speed * (0.2 + Math.random() * 0.6), Math.sin(a) * s, 0.16, color, 0.25 + Math.random() * 0.2, GRAVITY);
   }
 
-  private spark(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, color: number, life: number, gravity: number): void {
+  private spark(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, color: number, life: number, gravity: number, tall = 1): void {
     const i = this.nextSpark;
     this.nextSpark = (i + 1) % SPARKS;
     this.sx[i] = x;
@@ -251,6 +376,7 @@ export class Effects {
     this.sSize[i] = size;
     this.sColor[i] = color;
     this.sGravity[i] = gravity;
+    this.sTall[i] = tall;
   }
 
   private drawSparks(game: Game, dt: number): void {
@@ -265,7 +391,8 @@ export class Effects {
       this.sy[i] = Math.max(0.05, (this.sy[i] ?? 0) + (this.svy[i] ?? 0) * dt);
       this.sz[i] = (this.sz[i] ?? 0) + (this.svz[i] ?? 0) * dt + scroll;
       const k = life / (this.sMax[i] ?? 1);
-      this.glow.add(this.sx[i] ?? 0, this.sy[i] ?? 0, this.sz[i] ?? 0, (this.sSize[i] ?? 0) * (0.5 + 0.5 * k), this.sColor[i] ?? 0xffffff, k);
+      const size = (this.sSize[i] ?? 0) * (0.5 + 0.5 * k);
+      this.glow.add(this.sx[i] ?? 0, this.sy[i] ?? 0, this.sz[i] ?? 0, size, this.sColor[i] ?? 0xffffff, k, size * (this.sTall[i] ?? 1));
     }
     this.glow.end();
   }
@@ -465,6 +592,32 @@ function createDigitMaterial(): THREE.ShaderMaterial {
         vec4 t = texture2D(map, vUv);
         gl_FragColor = vec4(t.rgb * vColor, t.a * vAlpha);
         #include <colorspace_fragment>
+      }`,
+  });
+}
+
+/** Soft-edged glowing ring (bright rim, faint fill) for shockwaves; tinted and faded per instance. */
+function createRingMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vColor;
+      void main() {
+        vUv = uv;
+        vColor = instanceColor;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vColor;
+      void main() {
+        float r = length(vUv - 0.5) * 2.0;
+        float rim = smoothstep(0.62, 0.9, r) * (1.0 - smoothstep(0.9, 1.0, r));
+        float fill = (1.0 - smoothstep(0.0, 0.9, r)) * 0.18;
+        gl_FragColor = vec4(vColor * (rim + fill), 1.0);
       }`,
   });
 }

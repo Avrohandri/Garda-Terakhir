@@ -44,10 +44,12 @@ export class GlowSprites {
         varying vec3 vColor;
         void main() {
           vec4 center = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-          float s = length(instanceMatrix[0].xyz);
+          // Width and height scale apart, so a sprite can be stretched into a light streak.
+          float sx = length(instanceMatrix[0].xyz);
+          float sy = length(instanceMatrix[1].xyz);
           vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
           vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-          vec3 p = center.xyz + (right * position.x + up * position.y) * s;
+          vec3 p = center.xyz + right * position.x * sx + up * position.y * sy;
           vUv = uv;
           vColor = instanceColor;
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -83,9 +85,10 @@ export class GlowSprites {
   }
 
   /** `brightness` scales the color (additive, so dimmer = more transparent). */
-  add(x: number, y: number, z: number, size: number, hex: number, brightness = 1): void {
+  add(x: number, y: number, z: number, size: number, hex: number, brightness = 1, height = size): void {
     if (this.count >= this.capacity || size <= 0) return;
-    this.m.makeScale(size, size, size).setPosition(x, y, z);
+    // `height` ≠ size stretches the glow up the screen (light streaks).
+    this.m.makeScale(size, height, 1).setPosition(x, y, z);
     this.mesh.setMatrixAt(this.count, this.m);
     this.mesh.setColorAt(this.count, this.color.setHex(hex).multiplyScalar(brightness));
     this.count++;

@@ -6,6 +6,8 @@ import { addOutline, toonMaterial } from './toon';
 import { createGhostBody, createGhostLeg, createGhostStatue, GHOST_LOOKS, ghostPose, type GhostLook } from './ghosts';
 
 const FLASH_TIME = 0.05; // PRD 6: 0.05 s white flash
+/** A hit squashes a ghost flat and wide for a moment, then it springs back (s). */
+const SQUASH_TIME = 0.12;
 const CORPSE_CAPACITY = 160;
 const CORPSE_TIME = 0.75;
 /** Ink outline thickness around a ghost (m). */
@@ -99,7 +101,9 @@ export class ZombieView {
       this.euler.set(pose.pitch, pose.yaw, pose.roll);
       this.quat.setFromEuler(this.euler);
       const size = 0.94 + seed * 0.12;
-      this.scale.set(size, size * pose.squash, size);
+      const since = time - (z.lastHit[i] ?? -1);
+      const hit = since < SQUASH_TIME ? 1 - since / SQUASH_TIME : 0;
+      this.scale.set(size * (1 + 0.16 * hit), size * pose.squash * (1 - 0.2 * hit), size * (1 + 0.16 * hit));
       this.m.compose(this.pos, this.quat, this.scale);
       const n = k.drawn++;
       k.body.setMatrixAt(n, this.m);
