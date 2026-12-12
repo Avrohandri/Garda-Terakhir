@@ -97,6 +97,20 @@ describe('every level is winnable (PRD 5)', () => {
     }
   });
 
+  // Hordes past the pool size would silently lose ghosts.
+  it.each(levels.map((l) => [l.id, l] as const))('level %i: the ghost pool never fills up', (_id, level) => {
+    let most = 0;
+    let cap = 0;
+    playLevel(level, {
+      onTick: (game) => {
+        most = Math.max(most, game.zombies.liveCount);
+        cap = game.tuning.combat.maxZombies;
+      },
+    });
+    expect(most).toBeGreaterThan(100);
+    expect(most).toBeLessThan(cap);
+  });
+
   it.each(levels.map((l) => [l.id, l] as const))('level %i: always picking the worse gate loses', (_id, level) => {
     expect(playLevel(level, { wrongPairs: [0, 1, 2, 3, 4, 5, 6], skipBarrels: true }).won).toBe(false);
   });
