@@ -224,7 +224,8 @@ export class LevelSelect {
       }
       list.append(item);
     }
-    panel.append(el('small', 'card-label', 'Hantu di jalan'), list);
+    const total = level.segments.reduce((n, s) => n + (s.type === 'horde' ? s.count : 0), 0);
+    panel.append(el('small', 'card-label', `${total.toLocaleString('id-ID')} hantu di jalan`), list);
     if (fresh.length > 0) {
       const tips = el('div', 'card-tips');
       for (const id of fresh) {
