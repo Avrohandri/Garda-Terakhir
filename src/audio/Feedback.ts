@@ -1,6 +1,7 @@
 import { GameEvent } from '../core/EventQueue';
 import type { Game } from '../core/Game';
 import { ENEMY_KINDS } from '../entities/Zombies';
+import { nextCombo } from '../logic/feel';
 import type { SaveData } from '../save/SaveData';
 import type { AudioManager } from './AudioManager';
 
@@ -9,9 +10,6 @@ const SHOTS_PER_FRAME = 3;
 const BABI = ENEMY_KINDS.indexOf('babi');
 /** A babi ngepet column snorts when its front comes this close (m), as its warning strip lights up. */
 const SNORT_FROM = -46;
-/** Kills closer together than this (s) keep a combo going: each pop sounds a step higher. */
-const COMBO_GAP = 0.45;
-const COMBO_TOP = 9;
 
 /**
  * Turns simulation events into sound and device vibration (PRD 6). Must run
@@ -77,7 +75,7 @@ export class Feedback {
           this.audio.play('hit');
           break;
         case GameEvent.ZombieKilled:
-          this.combo = now - this.lastKill < COMBO_GAP ? Math.min(this.combo + 1, COMBO_TOP) : 0;
+          this.combo = nextCombo(this.combo, now - this.lastKill); // each pop sounds a step higher
           this.lastKill = now;
           if (e.a[k] === BABI) this.audio.play('boarSqueal');
           else this.audio.kill(this.combo);

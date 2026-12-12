@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RateLimiter, VoiceLimiter, addTrauma, createShake, shakeOffset, stepShake, writeDigits } from '../../src/logic/feel';
+import { RateLimiter, VoiceLimiter, addTrauma, createShake, shakeOffset, stepShake, writeDigits, COMBO_GAP, COMBO_TOP, nextCombo } from '../../src/logic/feel';
 
 describe('screen shake', () => {
   it('trauma stacks up to 1 and fades out', () => {
@@ -52,5 +52,20 @@ describe('RateLimiter', () => {
     expect([r.take(0), r.take(0), r.take(0), r.take(0)]).toEqual([true, true, true, false]);
     expect(r.take(0.1)).toBe(true);
     expect(r.take(0.1)).toBe(false);
+  });
+});
+
+describe('kill combo', () => {
+  it('climbs while kills keep coming, up to the top step', () => {
+    let step = 0;
+    for (let i = 0; i < 5; i++) step = nextCombo(step, 0.1);
+    expect(step).toBe(5);
+    for (let i = 0; i < 50; i++) step = nextCombo(step, 0);
+    expect(step).toBe(COMBO_TOP);
+  });
+
+  it('starts over after a pause', () => {
+    expect(nextCombo(7, COMBO_GAP)).toBe(0);
+    expect(nextCombo(7, COMBO_GAP - 0.01)).toBe(8);
   });
 });

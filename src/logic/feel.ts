@@ -93,3 +93,13 @@ export class RateLimiter {
     return true;
   }
 }
+
+/** Kills closer together than this (s) keep a combo going. */
+export const COMBO_GAP = 0.45;
+/** The combo stops climbing here, so the pops never get shrill. */
+export const COMBO_TOP = 9;
+
+/** Next combo step after a kill `gap` seconds after the previous one: one higher, or back to 0. */
+export function nextCombo(step: number, gap: number): number {
+  return gap < COMBO_GAP ? Math.min(step + 1, COMBO_TOP) : 0;
+}
