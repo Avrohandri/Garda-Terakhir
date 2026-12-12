@@ -1,14 +1,10 @@
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
+import { tracerLength, tracerTail } from '../logic/tracer';
 import { GlowSprites } from './GlowSprites';
 
 /** Width of the laser (m): thick enough to read as a neon beam from the gameplay camera. */
 const TRACER_WIDTH = 0.42;
-/** Tail length limits (m). Between them it follows the gap to the previous shot. */
-const TAIL_MIN = 3.5;
-const TAIL_MAX = 12;
-/** The tail stops this much short of the shot before it, so fast guns still flicker a little. */
-const TAIL_GAP = 0.9;
 /** Neon yellow for every gun: yellow halo, white-yellow core (additive light, the user's pick). */
 const LASER_TINT = 0xffe414;
 const HEAD_GLOW = 0xffd21a;
@@ -47,10 +43,8 @@ export class BulletView {
     const b = game.bullets;
     const y = game.tuning.combat.muzzleHeight;
     const speed = game.tuning.combat.bulletSpeed;
-    // Gap between two shots of one guard = how far a bullet flies between them.
     const weapon = game.data.weapons[game.state.weaponId];
-    const spacing = speed / (weapon.fireRate * game.state.rateMult);
-    const tail = Math.min(TAIL_MAX, Math.max(TAIL_MIN, spacing - TAIL_GAP));
+    const tail = tracerTail(speed, weapon.fireRate * game.state.rateMult);
     let drawn = 0;
     this.glow.begin();
     const live = game.phase.state === 'Playing' || game.phase.state === 'BossFight';
@@ -63,7 +57,7 @@ export class BulletView {
       this.quat.setFromAxisAngle(this.up, yaw);
       this.pos.set(x, y, z);
       // A fresh bullet's streak only reaches back to the muzzle, never behind the shooter.
-      this.trail.z = Math.min(tail, (b.age[i] ?? 0) * speed + 0.15);
+      this.trail.z = tracerLength(tail, b.age[i] ?? 0, speed);
       this.m.compose(this.pos, this.quat, this.trail);
       this.mesh.setMatrixAt(drawn++, this.m);
       this.glow.add(x, y, z, 0.8, HEAD_GLOW, 0.95);
