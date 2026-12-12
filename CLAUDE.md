@@ -164,7 +164,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
 - **Petunjuk & umpan balik (Des 2026):** `render/ChargeWarning.ts` = jalur merah bergaris panah di lajur babi ngepet
   yang akan menyeruduk; dengusan saat serudukan pertama mendekat & pekik saat mati (`Feedback`/`AudioManager`);
   `ui/BossIntro.ts` = pita merah berpotret + nama boss + "−N penjaga" ±2,6 detik saat boss muncul; kartu level memberi
-  lencana "Baru!" + tips untuk hantu yang pertama muncul di level itu (`ENEMY_TIPS`); layar hasil menampilkan hantu
+  jumlah hantu di jalan dan lencana "Baru!" + tips untuk hantu yang pertama muncul di level itu (`ENEMY_TIPS`); layar hasil menampilkan hantu
   dibasmi (`state.kills`) dan penjaga selamat / pasukan terbanyak. Acak hantu lobby = `logic/lineup.ts` (dites).
 - **Game feel (M7):** `render/Effects.ts` = partikel + koin + angka damage (2 draw call, pool tetap, dibatasi 40
   angka/detik). Kilatan moncong senjata di `SquadView.updateFlashes` (dibaca dari `game.cooldowns`, tanpa event).
@@ -173,7 +173,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
 - **Game feel tahap 2 (Des 2026, user: "lebih satisfying", referensi 2 short iklan runner-shooter — hanya rasa, bukan
   tampilan)**: tracer = **laser kuning neon** (user: "seperti laser kuning neon agak tebal, samakan dengan video";
   `BulletView`: pita silang lebar 0,42 m, cahaya aditif kuning dengan inti putih-kuning — user memilih versi
-  tipis bercahaya ini; versi kuning pekat *normal blending* 0,46 m ditolak karena terlalu tebal —, ekor menyambung hampir ke peluru sebelumnya = jarak tembak − 0,9 m, dibatasi 3,5–12 m, jadi
+  tipis bercahaya ini; versi kuning pekat *normal blending* 0,46 m ditolak karena terlalu tebal —, ekor menyambung hampir ke peluru sebelumnya = jarak tembak − 0,9 m, dibatasi 3,5–12 m (`logic/tracer.ts`, dites), jadi
   tiap penjaga tampak menembakkan aliran laser; sama untuk semua senjata); kill = "poof" (kilat putih + serpihan + roh melayang naik, `Effects.poof`, maks 36/detik,
   sisanya versi ringan); hantu kena tembak penyok sesaat (`ZombieView`, 0,12 detik); cincin kejut di tanah
   (`Effects.ring`: gerbang, barrel pecah, pukulan & kematian boss); garis cahaya = `GlowSprites` yang bisa memanjang
@@ -181,7 +181,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   **naik senjata** → dua cincin + mahkota garis cahaya + semua penjaga berkilau (`GameView.celebrate`, dibaca dari
   state, bukan event); pasukan **condong** saat digeser & **terdorong** tiap menembak; percikan api di moncong senjata
   (`Effects.muzzle`, maks 70/detik); kamera **punch** (zoom-in FOV sesaat) di gerbang/barrel/boss; koin HUD meloncat
-  tiap bertambah. SFX: kill = "pop" yang **naik nada selama kombo** (`AudioManager.kill(step)`, jeda < 0,45 detik,
+  tiap bertambah. SFX: kill = "pop" yang **naik nada selama kombo** (`AudioManager.kill(step)`, langkah dari `nextCombo` di `logic/feel.ts`, jeda < 0,45 detik,
   tangga nada musik), chime rekrut, power-up saat naik senjata, "ting" koin, whoosh gerbang, ledakan kematian boss,
   barrel pecah + gemerincing.
 - **Audio (M7):** suara tembakan = **MP3 milik user** di `src/assets/sfx/{pistol,smg,rifle,shotgun,minigun}.mp3`

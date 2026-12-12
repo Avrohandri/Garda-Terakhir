@@ -11,6 +11,8 @@ Main langsung di browser: **https://garda-terakhir.vercel.app**
 - **Geser kiri–kanan** (sentuh/drag, atau tombol panah / A–D) untuk menggerakkan regu. Senjata menembak sendiri.
 - **Pilih gerbang**: biru menambah penjaga atau kekuatan, merah mengurangi. Setiap hadiah dijaga gerombolan hantu.
 - **Tembak barrel** untuk senjata baru (Pistol → SMG → Rifle → Shotgun → Minigun), penjaga tambahan, atau power-up.
+- **Sapu gerombolan**: peluru yang membunuh meneruskan sisa damage ke hantu di belakangnya, jadi barisan padat bisa
+  ditembus sekaligus. Tiap level berisi ratusan sampai seribu lebih hantu.
 - **Kalahkan boss** di akhir tiap level. Koin dipakai untuk upgrade permanen di menu.
 - Jeda: tombol di HUD, Esc atau P.
 

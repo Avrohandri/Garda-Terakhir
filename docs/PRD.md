@@ -160,7 +160,7 @@ Zombie mati memunculkan koin kecil (1 koin, Brute 10, boss 100) dan efek jatuh/l
 
 ### 4.6 Ekonomi & meta (MVP sederhana)
 
-- Koin dari kill + bonus akhir level: `100 × bintang`. Bintang: 1 = menang, 2 = sisa prajurit ≥ 50% dari puncak, 3 = ≥ 80%.
+- Koin dari kill + bonus akhir level: `100 × bintang` (sejak Des 2026: pecahan koin per hantu, boss 30, `15 × bintang`; angka di `src/data/enemies.json`). Bintang: 1 = menang, 2 = sisa prajurit ≥ 50% dari puncak, 3 = ≥ 80%.
 - Upgrade permanen di menu utama, biaya `50 × 1,35^lvl`: **Prajurit awal** (+1), **Damage dasar** (+5%), **Fire rate** (+5%).
 - Senjata awal tetap Pistol; senjata lebih kuat hanya didapat di dalam level supaya keputusan barrel tetap penting.
 - (M6) Biaya dibulatkan, level upgrade maksimal 20. Koin run tetap disimpan walau kalah; keluar dari menu jeda membuang koin run itu.
