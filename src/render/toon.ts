@@ -34,13 +34,8 @@ export function toonMaterial(params: THREE.MeshToonMaterialParameters = {}): THR
   return new THREE.MeshToonMaterial({ gradientMap: toonRamp(), ...params });
 }
 
-/**
- * Outline detail tiers, switched by the quality governor:
- * 0 = always drawn (squad, boss, props), 1 = the horde (hundreds of ghosts, dropped first).
- */
-export type OutlineTier = 0 | 1;
-
-const outlines: { mesh: THREE.Mesh; tier: OutlineTier }[] = [];
+/** Outlines the quality governor switches, all together so the look stays consistent. */
+const outlines: THREE.Mesh[] = [];
 const hulls = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 const inks = new Map<number, THREE.MeshBasicMaterial>();
 
@@ -92,8 +87,9 @@ function inkMaterial(thickness: number): THREE.MeshBasicMaterial {
 /**
  * Gives `mesh` an ink outline as a child (hidden with it). Instanced meshes get an
  * instanced hull that reads the same instance matrices and instance count.
+ * `governed` false = always drawn (one-off renders such as portraits).
  */
-export function addOutline(mesh: THREE.Mesh, thickness: number, tier: OutlineTier | null = 0): THREE.Mesh {
+export function addOutline(mesh: THREE.Mesh, thickness: number, governed = true): THREE.Mesh {
   const geo = hullGeometry(mesh.geometry);
   const mat = inkMaterial(thickness);
   let hull: THREE.Mesh;
@@ -114,13 +110,12 @@ export function addOutline(mesh: THREE.Mesh, thickness: number, tier: OutlineTie
   hull.receiveShadow = false;
   hull.raycast = () => undefined;
   mesh.add(hull);
-  if (tier !== null) outlines.push({ mesh: hull, tier });
+  if (governed) outlines.push(hull);
   return hull;
 }
 
 /** Outlines every mesh under `root` (skipping glowing ones and existing outlines). */
-/** `tier` null = not switched by the quality governor (one-off renders such as portraits). */
-export function outlineAll(root: THREE.Object3D, thickness: number, tier: OutlineTier | null = 0): void {
+export function outlineAll(root: THREE.Object3D, thickness: number, governed = true): void {
   const targets: THREE.Mesh[] = [];
   root.traverse((o) => {
     const m = o as THREE.Mesh;
@@ -128,14 +123,14 @@ export function outlineAll(root: THREE.Object3D, thickness: number, tier: Outlin
     if (m.material instanceof THREE.MeshBasicMaterial) return; // glows, flames, labels
     targets.push(m);
   });
-  for (const m of targets) addOutline(m, thickness, tier);
+  for (const m of targets) addOutline(m, thickness, governed);
 }
 
 /**
- * Quality governor hook. The horde's hulls double its triangles (300 ghosts:
- * ~290k → ~460k), so they only stay at full quality (level 0); squad, boss and
- * props keep theirs through level 2; level 3 (the cheapest) drops them all.
+ * Quality governor hook: everything keeps its ink line through level 2; level 3
+ * (the cheapest) drops them all at once. Hulls double the triangles of whatever
+ * they outline (300 ghosts: ~290k → ~460k).
  */
 export function setOutlineQuality(level: number): void {
-  for (const o of outlines) o.mesh.visible = o.tier === 1 ? level === 0 : level <= 2;
+  for (const hull of outlines) hull.visible = level <= 2;
 }

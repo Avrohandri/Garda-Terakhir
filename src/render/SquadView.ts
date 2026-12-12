@@ -340,7 +340,7 @@ export function createGuardModel(tierColor: number, outline = OUTLINE): THREE.Gr
     leg.position.set(side * HIP_X, HIP_Y, 0);
     group.add(leg);
   }
-  outlineAll(group, outline, null);
+  outlineAll(group, outline, false);
   return group;
 }
 

@@ -62,7 +62,7 @@ function renderPortraits(): Record<PortraitId, string> {
     const mesh = new THREE.Mesh(createGhostStatue(id), look.glow ? fire : solid);
     const lift = look.motion === 'float' ? 0.25 : 0;
     mesh.position.y = lift;
-    if (!look.glow) outlineAll(mesh, PORTRAIT_OUTLINE, null);
+    if (!look.glow) outlineAll(mesh, PORTRAIT_OUTLINE, false);
     shoot(id, mesh, look.height + lift, -0.45);
     mesh.geometry.dispose();
   }
