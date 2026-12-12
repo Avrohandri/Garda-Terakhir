@@ -257,17 +257,18 @@ export class GameView {
     const s = game.state;
     const playing = game.phase.state === 'Playing' && s.distance > 1;
     const gained = s.squadCount - this.lastCount;
+    const calm = this.reducedMotion.matches ? 0.3 : 1;
     if (playing && gained > 0) {
       this.effects.recruit(squadX, -0.6, gained);
-      this.punch = Math.min(1.5, this.punch + 0.25);
+      this.punch = Math.min(1.5, this.punch + 0.25 * calm);
     }
     if (playing && this.lastWeapon !== '' && s.weaponId !== this.lastWeapon) {
       const skin = game.data.weapons[s.weaponId].skin;
       const tint = skin === 'violet' ? PALETTE.tierViolet : skin === 'amber' ? PALETTE.tierAmber : PALETTE.tierTeal;
       this.effects.upgrade(squadX, -0.6, tint);
       this.squad.celebrate();
-      this.punch = Math.min(1.5, this.punch + 0.7);
-      addTrauma(this.shake, 0.25);
+      this.punch = Math.min(1.5, this.punch + 0.7 * calm);
+      addTrauma(this.shake, 0.25 * calm);
     }
     this.lastCount = s.squadCount;
     this.lastWeapon = s.weaponId;

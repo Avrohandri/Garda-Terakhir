@@ -1589,6 +1589,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hud .coin-chip.bump,
   .logo,
   .lurker,
   .stage-hero,
