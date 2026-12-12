@@ -25,7 +25,6 @@ export const PALETTE = {
   bamboo: 0xe9c85a,
   skin: 0xd08d5c,
   gunMetal: 0x2a2d33,
-  straw: 0xe6cf93,
   // Ghosts (hantu nusantara): pale cloth and grey skin stay muted against the road,
   // so the squad and yellow tracers still pop (PRD 6).
   shroud: 0xe7e1d2,
@@ -57,7 +56,6 @@ export const PALETTE = {
   trousers: 0x232026,
   sandal: 0x5b3b25,
   kerisWood: 0x6b4428,
-  tracer: 0xff9a2a,
   // Gates: red = harmful, blue = helpful (PRD 4.3).
   gateRed: 0xe8392e,
   gateRedDark: 0xa3221b,

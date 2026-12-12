@@ -49,7 +49,6 @@ const SHOTS: Record<WeaponId, ShotSound> = {
 
 export type Sfx =
   | 'hit'
-  | 'zombieDie'
   | 'gateGood'
   | 'gateBad'
   | 'barrelBreak'
@@ -82,7 +81,6 @@ export class AudioManager {
   private readonly shotVoices = new VoiceLimiter(MAX_SHOT_VOICES);
   private readonly limits: Partial<Record<Sfx, RateLimiter>> = {
     hit: new RateLimiter(18, 4),
-    zombieDie: new RateLimiter(12, 4),
     boarSnort: new RateLimiter(1, 1),
     boarSqueal: new RateLimiter(4, 2),
     hurt: new RateLimiter(6, 2),
@@ -91,6 +89,7 @@ export class AudioManager {
     recruit: new RateLimiter(4, 2),
     whoosh: new RateLimiter(4, 2),
   };
+  private readonly killLimit = new RateLimiter(12, 4);
   private sound = true;
   private music = true;
   private track: MusicTrack = null;
@@ -194,10 +193,6 @@ export class AudioManager {
         // A soft thwack, a little different every time.
         this.noiseBurst(t, 0.035, 700 + Math.random() * 700, 2, 0.12);
         break;
-      case 'zombieDie':
-        this.tone('sine', 180, 55, t, 0.16, 0.35);
-        this.noiseBurst(t, 0.08, 400, 1, 0.15);
-        break;
       case 'gateGood':
         [0, 2, 4, 5].forEach((d, i) => this.tone('triangle', degreeFrequency(392, d), 0, t + i * 0.06, 0.18, 0.3));
         break;
@@ -277,7 +272,7 @@ export class AudioManager {
    */
   kill(step: number): void {
     const ctx = this.ready();
-    if (!ctx || !this.limits.zombieDie?.take(ctx.currentTime)) return;
+    if (!ctx || !this.killLimit.take(ctx.currentTime)) return;
     const t = ctx.currentTime;
     const f = degreeFrequency(392, step);
     this.tone('sine', f * 1.6, f * 0.75, t, 0.09, 0.3);
