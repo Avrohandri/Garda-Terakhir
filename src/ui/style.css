@@ -251,6 +251,20 @@ body {
   background: var(--parang), linear-gradient(var(--gold), var(--gold-dark));
 }
 
+/* The boss waits at the end of the bar. */
+.hud .progress::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e2412f;
+  box-shadow: 0 0 0 2px var(--ink);
+  transform: translateY(-50%);
+}
+
 .hud .coin-chip {
   display: inline-block;
 }
