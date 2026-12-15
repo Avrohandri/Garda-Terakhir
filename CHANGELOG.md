@@ -1,0 +1,18 @@
+# Catatan perubahan
+
+Ringkasan perubahan besar Garda Terakhir (terbaru di atas). Detail desain ada di [`CLAUDE.md`](CLAUDE.md).
+
+## Desember 2026
+
+- **Gerombolan 3× lebih besar**: peluru yang membunuh meneruskan sisa damage ke hantu di belakangnya; semua level
+  dikalibrasi ulang dengan bot (L1 555 … L6 1338 hantu).
+- **Laser kuning neon**: tiap penjaga menembakkan aliran laser yang menyambung.
+- **Game feel**: hantu meletup "poof", cincin kejut, efek rekrut & naik senjata, pasukan condong & terdorong
+  tembakan, zoom kamera di momen besar, koin HUD meloncat.
+- **Suara**: "pop" kombo yang naik nada, chime rekrut, power-up, ting koin, whoosh gerbang, ledakan boss.
+- **Gaya kartun**: shading bertingkat, outline tinta di semua karakter & props, palet cerah.
+- **Koin dikurangi**: pecahan koin per hantu, boss 30 + 15 per bintang.
+- **6 level + Babi Ngepet**: boss berganti tiap level, hantu baru diperkenalkan per level.
+- **Lobby & UI stiker**: menu lobby, peta level, kartu level dengan lencana "Baru!", angka gaya stiker,
+  layar hasil dengan statistik, banner boss.
+- **Rebalance**: gelombang hantu padat & bervariasi, setiap hadiah dijaga gerombolan, pasukan mulai 2 penjaga.
