@@ -100,11 +100,11 @@ export class SquadView {
       maxVisible,
       true,
     );
-    const shadowGeo = new THREE.CircleGeometry(0.34, 16);
+    const shadowGeo = new THREE.CircleGeometry(0.38, 20);
     shadowGeo.rotateX(-Math.PI / 2);
     this.shadows = this.createInstanced(
       shadowGeo,
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: 0x1b0e14, transparent: true, opacity: 0.24, depthWrite: false }), // ink-tinted, grounds the cartoon guards
       maxVisible,
       false,
     );
