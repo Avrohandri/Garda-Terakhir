@@ -79,8 +79,10 @@ export class BarrelView {
         this.refreshLabel(slot, b, game);
         const flash = time - b.lastHit < HIT_FLASH;
         slot.material.emissive.setScalar(flash ? 0.45 : 0);
-        // Small shudder while being hit.
+        // Small shudder while being hit, and a squash that springs back.
         slot.models[b.kind].rotation.z = flash ? Math.sin(time * 90) * 0.04 : 0;
+        const squash = flash ? 1 - (time - b.lastHit) / HIT_FLASH : 0;
+        slot.models[b.kind].scale.set(1 + 0.06 * squash, 1 - 0.08 * squash, 1 + 0.06 * squash);
       } else if (slot.wasActive) {
         slot.wasActive = false;
         slot.exit = b.exit;
@@ -95,7 +97,10 @@ export class BarrelView {
   }
 
   private layout(slot: Slot, b: Barrel): void {
-    for (const kind of Object.keys(slot.models) as BarrelKind[]) slot.models[kind].visible = kind === b.kind;
+    for (const kind of Object.keys(slot.models) as BarrelKind[]) {
+      slot.models[kind].visible = kind === b.kind;
+      slot.models[kind].scale.set(1, 1, 1);
+    }
     slot.group.scale.set(1, 1, 1);
     slot.group.rotation.set(0, 0, 0);
     const top = MODEL_TOP[b.kind];
