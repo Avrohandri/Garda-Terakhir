@@ -205,7 +205,7 @@ export class Effects {
         }
         case GameEvent.ZombieKilled: {
           const kind = ENEMY_KINDS[a] ?? 'pocong';
-          if (this.poofBudget.take(this.clock)) this.poof(x, z, GHOST_COLORS[kind], kind === 'genderuwo' ? 1.6 : 1);
+          if (this.poofBudget.take(this.clock)) this.poof(x, z, GHOST_COLORS[kind], kind === 'genderuwo' ? 1.6 : 1, kind === 'banaspati' ? 0xff9a3a : WISP);
           else this.burst(x, 0.9, z, 4, GHOST_COLORS[kind], 3, 0.12, 0.5);
           // Kills are worth fractions of a coin: one hops up each time they add up to a whole one.
           this.coinShare += game.data.enemies.types[kind].coin;
@@ -280,13 +280,13 @@ export class Effects {
 
   /**
    * A ghost bursts: a white flash, its cloth/fur flying apart in chunks, and a
-   * soul wisp or two drifting up.
+   * soul wisp or two drifting up (an ember for the banaspati fireball).
    */
-  private poof(x: number, z: number, colors: readonly number[], size: number): void {
+  private poof(x: number, z: number, colors: readonly number[], size: number, wisp: number): void {
     this.spark(x, 1, z + 0.2, 0, 0, 0, 1.9 * size, 0xffffff, 0.1, 0);
     this.burst(x, 1, z, Math.round(7 * size), colors, 5.5, 0.15 * size, 0.55);
     for (let i = 0; i < 2; i++) {
-      this.spark(x + (Math.random() - 0.5) * 0.5, 1.2, z, (Math.random() - 0.5) * 0.8, 1.5 + Math.random(), 0, 0.5 * size, WISP, 0.5, 2.5, 1.8);
+      this.spark(x + (Math.random() - 0.5) * 0.5, 1.2, z, (Math.random() - 0.5) * 0.8, 1.5 + Math.random(), 0, 0.5 * size, wisp, 0.5, 2.5, 1.8);
     }
   }
 
