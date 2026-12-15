@@ -67,6 +67,8 @@ export class GateView {
         slot.group.visible = true;
         slot.group.position.z = gate.prevZ + (gate.z - gate.prevZ) * alpha;
         this.refreshLabel(slot, gate);
+        // The panel breathes gently so gates catch the eye down the road.
+        slot.panelMat.opacity = 0.55 + 0.08 * Math.sin(game.state.time * 4 + i);
       } else if (slot.wasActive) {
         // Gate just left play: start the exit animation.
         slot.wasActive = false;
