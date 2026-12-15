@@ -1687,6 +1687,28 @@ body {
 
 .result-stars i.on {
   background: #ffc933;
+  animation: star-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+/* Earned stars land one after another. */
+.result-stars i.on:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.result-stars i.on:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+@keyframes star-pop {
+  from {
+    transform: scale(0) rotate(-40deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-stars i.on {
+    animation: none;
+  }
 }
 
 .hud[hidden],
