@@ -239,6 +239,18 @@ body {
   transform-origin: 0 50%;
 }
 
+/* Run progress in the sticker style: gold with parang stripes and an ink rim. */
+.hud .progress {
+  position: relative;
+  height: 12px;
+  border: 2px solid var(--ink);
+  background: rgba(27, 14, 20, 0.45);
+}
+
+.hud .progress i {
+  background: var(--parang), linear-gradient(var(--gold), var(--gold-dark));
+}
+
 .hud .coin-chip {
   display: inline-block;
 }
