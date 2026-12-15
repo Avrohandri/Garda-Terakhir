@@ -428,6 +428,8 @@ export class Effects {
     this.vz[i] = 0;
     this.vy[i] = 7;
     this.spin[i] = 12;
+    // A gold glint pops with it, so a coin reads even inside a crowd.
+    this.spark(x, 1.3, z, 0, 6.5, 0, 0.55, 0xffe066, 0.3, GRAVITY);
   }
 
   private drawParticles(game: Game, dt: number): void {
