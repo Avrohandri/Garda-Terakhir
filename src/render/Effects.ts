@@ -113,6 +113,8 @@ export class Effects {
   /** Boss hits pile up on one spot, so they are summed and shown a few times per second. */
   private bossDamage = 0;
   private bossTimer = 0;
+  /** Seconds until the next red pulse ring under an enraged boss. */
+  private ragePulse = 0;
 
   private readonly m = new THREE.Matrix4();
   private readonly pos = new THREE.Vector3();
@@ -180,6 +182,12 @@ export class Effects {
       this.spawnNumber(b.x + (Math.random() - 0.5) * 2.4, b.z + 0.5, this.bossDamage, 3.2);
       this.bossDamage = 0;
       this.bossTimer = 0.15;
+    }
+    // An enraged boss throbs: a red ring pulses out under it.
+    this.ragePulse -= dt;
+    if (game.boss.active && game.boss.enraged && this.ragePulse <= 0) {
+      this.ring(game.boss.x, 0.06, game.boss.z, 4.2, 0xff2a1a, 0.55);
+      this.ragePulse = 0.45;
     }
     this.drawParticles(game, dt);
     this.drawSparks(game, dt);
