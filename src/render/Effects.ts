@@ -217,6 +217,7 @@ export class Effects {
         }
         case GameEvent.ZombieContact:
           this.burst(x, 0.8, z, 6, [PALETTE.tierTeal, PALETTE.batikSoga, PALETTE.batikCream], 3.5, 0.1, 0.45);
+          this.ring(x, 0.08, z, 1.6, 0xff3a2a, 0.3); // a red flash where the squad got hurt
           break;
         case GameEvent.GatePassed: {
           const colors = a < 0 ? [PALETTE.gateRed, PALETTE.gateRedDark, 0xffffff] : [PALETTE.gateBlue, PALETTE.gateBlueDark, 0xffffff];
@@ -243,6 +244,7 @@ export class Effects {
         }
         case GameEvent.BarrelCrashed:
           this.burst(x, 0.3, z, 12, DUST, 3, 0.2, 0.6);
+          this.ring(x, 0.08, z, 2.6, 0xff3a2a, 0.4);
           break;
         case GameEvent.RewardGiven:
           this.burst(x, 2.2, z, 10, [0xffd23a, 0xfff2b0], 3, 0.1, 0.6);
