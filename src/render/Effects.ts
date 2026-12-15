@@ -265,8 +265,9 @@ export class Effects {
   /** Where a bullet lands: a brief flash, a few sparks, and chips off barrels. */
   private impact(game: Game, x: number, z: number): void {
     const y = game.tuning.combat.muzzleHeight * (0.8 + Math.random() * 0.3);
-    this.spark(x, y, z + 0.3, 0, 0, 0, 0.9, 0xffd27a, 0.07, 0);
-    for (let i = 0; i < 3; i++) this.sparkBurst(x, y, z + 0.3, 5, 0xffb347);
+    // Neon yellow like the lasers that cause them.
+    this.spark(x, y, z + 0.3, 0, 0, 0, 0.9, 0xfff08a, 0.07, 0);
+    for (let i = 0; i < 3; i++) this.sparkBurst(x, y, z + 0.3, 5, 0xffd21a);
     if (!this.chipBudget.take(this.clock)) return;
     for (const bar of game.barrels.list) {
       if (!bar.active || (bar.x - x) ** 2 + (bar.z - z) ** 2 > (bar.radius + 0.5) ** 2) continue;
