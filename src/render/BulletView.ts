@@ -60,7 +60,9 @@ export class BulletView {
       this.trail.z = tracerLength(tail, b.age[i] ?? 0, speed);
       this.m.compose(this.pos, this.quat, this.trail);
       this.mesh.setMatrixAt(drawn++, this.m);
-      this.glow.add(x, y, z, 0.8, HEAD_GLOW, 0.95);
+      // Heads flicker a little (per bullet), like a live energy bolt.
+      const flicker = 0.88 + 0.12 * Math.sin((b.age[i] ?? 0) * 70 + i);
+      this.glow.add(x, y, z, 0.8 * flicker, HEAD_GLOW, 0.95);
     }
     this.glow.end();
     this.mesh.count = drawn;
