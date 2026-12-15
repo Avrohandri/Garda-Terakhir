@@ -114,7 +114,7 @@ export class SquadView {
     flashGeo.translate(0, 0, -0.31);
     this.flashes = this.createInstanced(
       flashGeo,
-      new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
+      new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
       maxVisible,
       false,
     );
@@ -270,7 +270,7 @@ export class SquadView {
       this.scale.set(s, s, s);
       this.m.compose(this.pos, this.quat, this.scale);
       this.flashes.setMatrixAt(drawn++, this.m);
-      this.glow.add(this.pos.x, this.pos.y, this.pos.z - 0.2, 1.3 * s, 0xffb347, 1);
+      this.glow.add(this.pos.x, this.pos.y, this.pos.z - 0.2, 1.3 * s, 0xffd21a, 1); // the laser's yellow
       sparks?.muzzle(this.pos.x, this.pos.y, this.pos.z - 0.3);
     }
     this.glow.end();
