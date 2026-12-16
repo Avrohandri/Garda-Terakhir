@@ -296,30 +296,37 @@ body {
   width: 40px;
   height: 40px;
   flex: none;
-  background: rgba(255, 255, 255, 0.16);
-  border: 0;
-  border-radius: 9px;
+  background: var(--parang), #4b4590;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: inset 0 -4px 0 #2c2760, 0 3px 0 var(--ink);
   pointer-events: auto;
   cursor: pointer;
+}
+
+.btn-pause:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 -2px 0 #2c2760, 0 1px 0 var(--ink);
 }
 
 .btn-pause::before,
 .btn-pause::after {
   content: '';
   position: absolute;
-  top: 12px;
+  top: 10px;
   width: 5px;
-  height: 16px;
+  height: 15px;
   background: #fff;
   border-radius: 2px;
+  box-shadow: 0 0 0 1.5px var(--ink);
 }
 
 .btn-pause::before {
-  left: 13px;
+  left: 11px;
 }
 
 .btn-pause::after {
-  right: 13px;
+  right: 11px;
 }
 
 .boss-bar {
