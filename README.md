@@ -33,6 +33,7 @@ Banaspati, Babi Ngepet, dan Genderuwo (mengamuk).
 ## Pengembangan
 
 Stack: TypeScript · Vite · Three.js · Vitest · Capacitor (Android).
+Riwayat perubahan ada di [`CHANGELOG.md`](CHANGELOG.md).
 
 ```bash
 npm install

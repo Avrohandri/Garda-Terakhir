@@ -4,6 +4,9 @@ Ringkasan perubahan besar Garda Terakhir (terbaru di atas). Detail desain ada di
 
 ## Desember 2026
 
+- **Poles tampilan**: bar progres & HP boss bergaya stiker (bar boss bergetar saat mengamuk), tombol jeda & ikon koin
+  baru, kilatan moncong senjata & percikan senada laser, koin berkilau, barrel penyok saat ditembak, cincin merah
+  saat pasukan terkena, ledakan hantu sesuai ukuran tubuhnya, bintang hasil muncul satu per satu.
 - **Gerombolan 3× lebih besar**: peluru yang membunuh meneruskan sisa damage ke hantu di belakangnya; semua level
   dikalibrasi ulang dengan bot (L1 555 … L6 1338 hantu).
 - **Laser kuning neon**: tiap penjaga menembakkan aliran laser yang menyambung.
