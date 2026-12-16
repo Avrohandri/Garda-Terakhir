@@ -354,6 +354,17 @@ body {
   background: var(--parang), linear-gradient(#ff7a4a, #d0301a);
 }
 
+/* An enraged boss's bar trembles so the danger reads at a glance. */
+.boss-bar.enraged {
+  animation: rage-shake 0.5s ease-in-out infinite;
+}
+
+@keyframes rage-shake {
+  0%, 100% { translate: 0 0; }
+  25% { translate: -1.5px 0; }
+  75% { translate: 1.5px 0; }
+}
+
 /* ===== UI v3: sticker-style mobile game look with batik touches (Des 2026) =====
  * Flat fills + thick ink outline + hard (unblurred) drop shadow, a parang-stripe
  * texture instead of glossy gradients, and small hand-placed tilts. */
@@ -1731,7 +1742,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .result-stars i.on {
+  .result-stars i.on,
+  .boss-bar.enraged {
     animation: none;
   }
 }
