@@ -270,7 +270,7 @@ export class Effects {
           break;
         case GameEvent.BossAttack:
           this.burst(x, 0.2, z + 1.8, 18, DUST, 5, 0.25, 0.7);
-          this.ring(x, 0.1, z + 1.8, 5, 0xffe2b0, 0.5);
+          this.ring(x, 0.1, z + 1.8, game.boss.enraged ? 6 : 5, game.boss.enraged ? 0xff6a4a : 0xffe2b0, 0.5);
           break;
         case GameEvent.BossKilled:
           this.burst(x, 2.5, z, 70, GHOST_COLORS[game.data.enemies.bosses[game.boss.kind]?.id ?? 'genderuwo'], 9, 0.3, 1.4);
