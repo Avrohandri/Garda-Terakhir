@@ -2,13 +2,23 @@ import * as THREE from 'three';
 import { GAME_FONT, stickerText } from './canvasText';
 import { GameEvent } from '../core/EventQueue';
 import type { Game } from '../core/Game';
-import type { BarrelKind } from '../data';
+import type { BarrelKind, EnemyId } from '../data';
 import { RateLimiter, writeDigits } from '../logic/feel';
 import { GlowSprites } from './GlowSprites';
 import { PALETTE } from './palette';
 import { GHOST_COLORS } from './ghosts';
 import { toonMaterial } from './toon';
 import { ENEMY_KINDS } from '../entities/Zombies';
+
+/** How big each ghost's kill burst is, roughly following its body size. */
+const POOF_SIZE: Record<EnemyId, number> = {
+  pocong: 1,
+  kuntilanak: 1,
+  tuyul: 0.7,
+  banaspati: 1,
+  babi: 1.2,
+  genderuwo: 1.6,
+};
 
 const PARTICLES = 600;
 /** Glowing sparks and short impact flashes (unlit, additive). */
@@ -213,7 +223,7 @@ export class Effects {
         }
         case GameEvent.ZombieKilled: {
           const kind = ENEMY_KINDS[a] ?? 'pocong';
-          if (this.poofBudget.take(this.clock)) this.poof(x, z, GHOST_COLORS[kind], kind === 'genderuwo' ? 1.6 : 1, kind === 'banaspati' ? 0xff9a3a : WISP);
+          if (this.poofBudget.take(this.clock)) this.poof(x, z, GHOST_COLORS[kind], POOF_SIZE[kind], kind === 'banaspati' ? 0xff9a3a : WISP);
           else this.burst(x, 0.9, z, 4, GHOST_COLORS[kind], 3, 0.12, 0.5);
           // Kills are worth fractions of a coin: one hops up each time they add up to a whole one.
           this.coinShare += game.data.enemies.types[kind].coin;
