@@ -266,6 +266,7 @@ export class Effects {
           break;
         case GameEvent.RewardGiven:
           this.burst(x, 2.2, z, 10, [0xffd23a, 0xfff2b0], 3, 0.1, 0.6);
+          this.ring(x, 0.08, z, 2, GOLD, 0.35); // a gold ring marks where the prize popped out
           break;
         case GameEvent.BossAttack:
           this.burst(x, 0.2, z + 1.8, 18, DUST, 5, 0.25, 0.7);
