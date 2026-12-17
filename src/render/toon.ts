@@ -106,6 +106,10 @@ export function addOutline(mesh: THREE.Mesh, thickness: number, governed = true)
     hull = new THREE.Mesh(geo, mat);
   }
   hull.name = 'outline';
+  // After the solid meshes: only the rim around each silhouette survives the
+  // depth test, so the ink pass shades almost nothing it later paints over.
+  hull.renderOrder = 1;
+  hull.matrixAutoUpdate = false; // never moves relative to its source
   hull.castShadow = false;
   hull.receiveShadow = false;
   hull.raycast = () => undefined;

@@ -248,6 +248,7 @@ function createSky(): THREE.Mesh {
       void main() {
         vDir = normalize(position);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_Position.z = gl_Position.w; // on the far plane: only fills pixels nothing else covered
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 top;
@@ -266,7 +267,10 @@ function createSky(): THREE.Mesh {
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 16), mat);
   sky.name = 'sky';
-  sky.renderOrder = -10;
+  // Drawn after the opaque scene, at the far plane: the depth test then skips
+  // every pixel the road, hills or clouds already cover, instead of shading
+  // the whole screen first and painting over most of it.
+  sky.renderOrder = 3;
   return sky;
 }
 
@@ -441,6 +445,9 @@ function createWater(uniforms: ReturnType<typeof createWaterUniforms>): THREE.Me
   Object.assign(mat.uniforms, uniforms);
   const water = new THREE.Mesh(geo, mat);
   water.name = 'water';
+  // The flood shader is the costliest per pixel: draw it after the highway and
+  // props so the depth test rejects the parts they cover.
+  water.renderOrder = 2;
   water.position.y = WATER_Y;
   water.receiveShadow = false;
   return water;
