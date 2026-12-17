@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { uploadInstances } from './instancing';
 import type { WorldState } from '../core/Game';
 import { visibleSoldierCount, type FormationSlot } from '../logic/formation';
 import { blob, boxAt, flat, lathe, limb, merge, paint } from './geometry';
@@ -236,11 +237,13 @@ export class SquadView {
     const count = highest + 1;
     for (const mesh of [this.uniform, this.details, this.shadows, this.shadowCaster]) {
       mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = true;
+      uploadInstances(mesh.instanceMatrix, count);
     }
     this.legs.count = count * 2;
-    this.legs.instanceMatrix.needsUpdate = true;
-    for (const mesh of [this.uniform, this.details, this.legs]) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    uploadInstances(this.legs.instanceMatrix, count * 2);
+    uploadInstances(this.uniform.instanceColor, count);
+    uploadInstances(this.details.instanceColor, count);
+    uploadInstances(this.legs.instanceColor, count * 2);
   }
 
   /**
@@ -275,7 +278,7 @@ export class SquadView {
     }
     this.glow.end();
     this.flashes.count = drawn;
-    this.flashes.instanceMatrix.needsUpdate = true;
+    uploadInstances(this.flashes.instanceMatrix, drawn);
   }
 
   /** Leg instance = body matrix (in `m`) × hip offset × swing around X. */

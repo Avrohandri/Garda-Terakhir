@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { uploadInstances } from './instancing';
 import { GameEvent, type EventQueue } from '../core/EventQueue';
 import type { Game } from '../core/Game';
 import { ENEMY_KINDS } from '../entities/Zombies';
@@ -192,6 +193,6 @@ function finish(mesh: THREE.InstancedMesh, count: number): void {
   mesh.count = count;
   mesh.visible = count > 0;
   if (count === 0) return;
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  uploadInstances(mesh.instanceMatrix, count);
+  uploadInstances(mesh.instanceColor, count);
 }

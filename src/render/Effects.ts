@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { uploadInstances } from './instancing';
 import { GAME_FONT, stickerText } from './canvasText';
 import { GameEvent } from '../core/EventQueue';
 import type { Game } from '../core/Game';
@@ -374,8 +375,8 @@ export class Effects {
       drawn++;
     }
     this.rings.count = drawn;
-    this.rings.instanceMatrix.needsUpdate = true;
-    if (this.rings.instanceColor) this.rings.instanceColor.needsUpdate = true;
+    uploadInstances(this.rings.instanceMatrix, drawn);
+    uploadInstances(this.rings.instanceColor, drawn);
   }
 
   private sparkBurst(x: number, y: number, z: number, speed: number, color: number): void {
@@ -484,8 +485,8 @@ export class Effects {
       drawn++;
     }
     this.particles.count = drawn;
-    this.particles.instanceMatrix.needsUpdate = true;
-    if (this.particles.instanceColor) this.particles.instanceColor.needsUpdate = true;
+    uploadInstances(this.particles.instanceMatrix, drawn);
+    uploadInstances(this.particles.instanceColor, drawn);
   }
 
   private spawnNumber(x: number, z: number, damage: number, height = 2.0): void {
@@ -552,10 +553,10 @@ export class Effects {
       }
     }
     this.numbers.count = drawn;
-    this.numbers.instanceMatrix.needsUpdate = true;
-    if (this.numbers.instanceColor) this.numbers.instanceColor.needsUpdate = true;
-    this.digitAttr.needsUpdate = true;
-    this.alphaAttr.needsUpdate = true;
+    uploadInstances(this.numbers.instanceMatrix, drawn);
+    uploadInstances(this.numbers.instanceColor, drawn);
+    uploadInstances(this.digitAttr, drawn);
+    uploadInstances(this.alphaAttr, drawn);
   }
 }
 

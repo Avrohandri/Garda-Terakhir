@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { uploadInstances } from './instancing';
 import type { Game } from '../core/Game';
 import { tracerLength, tracerTail } from '../logic/tracer';
 import { GlowSprites } from './GlowSprites';
@@ -66,7 +67,7 @@ export class BulletView {
     }
     this.glow.end();
     this.mesh.count = drawn;
-    this.mesh.instanceMatrix.needsUpdate = true;
+    uploadInstances(this.mesh.instanceMatrix, drawn);
   }
 }
 

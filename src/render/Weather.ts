@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { uploadInstances } from './instancing';
 import type { Game } from '../core/Game';
 import type { Environment } from './environment';
 import { GlowSprites } from './GlowSprites';
@@ -217,7 +218,7 @@ export class Weather {
       this.drops.setMatrixAt(i, this.m);
     }
     this.drops.count = count;
-    this.drops.instanceMatrix.needsUpdate = true;
+    uploadInstances(this.drops.instanceMatrix, count);
   }
 
   private splash(x: number, z: number): void {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { uploadInstances } from './instancing';
 
 let glowTex: THREE.Texture | null = null;
 
@@ -96,7 +97,7 @@ export class GlowSprites {
 
   end(): void {
     this.mesh.count = this.count;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    uploadInstances(this.mesh.instanceMatrix, this.count);
+    uploadInstances(this.mesh.instanceColor, this.count);
   }
 }
