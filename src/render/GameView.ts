@@ -20,6 +20,7 @@ import { GateView } from './GateView';
 import { Highway } from './highway';
 import { Weather } from './Weather';
 import { PALETTE } from './palette';
+import { skipMatricesWhileHidden } from './sceneGraph';
 import { SquadView } from './SquadView';
 import { setOutlineQuality } from './toon';
 import { ZombieView } from './ZombieView';
@@ -106,7 +107,8 @@ export class GameView {
     this.baseShadowMap = shadowMapSize;
     this.quality = createQualityGovernor(forcedQuality ?? 0, forcedQuality !== null);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // PCF (three.js removed PCFSoftShadowMap and fell back to this with a warning).
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.camera = new THREE.PerspectiveCamera(tuning.camera.fov, this.aspect, 0.5, 400);
 
@@ -137,6 +139,7 @@ export class GameView {
     this.applyQuality(this.quality.level);
     new ResizeObserver(() => this.resize()).observe(container);
     this.precompileShaders();
+    this.scene.traverse(skipMatricesWhileHidden);
   }
 
   /**
