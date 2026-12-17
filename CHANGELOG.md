@@ -4,6 +4,9 @@ Ringkasan perubahan besar Garda Terakhir (terbaru di atas). Detail desain ada di
 
 ## Desember 2026
 
+- **Repo publik** di GitHub.
+- **Performa tanpa turun kualitas**: data ke GPU per frame ±7× lebih kecil (hanya instance yang hidup), langit/air/outline
+  digambar setelah objek padat supaya piksel tertutup tidak dihitung, slot tersembunyi tidak diperbarui. Gambar identik.
 - **Poles tampilan**: bar progres & HP boss bergaya stiker (bar boss bergetar saat mengamuk), tombol jeda & ikon koin
   baru, kilatan moncong senjata & percikan senada laser, koin berkilau, barrel penyok saat ditembak, cincin merah
   saat pasukan terkena, ledakan hantu sesuai ukuran tubuhnya, bintang hasil muncul satu per satu.

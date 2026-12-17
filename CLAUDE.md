@@ -199,7 +199,7 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   atribut `motif` per vertex, tanpa tekstur/UV). drum desa, gerobak karung, barikade karung
   pasir, hantu nusantara (pocong putih, kuntilanak berambut hitam, genderuwo gelap, tuyul, banaspati api).
   Semua warna di `render/palette.ts`.
-- **Grafis:** bayangan matahari sungguhan (PCF soft, shadow map 2048, 1024 di HP; zombie tidak memberi bayangan di HP),
+- **Grafis:** bayangan matahari sungguhan (PCF — three.js sudah menghapus PCF soft, shadow map 2048, 1024 di HP; zombie tidak memberi bayangan di HP),
   Neutral tone mapping, langit shader + bukit & awan jauh, air banjir realistis (`createWater` di `render/environment.ts`:
   shader fragmen di bidang datar — gelombang & riak di world space, Fresnel ke pantulan langit, jalur kilau matahari,
   bayangan jalan layang, cincin rintik saat hujan), aspal bertekstur canvas yang
@@ -242,6 +242,14 @@ Pasca-MVP: Capacitor untuk Android/iOS. Tanpa physics engine — tabrakan lingka
   proxy low-poly tak terlihat (`SquadView.shadowCaster`), bukan model 1200 segitiga. Semua shader dikompilasi saat
   start (`GameView.precompileShaders`) supaya hantu/boss pertama tidak membuat HP tersendat. Cek angka di `?debug`
   (baris `q` = level kualitas).
+- **Optimasi tanpa turun kualitas (Des 2026, user: "optimalkan performa tanpa mengurangi kualitas")**: diukur di L6
+  (±120 hantu, 120 penjaga): simulasi ±0,1–0,2 ms/frame, jadi bebannya di render. (1) Buffer instanced hanya
+  mengunggah bagian yang hidup (`render/instancing.ts` `uploadInstances`, **pakai ini, jangan `needsUpdate = true`**
+  untuk buffer instanced): ±31 → ±4,5 MB/detik ke GPU. (2) Langit di *far plane* dan digambar terakhir
+  (`renderOrder` 3), air banjir `renderOrder` 2, outline `renderOrder` 1: uji depth melewati piksel yang tertutup
+  (kamera gameplay tidak pernah melihat langit, dulu shader langit tetap jalan di seluruh layar); hasil per piksel
+  sama (3–5 dari 1,16 juta piksel beda di tepi antialiasing). (3) Slot kolam yang tersembunyi (barrel, gerbang, boss:
+  ±360 dari ±440 node) tidak dihitung ulang matriksnya (`render/sceneGraph.ts`): 0,081 → 0,035 ms/frame.
 - **Android (Capacitor 9):** `capacitor.config.json` (appId `com.gardaterakhir.game`), proyek di `android/` (portrait
   terkunci, layar penuh, layar tetap menyala, izin VIBRATE di `MainActivity`/`AndroidManifest`). Aset web hasil sync
   (`android/app/src/main/assets/public`) tidak di-commit.
@@ -298,7 +306,8 @@ tests/           vitest, cermin struktur src/ (core/, logic/, data/, level/)
 
 ## Git & GitHub
 
-- Remote: `origin` = https://github.com/Avrohandri/Garda-Terakhir (private), branch `main`.
+- Remote: `origin` = https://github.com/Avrohandri/Garda-Terakhir (**publik** sejak Des 2026, user: "buat repo menjadi
+  publik"), branch `main`. Jangan commit rahasia (token, `.env`, `android/local.properties`).
 - Commit + push setiap milestone selesai agar progres tercatat.
 - **Jangan tambahkan baris `Co-Authored-By` (atau atribusi Claude lain) di pesan commit.** Hanya
   pemilik repo yang boleh tampil sebagai kontributor.
